@@ -576,7 +576,7 @@ a{color:var(--accent-ink)}
           <div class="f"><label for="au_rec_max">Recruits up to</label><input id="au_rec_max" type="number" value="2" min="1" max="4"></div>
           <div class="f"><label for="au_rec_q">Assume quality</label><input id="au_rec_q" type="number" value="50" min="0" max="100"></div>
         </div>
-        <small class="hint">Recruits are assumed at the top join level for their stage (Rookie Lv14, Champion Lv24, Ultimate Lv30, Mega Lv35), DP 0, knowing their own moves. Chaos and Zwart fusions and bosses are never suggested.</small>
+        <small class="hint">Recruits are assumed at the top join level for their stage (Rookie Lv14, Champion Lv24, Ultimate Lv30, Mega Lv35), DP 0, knowing their own moves. Chaos, Zwart and Armageddon fusions and bosses are never suggested.</small>
       </details>
       <details class="group fold">
         <summary><h3>Levelling and route style</h3></summary>
@@ -722,7 +722,8 @@ function levelOnce(s,L,mode,gc,rng,probs){
   for(const st of STAT){
     let band,base,table;
     if(st==='hp'||st==='mp'){ [band,base]=hpmpBand(L); table=HpMp; }
-    else if(st==='atk'||st==='def'){ [band,base]=atkdefBand(L,s.stage); table=AtkDef; }
+    else if(st==='atk'||st==='def'){ const bz=s.sp&&AD_LATE_BOOST[s.sp];
+      [band,base]=atkdefBand(bz&&L>=bz[0]&&L<=bz[1]?Math.min(L,s.stage*10+11):L,s.stage); table=AtkDef; }
     else { [band,base]=spdBand(Math.floor(s.spd)); table=Spd; }
     const row=table[band][gc[st]];
     if(mode==='expected'){
@@ -817,12 +818,32 @@ const FUSIONS=[
   {to:'C-Seadramon',  from:'M-Seadramon',  item:'Chaos Shard',        count:5, kind:'chaos', alias:['C-MetalSeadramon']},
   {to:'ChaosLord',    from:'Machinedramon',item:'Chaos Cannon Muzzle',count:2, kind:'chaos', alias:['Chaosdramon']},
   {to:'OmnimonZwart', from:'Omnimon',      item:'Zwart Blade',        count:1, kind:'zwart', alias:['Omnimon Zwart']},
+  {to:'Armageddemon', from:'Diaboromon',   item:'Armageddon Shard',   count:1, kind:'armageddon', alias:['Armagemon'], ty:2, spec:'Darkness'},
 ];
-const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:30,mp:30,atk:10,def:10,qb:10}};
+// Armageddemon (patch): +20 ATK / +20 DEF at once, no quality bonus (assumed, like the user said)
+const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:30,mp:30,atk:10,def:10,qb:10},armageddon:{hp:0,mp:0,atk:20,def:20,qb:0}};
+const FUSE_LABEL={chaos:'Chaos',zwart:'Zwart',armageddon:'Armageddon'};
 const stepUp=g=>g.split('').map(c=>c==='C'?'B':'A').join('');
 FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
-  const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n,ty:b.ty,spec:({'C-WarGreymon':'None','C-Seadramon':'Water','C-Pierrotmon':'Darkness','ChaosLord':'Darkness'})[f.to]||b.spec}; SPECIES.push(sp);
+  const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n,ty:f.ty!=null?f.ty:b.ty,spec:f.spec||({'C-WarGreymon':'None','C-Seadramon':'Water','C-Pierrotmon':'Darkness','ChaosLord':'Darkness'})[f.to]||b.spec}; SPECIES.push(sp);
   [f.to,...f.alias].forEach(a=>{ SP_IDX[spNorm(a)]=SPECIES.length-1; }); });
+// ----- patch additions (Dec 2026) -----
+// RustTyranomon: new Mega (Virus, Machine). M-Tyrannomon now digivolves into it at any DP.
+// DNA: Megas from the same Ultimate breed exactly alike in the tools data (WarGreymon = Omnimon,
+// Diaboromon = GranKuwagamon ...), so RustTyranomon breeds like WarGreymon, the other Mega of M-Tyrannomon.
+(function(){
+  SPECIES.push({n:'RustTyranomon',st:3,g:'ACACC',e:[],ty:2,spec:'Machine',patch:true});
+  const ri=SPECIES.length-1; ['RustTyranomon','RustTyrannomon','Rust Tyranomon','Rust Tyrannomon'].forEach(a=>{ SP_IDX[spNorm(a)]=ri; });
+  const mt=spFind('M-Tyrannomon'); if(mt) mt.e=[[ri,0,99]];
+  const wg=SP_IDX[spNorm('WarGreymon')]; if(SP_PPOS[wg]!=null) SP_PPOS[ri]=SP_PPOS[wg];
+  const am=spFind('Armageddemon'); if(am) am.patch=true;
+  // new skills: [name, stage, by, MP, power, kind, element], target, tags
+  [[['Rust Breath',3,[ri],66,55,'Attack','Fire'],'All Enemies','debuff'],
+   [['Ultimate Flare',3,[SP_IDX[spNorm('Armageddemon')]],60,90,'Attack','Darkness'],'All Enemies','']]
+   .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
+})();
+// Armageddemon: from Lv42 on, the next 10 level-ups grow ATK/DEF like Lv38-41 (patch notes)
+const AD_LATE_BOOST={Armageddemon:[42,51]};
 function spFusionOf(n){ const s=spFind(n); return s&&s.fuse?s.fuse:null; }
 function spGrades(n){ const s=spFind(n); return s&&s.g?{n:s.n,g:s.g}:null; }
 // growth class after Lv41 (fusions drop back to the base Digimon's grades)
@@ -1146,7 +1167,7 @@ function growL(pre,stopStage,cap,fuseTo){
   growSp(s,stopStage); return applyLearn(pre,s);
 }
 function unitPre(d){ return {stage:d.stage,level:d.level,maxLevel:d.maxLevel,quality:d.quality,hp:d.hp,mp:d.mp,atk:d.atk,def:d.def,spd:d.spd,
-  carry:newCarry(),sp:spOfRoster(d),dp:d.dp||0,evos:[],K:skillBits(d.skills),H:0,bs:d.stage,qb:spFusionOf(spOfRoster(d)||d.species)?10:0}; }
+  carry:newCarry(),sp:spOfRoster(d),dp:d.dp||0,evos:[],K:skillBits(d.skills),H:0,bs:d.stage,qb:(f=>f?FUSE_BONUS[f.kind].qb:0)(spFusionOf(spOfRoster(d)||d.species))}; }
 // DNA two grown Digimon, species-, DP- and move-aware
 function spBreed(A,B){
   const t=Math.min(A.stage,B.stage)-1; if(t<0) return null;
@@ -1154,7 +1175,7 @@ function spBreed(A,B){
   born.dp=Math.max(A.dp||0,B.dp||0)+1;
   born.sp=(A.sp&&B.sp)?spDnaResult(A.sp,B.sp,born.dp):null;
   born.evos=[]; born.bs=t; born.K=0; born.H=(A.K||0)|(B.K||0);
-  born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos line keeps +10 in DNA children
+  born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos / Zwart line keeps +10 in DNA children
   born.lost=((A.H||0)|(B.H||0))&~born.H;      // still on a parent's to-learn list: gone
   return born;
 }
@@ -1193,7 +1214,7 @@ function natBits(path){ let b=0; REQ.forEach((r,i)=>{ if(r.by.size&&path.some(n=
 const RECRUIT_AT={0:{lv:14,max:21,hp:149,mp:148,atk:58,def:59,spd:55},1:{lv:24,max:29,hp:192,mp:193,atk:74,def:74,spd:65},
                   2:{lv:30,max:33,hp:254,mp:249,atk:103,def:97,spd:75},3:{lv:35,max:38,hp:303,mp:300,atk:141,def:143,spd:87}};
 // never recruitable: Chaos / Zwart fusions and boss Digimon
-const NO_RECRUIT=/^(c-|chaoslord|chaosdramon|omnimonzwart|neocrimson|kimeramon|guardian|overlord|lefthand|righthand)/;
+const NO_RECRUIT=/^(c-|chaoslord|chaosdramon|omnimonzwart|armageddemon|neocrimson|kimeramon|guardian|overlord|lefthand|righthand)/;
 function recruitGroups(stages,q,startIdx){
   VIRT=[]; const groups=[];
   SPECIES.forEach(sp=>{ if(sp.fuse||sp.st==null||!stages.includes(sp.st)||NO_RECRUIT.test(spNorm(sp.n))) return;
@@ -1608,9 +1629,9 @@ function dexCard(n){
   const s=spFind(n); if(!s){ $('dx_card').innerHTML=''; return; }
   DX_SEL=s.n;
   const from=[]; SPECIES.forEach(x=>(x.e||[]).forEach(([t,lo,hi])=>{ if(SPECIES[t]===s) from.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${dpTxt(lo,hi)}</span></li>`); }));
-  if(s.fuse) from.push(`<li><a href="#" data-dx="${esc(s.fuse.from)}">${esc(s.fuse.from)}</a> <span class="dp">${s.fuse.kind==='chaos'?'Chaos':'Zwart'} fusion at Lv31+ with ${s.fuse.count} ${esc(s.fuse.item)}${s.fuse.count>1?'s':''}</span></li>`);
+  if(s.fuse) from.push(`<li><a href="#" data-dx="${esc(s.fuse.from)}">${esc(s.fuse.from)}</a> <span class="dp">${FUSE_LABEL[s.fuse.kind]} fusion at Lv31+ with ${s.fuse.count} ${esc(s.fuse.item)}${s.fuse.count>1?'s':''}</span></li>`);
   const into=(s.e||[]).map(([t,lo,hi])=>`<li><a href="#" data-dx="${esc(SPECIES[t].n)}">${esc(SPECIES[t].n)}</a> <span class="dp">${dpTxt(lo,hi)}</span></li>`);
-  SPECIES.filter(x=>x.fuse&&x.fuse.from===s.n).forEach(x=>into.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${x.fuse.kind==='chaos'?'Chaos':'Zwart'} fusion at Lv31+ with ${x.fuse.count} ${esc(x.fuse.item)}${x.fuse.count>1?'s':''}</span></li>`));
+  SPECIES.filter(x=>x.fuse&&x.fuse.from===s.n).forEach(x=>into.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${FUSE_LABEL[x.fuse.kind]} fusion at Lv31+ with ${x.fuse.count} ${esc(x.fuse.item)}${x.fuse.count>1?'s':''}</span></li>`));
   const g=s.g||'?????', late=s.late||null;
   const wk=[];
   if(s.spec&&s.spec!=='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span>${elChip(EL_WEAK[s.spec])} moves <b class="up">×1.2</b></span><span>${elChip(EL_RES[s.spec])} moves <b class="dn">×0.8</b></span></div>`);
@@ -1626,7 +1647,7 @@ function dexCard(n){
       <section><h3>Digivolves from</h3>${from.length?`<ul class="dvlist">${from.join('')}</ul>`:'<p class="muted">Not digivolved into. Get it by recruiting or as a DNA child.</p>'}</section>
       <section><h3>Digivolves into</h3>${into.length?`<ul class="dvlist">${into.join('')}</ul>`:'<p class="muted">No further digivolutions.</p>'}</section>
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
-        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41, and gets +10 quality on level-ups.':''}</p></section>
+        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch?' New in the Dec 2026 patch.':''}</p></section>
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
       <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
