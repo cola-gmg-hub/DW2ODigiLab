@@ -64,6 +64,7 @@ header.app{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--b
 .iconbtn:hover{border-color:var(--violet)}
 .iconbtn.sm{width:26px;height:26px;border-radius:8px;font-size:12px}
 @media (max-width:640px){.brand-t small{display:none}.hrow{gap:10px}.tab{padding:7px 11px;font-size:12.5px}}
+@media (max-width:480px){.brand-t{display:none}.tab{padding:7px 9px}}
 
 main{padding-block:28px 40px}
 .pagehead{margin:4px 0 24px;max-width:70ch}
@@ -209,6 +210,74 @@ textarea{min-height:130px;margin-top:10px;font-size:12.5px;resize:vertical}
 .combo-it:hover,.combo-it.on{background:var(--violet-soft)}
 .combo-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;font-size:10px;padding:4px}
 
+
+/* digidex */
+.dex{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:960px){.dex{grid-template-columns:1fr}}
+.dexlist{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);position:sticky;top:84px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;overflow:hidden}
+@media (max-width:960px){.dexlist{position:static;max-height:420px}}
+.dexfilter{padding:14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.dexfilter input[type=search]{font:500 14px var(--body);background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:11px;padding:10px 12px}
+.dexfilter input[type=search]:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px color-mix(in srgb,var(--violet) 18%,transparent)}
+.dxseg{display:flex;flex-wrap:wrap}.dxseg button{flex:1;padding:6px 6px;font-size:12px}
+.dxsel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dxsel select{font:500 13px var(--body);background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px}
+.dexitems{overflow:auto;padding:6px}
+.dexitem{appearance:none;width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:600 14px var(--body);padding:8px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.dexitem:hover{background:var(--panel-2)}
+.dexitem.on{background:var(--violet-soft)}
+.dxdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.dxname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dxst{font-size:11.5px;font-weight:700}
+.dexmain{display:flex;flex-direction:column;gap:20px;min-width:0}
+.dexcard{padding:0;overflow:hidden}
+.dexhead{padding:24px 24px 18px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--panel)),var(--panel) 70%);border-bottom:1px solid var(--line)}
+.dexhead h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.025em}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip-el,.chip-ty,.chip-st,.chip-own{display:inline-flex;align-items:center;gap:6px;font:700 12px var(--body);padding:3px 10px;border-radius:999px}
+.chip-el{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--fg)}
+.chip-el::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip-ty{border:1.5px solid var(--c);color:var(--c)}
+.chip-st{background:var(--panel-2)}
+.chip-own{background:var(--good-soft);color:var(--good)}
+.dexgrid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.dexgrid section{padding:18px 24px;border-bottom:1px solid var(--line)}
+.dexgrid section:nth-child(1){border-right:1px solid var(--line)}
+.dexgrid .span2{grid-column:1/-1}
+.dexgrid section:last-child{border-bottom:0}
+@media (max-width:640px){.dexgrid{grid-template-columns:1fr}.dexgrid section:nth-child(1){border-right:0}}
+.dexgrid h3{font-size:13px;font-weight:600;margin-bottom:10px}
+.dexgrid p{margin:0;font-size:14px}
+.dexgrid .hint{margin-top:10px;font-size:12.5px}
+.aka{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.dvlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dvlist li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:14px}
+.dvlist a{font-weight:700;text-decoration:none}
+.dvlist a:hover{text-decoration:underline}
+.dp{font-size:12.5px;color:var(--muted);text-align:right}
+.grades{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grade{border-radius:14px;padding:10px 8px;text-align:center;background:var(--panel-2)}
+.grade span{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.grade b{display:block;font-family:var(--head);font-size:26px;line-height:1.2}
+.grade small{display:block;font-size:11px;color:var(--muted)}
+.grade.gA{background:var(--good-soft)} .grade.gA b{color:var(--good)}
+.grade.gB{background:color-mix(in srgb,var(--mp) 14%,var(--panel))} .grade.gB b{color:var(--mp)}
+.grade.gC b{color:var(--faint)}
+.wkgrid{display:flex;flex-direction:column;gap:8px}
+.wkrow{display:grid;grid-template-columns:80px 1fr 1fr;gap:10px;align-items:center;font-size:14px}
+.wkrow.head span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.up{color:var(--good)} .dn{color:var(--bad)}
+.mvlist{display:flex;flex-direction:column}
+.mvrow{display:grid;grid-template-columns:1fr auto 90px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mvrow:last-child{border-bottom:0}
+.mvrow small{display:block;color:var(--muted);font-size:12.5px}
+.mvrow .pw{text-align:right;font-size:13px}
+.chartwrap{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:center}
+@media (max-width:760px){.chartwrap{grid-template-columns:1fr}}
+#dx_wheel{width:100%;max-width:260px;height:auto}
+.charttable table{width:100%;border-collapse:collapse;font-size:13.5px}
+.charttable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+.charttable td{padding:7px 8px;border-bottom:1px solid var(--line)}
 .foot{color:var(--faint);font-size:12.5px;text-align:center;margin:36px auto 0;max-width:72ch;line-height:1.6}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -222,6 +291,7 @@ textarea{min-height:130px;margin-top:10px;font-size:12.5px;resize:vertical}
     <nav class="tabs" role="tablist" aria-label="Tools">
       <button class="tab" role="tab" data-tab="auto" aria-selected="true">Auto Plan</button>
       <button class="tab" role="tab" data-tab="dna" aria-selected="false">DNA Breed</button>
+      <button class="tab" role="tab" data-tab="dex" aria-selected="false">Digidex</button>
     </nav>
     <button class="iconbtn" id="themeBtn" title="Switch light / dark" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg></button>
   </div>
@@ -280,6 +350,33 @@ textarea{min-height:130px;margin-top:10px;font-size:12.5px;resize:vertical}
       <h3 class="mini" style="margin-top:18px">At its max level, digivolving on time</h3>
       <div class="tiles" id="d_proj"></div>
       <div class="note" id="d_note"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DIGIDEX ============ -->
+<section data-panel="dex" hidden>
+  <div class="pagehead"><h1>Digidex</h1><p>Every Digimon with where it digivolves from and into, its growth grades, element, type, weaknesses and the moves it learns.</p></div>
+  <div class="dex">
+    <aside class="dexlist" aria-label="Digimon list">
+      <div class="dexfilter">
+        <input id="dx_q" type="search" placeholder="Search Digimon or move" autocomplete="off" aria-label="Search Digimon">
+        <div class="seg dxseg" id="dx_stage" role="group" aria-label="Stage"><button data-v="all" aria-pressed="true">All</button><button data-v="0" aria-pressed="false">Rookie</button><button data-v="1" aria-pressed="false">Champion</button><button data-v="2" aria-pressed="false">Ultimate</button><button data-v="3" aria-pressed="false">Mega</button></div>
+        <div class="dxsel"><select id="dx_spec" aria-label="Element"><option value="">Any element</option></select><select id="dx_type" aria-label="Type"><option value="">Any type</option></select></div>
+        <small id="dx_n" class="hint" style="margin-top:2px"></small>
+      </div>
+      <div id="dx_list" class="dexitems" role="listbox" aria-label="Digimon"></div>
+    </aside>
+    <div class="dexmain">
+      <div id="dx_card"></div>
+      <div class="card" id="dx_chart">
+        <h2>Elements and types</h2>
+        <p class="sub">A move gets ×1.2 against the element it beats and ×0.8 against the element that resists it. Digimon with no element take ×1.0 from every element.</p>
+        <div class="chartwrap">
+          <svg id="dx_wheel" viewBox="0 0 260 250" role="img" aria-label="Element wheel: Water beats Fire, Fire beats Nature, Nature beats Machine, Machine beats Darkness, Darkness beats Water"></svg>
+          <div class="charttable"><table id="dx_etable"></table><table id="dx_ttable" style="margin-top:14px"></table></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -392,6 +489,8 @@ const SP_TAB="0101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d
 const SP_DPSW=[{"f":"Gabumon","dp":5,"t":"Renamon"},{"f":"Wizardmon","dp":10,"t":"Kyubimon"},{"f":"Piximon","dp":15,"t":"Taomon"},{"f":"Devimon","dp":10,"t":"BlackGatomon"},{"f":"Myotismon","dp":15,"t":"LadyDevimon"}];
 const MV_RAW=[["Megiddo Flame",3,[191],90,95,"Attack","Fire"],["Der Blitz",3,[190],30,90,"Attack","Machine"],["Diamond Storm",0,[31],8,15,"Attack","None"],["Fox Tail Inferno",1,[78],12,55,"Attack","Fire"],["Talisman of Light",2,[138],20,75,"Attack","None"],["Amethyst Wind",3,[188],70,85,"Attack","None"],["Amethyst Mandala",3,[189],100,null,"Assist","None"],["Air Attack",1,[51],8,40,"Attack","Nature"],["Alias Fake",3,[],26,null,"Assist","None"],["Alien Ray",2,[155],20,75,"Attack","Machine"],["Anti-Confusion",1,[48],12,null,"Assist","None"],["Anti-Dote",1,[42],10,null,"Assist","None"],["Anti-Freeze",1,[49],12,null,"Assist","None"],["Armor Aid",3,[],20,null,"Assist","None"],["Armor Coating",1,[66],10,null,"Assist","None"],["Banana Slip",3,[181],60,null,"Assist","None"],["Beast King Fist",1,[45],12,30,"Counter","None"],["Big Bang Boom",2,[110],40,60,"Attack","Machine"],["Black Pearl Shot",0,[29],4,40,"Attack","None"],["Blaze Blast",1,[75],10,50,"Attack","Fire"],["Blaze Buster",1,[58],10,null,"Assist","Fire"],["Blind Attack",3,[],30,120,"Attack","None"],["Pyro Blaster",0,[14],4,20,"Attack","Fire"],["Bolt Strike",0,[28],6,20,"Attack","Water"],["Boom Bubble",0,[17],6,25,"Attack","Nature"],["Brown Stinger",1,[86],12,40,"Attack","Nature"],["Buffalo Breath",1,[98],10,45,"Counter","Darkness"],["Chaos Cannon",3,[],40,50,"Attack","Machine"],["Chrono Breaker",1,[55],14,40,"Interrupt","Machine"],["Concert Crush",2,[142],18,55,"Attack","None"],["Coral Crusher",1,[88],12,40,"Attack","Water"],["Crimson Claw",1,[84],18,70,"Attack","Darkness"],["Crimson Flame",3,[165],100,null,"Assist","None"],["Critical Blow",3,[],26,1,"Attack","None"],["Dark Shot",2,[153],20,80,"Attack","Machine"],["Darkness Aura",3,[187],24,null,"Assist","Darkness"],["Darkness Gear",0,[24],8,35,"Attack","Machine"],["Darkness Ray",1,[81],10,null,"Assist","Darkness"],["Darkness Wave",2,[158],30,60,"Attack","Darkness"],["Darkside Attack",2,[147],20,65,"Attack","Machine"],["Defensive Ray",1,[59],10,null,"Assist","None"],["Demi Dart",0,[19],8,30,"Attack","Darkness"],["Destablizer Ray",3,[],60,null,"Attack","None"],["Digital Bomb",2,[140],30,45,"Attack","Machine"],["Double Impact",3,[186],60,90,"Attack","Machine"],["Duo ScissorClaw",2,[150],60,40,"Attack","None"],["Electric Shock",0,[18],8,35,"Attack","Nature"],["Electro Thread",0,[25],8,35,"Attack","Nature"],["Electro-Shocker",1,[44],12,45,"Interrupt","Nature"],["Energetic Bomb",2,[129],20,60,"Counter","Machine"],["Energy Blast",3,[173],60,75,"Attack","Machine"],["Energy Blast (Boss)",3,[],40,120,"Attack","None"],["E-Stun Blast",0,[21],8,30,"Attack","Darkness"],["Evil Charm",1,[79],12,40,"Attack","Darkness"],["Evil Touch",1,[85],12,45,"Attack","Darkness"],["Evil Wind",2,[146],60,40,"Attack","Water"],["Fantasmic Bomb",3,[],84,85,"Attack","Fire"],["Fantasmic Ray",3,[],90,90,"Attack","Machine"],["Fire Blast",1,[82],22,35,"Attack","Fire"],["Fire Blast II",2,[148],20,75,"Attack","Machine"],["Fire Tornado",3,[162],80,90,"Attack","None"],["Fireball",1,[63],12,60,"Attack","Fire"],["Fist of Fate",1,[33],10,55,"Attack","None"],["Flame Bomber",0,[10],6,30,"Attack","Fire"],["Flaming Rocket",1,[37],12,60,"Attack","Fire"],["Flower Cannon",2,[126],16,70,"Attack","Nature"],["Fly Bullet",3,[187],30,90,"Attack","Darkness"],["Fossil Bite",1,[56],8,40,"Attack","None"],["Freeze Breath",3,[172],60,75,"Attack","Water"],["Friendly Fire",0,[30],4,35,"Attack","Fire"],["Full HP Cure",3,[166],130,null,"Assist","None"],["Full Recovery",2,[117],55,null,"Assist","None"],["Fungus Cruncher",0,[26],8,null,"Assist","None"],["GAIA Gear",3,[],48,136,"Counter","None"],["Garuru Cannon",3,[],80,90,"Attack","Machine"],["Giga Blaster",2,[115],18,75,"Attack","Machine"],["Giga Byte Wing",2,[145],20,65,"Attack","Machine"],["Giga Cannon",3,[180],60,60,"Attack","Machine"],["GigaScissorClaw",3,[159],40,60,"Interrupt","Nature"],["Grisly Wing",2,[149],40,60,"Attack","Darkness"],["Hail Storm",0,[5],8,35,"Attack","Water"],["Harpoon Torpedo",1,[43],10,50,"Attack","Machine"],["Heart Break Hit",2,[156],36,null,"Assist","None"],["Heaven's Arrow",2,[108],16,70,"Attack","None"],["Horn Buster",2,[114],20,65,"Interrupt","None"],["Howling Blaster",1,[39],12,55,"Attack","Fire"],["Howling Crusher",3,[177],30,90,"Attack","None"],["HP Recovery",2,[111],65,null,"Assist","None"],["HP Zapper",3,[],36,1,"Attack","Machine"],["Hung on Death",3,[161],100,null,"Assist","None"],["Hydro Blaster",1,[71],10,50,"Attack","Water"],["Hyper Cannon",1,[73],10,50,"Attack","Machine"],["Hyper Flashing",2,[125],36,null,"Assist","None"],["Hyper Heat",1,[80],10,45,"Attack","Fire"],["Ice Blast",1,[70],18,30,"Attack","Water"],["Icicle Shot",1,[46],10,50,"Attack","Water"],["Inferno Missile",3,[178],80,90,"Attack","Machine"],["Invincibility",2,[130],20,null,"Assist","None"],["Invisibility",0,[20],8,null,"Assist","None"],["Iron Drill Spin",1,[57],10,50,"Attack","Machine"],["Junk Chunker",2,[144],12,60,"Attack","Darkness"],["Karate Sweep",3,[],80,90,"Attack","None"],["Kongou",3,[169],16,null,"Assist","None"],["Left Hand",3,[],36,110,"Attack","None"],["Legendary Blade",3,[171],70,80,"Attack","None"],["Life Shield",0,[23],6,null,"Interrupt","None"],["Light Gun",3,[],60,140,"Attack","None"],["Lightning Blade",2,[107],24,40,"Attack","None"],["Lightning Blast",2,[118],20,80,"Attack","Nature"],["Lightning Paw",1,[40,105],10,50,"Attack","None"],["Lightning Spear",2,[128],16,70,"Attack","Nature"],["Magical Tail",2,[131],18,75,"Attack","None"],["Marching Fishes",0,[3],6,30,"Attack","Water"],["Mech Ray",1,[68],10,null,"Assist","Machine"],["Mega Bone Stick",1,[34],14,25,"Attack","None"],["Mega Fire",3,[160],84,85,"Attack","None"],["Mega Heal",1,[47],30,null,"Assist","None"],["Metal Fireball",2,[134],32,50,"Attack","Machine"],["Meteor Stream",1,[72],12,40,"Counter","Fire"],["Meteor Wing",1,[35],18,30,"Attack","Fire"],["MP Destroyer",2,[154],12,null,"Interrupt","None"],["MP Magic",2,[123],4,null,"Interrupt","None"],["Musical Fist",2,[152],12,75,"Attack","None"],["Nature Hit Ray",1,[65],10,null,"Assist","Nature"],["Necro Magic",1,[100],0,null,"Assist","None"],["Needle Spray",1,[74],10,45,"Counter","Nature"],["Needle Squall",3,[184],80,85,"Attack","Machine"],["Ninja Flower",2,[122],30,50,"Attack","Nature"],["NinjaKnifeThrow",1,[67],10,45,"Counter","None"],["Nova Blast",1,[41],12,55,"Attack","Fire"],["Ocean Love",3,[163],30,70,"Attack","None"],["Panic Wave",1,[97],10,null,"Assist","None"],["Parameter Patch",1,[60],12,null,"Assist","None"],["Party Time",1,[93,94,101,103],10,40,"Attack","Darkness"],["Pepper Breath",0,[0],8,35,"Attack","Fire"],["Pit Pelter",2,[139],40,55,"Attack","Nature"],["Poison Ivy",0,[16],8,30,"Attack","Nature"],["Poison Wave",2,[157],26,null,"Assist","None"],["Poison Wing",3,[],40,120,"Attack","Fire"],["Pretty Attack",2,[143],20,60,"Attack","None"],["Protect Grenade",1,[89],12,40,"Attack","Machine"],["Pulse Blast",1,[36],12,40,"Attack","None"],["Pummel Peck",1,[61],10,50,"Attack","Machine"],["Pummel Whack",1,[96],20,60,"Counter","None"],["Puppet Pummel",3,[185],32,100,"Attack","Machine"],["Rail Cannon",3,[],40,135,"Attack","Machine"],["Rain of Pollen",0,[13],6,30,"Attack","Nature"],["Recovery Power",2,[135],36,null,"Assist","None"],["Reduction Ray",3,[],12,null,"Assist","None"],["Re-Format",2,[137],40,null,"Assist","None"],["Re-Initilize",1,[90],12,null,"Assist","None"],["Reset Status",3,[],32,null,"Assist","None"],["Right Hand",3,[],30,95,"Attack","None"],["Rock Fist",0,[15],8,40,"Attack","None"],["Rose Spear",3,[176],60,70,"Attack","Nature"],["RottenRainballs",1,[99],8,null,"Assist","None"],["Royal Smasher",2,[124],14,65,"Attack","Nature"],["Sad Water Blast",3,[174],80,90,"Attack","Water"],["Safety Spell",3,[],18,null,"Assist","None"],["S-Bone Crusher",3,[167],70,80,"Attack","None"],["Scissor Claw",1,[92],12,40,"Attack","None"],["Scissor Magic",0,[11],6,30,"Attack","None"],["Shadow Scythe",2,[151],20,75,"Attack","Darkness"],["Slamming Tusk",1,[102],12,45,"Attack","None"],["Small HP Cure",0,[2],12,null,"Assist","None"],["Smiley Bomb",2,[127],16,65,"Counter","Machine"],["Smiley Warhead",3,[175],40,80,"Counter","Machine"],["Solar Ray",1,[54],8,40,"Attack","Machine"],["Sonic Crusher",1,[87],12,40,"Attack","None"],["Spinning Needle",1,[32],10,45,"Attack","Nature"],["Spiral Saw",0,[22],8,35,"Attack","None"],["Spiral Twister",0,[1],6,25,"Attack","Fire"],["Spurting Ink",1,[95],10,50,"Attack","Water"],["S-Thunder Smack",0,[12],6,35,"Attack","Nature"],["Strong Carapace",1,[50],12,20,"Attack","None"],["Stun Bubble",0,[27],8,30,"Attack","Water"],["Stun Flame Shot",1,[62],12,40,"Attack","Fire"],["Stun Punch",3,[],44,115,"Counter","None"],["Stun Ray",1,[69],10,null,"Assist","None"],["SubzeroIcePunch",1,[38],10,45,"Attack","Water"],["Super Shocker",0,[7],6,25,"Attack","Nature"],["Super Slap",0,[4],6,30,"Attack","None"],["Tail Blade",2,[133],18,60,"Counter","None"],["Tentacle Claw",2,[141],16,70,"Attack","None"],["Terra Force",3,[168],40,120,"Attack","None"],["Thunder Ball",1,[76],10,45,"Counter","Nature"],["Thunder Ray",1,[77],10,50,"Attack","Nature"],["Tidal Wave",2,[120],60,40,"Attack","Water"],["Titan Laser",3,[],90,96,"Attack","Machine"],["Tomahawk Crunch",3,[170],60,75,"Attack","Machine"],["Toy Flame",0,[8],6,30,"Attack","None"],["Transcend Sword",3,[164],38,100,"Attack","None"],["Trick or Treat",2,[132],30,60,"Attack","Nature"],["Tri-Horn Attack",2,[136],16,70,"Attack","None"],["Triple Forces",1,[83],18,30,"Attack","Darkness"],["Trump Sword",3,[182],30,90,"Attack","None"],["Tubular Attack",3,[],56,95,"Counter","None"],["Tusk Crusher",2,[112],18,65,"Attack","None"],["Twig Tap",1,[104],12,40,"Attack","Nature"],["Vee Head Butt",0,[9],8,40,"Attack","None"],["Venom Infusion",3,[],40,null,"Interrupt","None"],["Virus Attack",2,[116],36,null,"Assist","None"],["V-Nova Blast",1,[52],10,45,"Attack","None"],["Volcanic Strike",1,[64],12,60,"Attack","Fire"],["Vulcan's Hammer",2,[121],28,45,"Attack","None"],["V-Wing Blade",2,[106],16,65,"Attack","None"],["Waking Dream",0,[6],4,20,"Attack","Darkness"],["Water Ray",1,[91],10,null,"Assist","Water"],["Wing Blade",2,[109],20,70,"Interrupt","Nature"],["Wolf Claw",2,[119],16,70,"Attack","None"],["X-Scissor Claw",3,[179],40,110,"Attack","None"],["Zen Recovery",2,[113],40,null,"Assist","None"],["Zip Boom",1,[53],12,null,"Assist","None"]];
 const MV_ALIAS={"BlackPearl Shot":"Black Pearl Shot","Blue Blaster":"Pyro Blaster","Safety Sphere":"Safety Spell","Destabilizer Ray":"Destablizer Ray","Re-Initialize":"Re-Initilize"};
+const SP_TS="050205000000040205051110151215131215252422252525232222202020241505050501000100050505050002050505050500050512151310131110151212111512151213121010151312151412112425242424242422202023202022252420252324222424252222240503050203050505020305050505000012111214121310131315141011131515142223202524242320232324222420242325242024020505050005020504051513121313101312152422242324242022242415152324";
+const MV_TGT=["All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","All Enemies","All Allies","One Enemy","Self","One Enemy","One Ally","One Ally","One Ally","Self","One Ally","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Ally","All","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","Random Enemy","All Allies","One Enemy","One Ally","One Enemy","One Enemy","One Ally","One Enemy","All Enemies","All Enemies","Random Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","All Enemies","All Enemies","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","One Ally","All Allies","One Ally","Self","One Enemy","All Enemies","One Enemy","One Enemy","Random Enemy","One Enemy","All Enemies","One Enemy","One Enemy","All","One Enemy","One Enemy","One Enemy","One Enemy","All Allies","One Enemy","One Ally","One Enemy","One Enemy","All","One Enemy","All Enemies","One Enemy","All Enemies","One Ally","Self","One Enemy","One Enemy","All Enemies","Self","One Enemy","All Enemies","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","All Enemies","All Enemies","One Ally","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","Random Enemy","One Ally","Random Enemy","One Enemy","All Enemies","All Enemies","One Enemy","One Enemy","Random Enemy","One Ally","One Ally","One Enemy","One Enemy","All Enemies","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All Allies","One Enemy","All Enemies","One Enemy","Self","One Enemy","One Enemy","All Enemies","One Ally","One Enemy","All Enemies","Self","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","Random Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","One Enemy","All Enemies","All Enemies","All Enemies","One Enemy","One Enemy","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","All Allies","One Ally"];
 const SP_ALIAS={"NiseDrimogemon":"N-Drimogemon","DarkTyrannomon":"D-Tyrannomon","ExTyrannomon":"Extyrannomon","MetalSeadramon":"M-Seadramon","PrinceMamemon":"P-Mamemon","Dragomon":"Dragmon","MasterTyrannomon":"M-Tyrannomon","MetalGarurumon":"M-Garurumon","MegaKabuterimon":"M-Kabuterimon","HerculesKabuterimon":"H-Kabuterimon","Imperialdramon":"I-dramon","Vermilimon":"Vermillimon","Piedmon":"Pierrotmon","SkullMammothmon":"S-Mammothmon","SakuyamonMM":"Sakuyamon MM"};
 </script>
 <script>
@@ -562,6 +661,8 @@ function digivolveAllowed(stage,level){ return (stage===0&&level>=11)||(stage===
 /* ---------- SPECIES: DNA result, digivolution by DP, growth grades (data block above) ---------- */
 const spNorm=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const SPECIES=SP_RAW.map(([n,st,g,e])=>({n,st,g,e}));
+const SPECS=['Water','Fire','Nature','Machine','Darkness','None'], TYPES=['Vaccine','Data','Virus'];
+SPECIES.forEach((s,i)=>{ const t=SP_TS[i*2], c=SP_TS[i*2+1]; s.ty=t==='-'?null:+t; s.spec=c==='-'?null:SPECS[+c]; });
 const SP_IDX={}; SPECIES.forEach((s,i)=>{ SP_IDX[spNorm(s.n)]=i; });
 for(const k in SP_ALIAS){ const t=SP_IDX[spNorm(SP_ALIAS[k])]; if(t!=null&&SP_IDX[spNorm(k)]==null) SP_IDX[spNorm(k)]=t; }
 const SP_PPOS={}; SP_PAR.forEach((si,p)=>{ SP_PPOS[si]=p; });
@@ -581,7 +682,7 @@ const FUSIONS=[
 const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:30,mp:30,atk:10,def:10,qb:10}};
 const stepUp=g=>g.split('').map(c=>c==='C'?'B':'A').join('');
 FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
-  const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n}; SPECIES.push(sp);
+  const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n,ty:b.ty,spec:({'C-WarGreymon':'None','C-Seadramon':'Water','C-Pierrotmon':'Darkness','ChaosLord':'Darkness'})[f.to]||b.spec}; SPECIES.push(sp);
   [f.to,...f.alias].forEach(a=>{ SP_IDX[spNorm(a)]=SPECIES.length-1; }); });
 function spFusionOf(n){ const s=spFind(n); return s&&s.fuse?s.fuse:null; }
 function spGrades(n){ const s=spFind(n); return s&&s.g?{n:s.n,g:s.g}:null; }
@@ -631,7 +732,7 @@ function growSp(s,stopStage){
 }
 
 /* ---------- MOVES (move list + learn/inherit rules from the DW2 Online Tools data) ---------- */
-const MOVES=MV_RAW.map(([n,st,by,mp,pw,kind,spc])=>({n,st,by:new Set(by.map(i=>SPECIES[i].n)),mp,pw,kind,spc}));
+const MOVES=MV_RAW.map(([n,st,by,mp,pw,kind,spc],i)=>({n,st,by:new Set(by.map(i=>SPECIES[i].n)),mp,pw,kind,spc,tgt:MV_TGT[i]}));
 const MV_IDX={}; MOVES.forEach((m,i)=>{ MV_IDX[spNorm(m.n)]=i; });
 for(const k in MV_ALIAS){ const a=spNorm(k),b=spNorm(MV_ALIAS[k]);
   if(MV_IDX[a]!=null&&MV_IDX[b]==null) MV_IDX[b]=MV_IDX[a]; else if(MV_IDX[b]!=null&&MV_IDX[a]==null) MV_IDX[a]=MV_IDX[b]; }
@@ -679,6 +780,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   const name=t.dataset.tab;
   document.querySelectorAll('[data-panel]').forEach(p=>p.hidden = p.dataset.panel!==name);
   if(name==='auto') renderAutoInputs();
+  if(name==='dex'&&DX_SEL) dexCard(DX_SEL);
 }));
 
 // segments
@@ -1318,6 +1420,85 @@ $('au_run').addEventListener('click',()=>{
 });
 
 renderAutoInputs();
+
+/* ---------- DIGIDEX ---------- */
+const EL_COL={Water:'#3D8BEA',Fire:'#E8643A',Nature:'#2FA35B',Machine:'#8A91A8',Darkness:'#8E55D9',None:'#9AA0B5'};
+const TY_COL=['#1E9E6A','#3D7BEA','#D9465A'];
+const EL_BEATS={Water:'Fire',Fire:'Nature',Nature:'Machine',Machine:'Darkness',Darkness:'Water'};   // ×1.2
+const EL_WEAK={Fire:'Water',Water:'Darkness',Nature:'Fire',Machine:'Nature',Darkness:'Machine'};
+const EL_RES={Fire:'Darkness',Water:'Machine',Nature:'Water',Machine:'Fire',Darkness:'Nature'};      // ×0.8
+const TY_BEATS=[2,0,1], TY_LOSES=[1,2,0];   // Vaccine beats Virus, Data beats Vaccine, Virus beats Data
+const elChip=e=>e?`<span class="chip-el" style="--c:${EL_COL[e]}">${e==='None'?'No element':esc(e)}</span>`:'<span class="chip-el" style="--c:#9AA0B5">Element unknown</span>';
+const tyChip=t=>t==null?'':`<span class="chip-ty" style="--c:${TY_COL[t]}">${TYPES[t]}</span>`;
+const stChip=st=>st==null?'':`<span class="chip-st stage${st}">${STAGES[st]}</span>`;
+const dpTxt=(lo,hi)=>lo<=0&&hi>=99?'any DP':hi>=99?`DP ${lo}+`:lo===hi?`DP ${lo}`:`DP ${lo}–${hi}`;
+let DX_SEL=null;
+// other names a Digimon goes by (e.g. Pierrotmon / Piedmon), for search and the card header
+const DX_ALIAS={}; for(const k in SP_ALIAS){ const t=spFind(SP_ALIAS[k]); if(t&&spNorm(k)!==spNorm(t.n)) (DX_ALIAS[t.n]=DX_ALIAS[t.n]||[]).push(k); }
+FUSIONS.forEach(f=>f.alias.forEach(a=>(DX_ALIAS[f.to]=DX_ALIAS[f.to]||[]).push(a)));
+function dexList(){
+  const q=spNorm($('dx_q').value), st=segValue($('dx_stage')), el=$('dx_spec').value, ty=$('dx_type').value;
+  const mvHit=q?new Set(MOVES.filter(m=>spNorm(m.n).includes(q)).flatMap(m=>[...m.by])):new Set();
+  const list=SPECIES.filter(s=>s.st!=null&&(st==='all'||s.st===+st)&&(!el||s.spec===el)&&(ty===''||s.ty===+ty)&&(!q||spNorm(s.n).includes(q)||(DX_ALIAS[s.n]||[]).some(a=>spNorm(a).includes(q))||mvHit.has(s.n)))
+    .sort((a,b)=>a.st-b.st||a.n.localeCompare(b.n));
+  $('dx_n').textContent=`${list.length} Digimon`;
+  $('dx_list').innerHTML=list.map(s=>`<button type="button" class="dexitem${s.n===DX_SEL?' on':''}" role="option" aria-selected="${s.n===DX_SEL}" data-n="${esc(s.n)}">
+    <span class="dxdot" style="--c:${EL_COL[s.spec]||'#9AA0B5'}"></span><span class="dxname">${esc(s.n)}</span><span class="dxst stage${s.st}">${STAGES[s.st]}</span></button>`).join('')||'<p class="hint" style="padding:12px">No Digimon match.</p>';
+}
+function gradeBox(k,g,late){ return `<div class="grade g${g}"><span>${k}</span><b>${g}</b>${late&&late!==g?`<small>${late} from Lv42</small>`:''}</div>`; }
+function dexCard(n){
+  const s=spFind(n); if(!s){ $('dx_card').innerHTML=''; return; }
+  DX_SEL=s.n;
+  const from=[]; SPECIES.forEach(x=>(x.e||[]).forEach(([t,lo,hi])=>{ if(SPECIES[t]===s) from.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${dpTxt(lo,hi)}</span></li>`); }));
+  if(s.fuse) from.push(`<li><a href="#" data-dx="${esc(s.fuse.from)}">${esc(s.fuse.from)}</a> <span class="dp">${s.fuse.kind==='chaos'?'Chaos':'Zwart'} fusion at Lv31+ with ${s.fuse.count} ${esc(s.fuse.item)}${s.fuse.count>1?'s':''}</span></li>`);
+  const into=(s.e||[]).map(([t,lo,hi])=>`<li><a href="#" data-dx="${esc(SPECIES[t].n)}">${esc(SPECIES[t].n)}</a> <span class="dp">${dpTxt(lo,hi)}</span></li>`);
+  SPECIES.filter(x=>x.fuse&&x.fuse.from===s.n).forEach(x=>into.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${x.fuse.kind==='chaos'?'Chaos':'Zwart'} fusion at Lv31+ with ${x.fuse.count} ${esc(x.fuse.item)}${x.fuse.count>1?'s':''}</span></li>`));
+  const g=s.g||'?????', late=s.late||null;
+  const wk=[];
+  if(s.spec&&s.spec!=='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span>${elChip(EL_WEAK[s.spec])} moves <b class="up">×1.2</b></span><span>${elChip(EL_RES[s.spec])} moves <b class="dn">×0.8</b></span></div>`);
+  else if(s.spec==='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span class="muted" style="grid-column:span 2">No element, so every element does ×1.0.</span></div>`);
+  if(s.ty!=null) wk.push(`<div class="wkrow"><span class="lab">Type</span><span>${tyChip(TY_LOSES[s.ty])} <b class="up">×1.2</b></span><span>${tyChip(TY_BEATS[s.ty])} <b class="dn">×0.8</b></span></div>`);
+  const mv=MOVES.filter(m=>m.by.has(s.n)).sort((a,b)=>a.st-b.st||a.n.localeCompare(b.n));
+  const have=ROSTER.filter(d=>spOfRoster(d)===s.n).length;
+  $('dx_card').innerHTML=`<article class="card dexcard">
+    <header class="dexhead" style="--c:${EL_COL[s.spec]||'#9AA0B5'}">
+      <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
+    </header>
+    <div class="dexgrid">
+      <section><h3>Digivolves from</h3>${from.length?`<ul class="dvlist">${from.join('')}</ul>`:'<p class="muted">Not digivolved into. Get it by recruiting or as a DNA child.</p>'}</section>
+      <section><h3>Digivolves into</h3>${into.length?`<ul class="dvlist">${into.join('')}</ul>`:'<p class="muted">No further digivolutions.</p>'}</section>
+      <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
+        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41, and gets +10 quality on level-ups.':''}</p></section>
+      <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
+      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small></div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
+    </div></article>`;
+  dexList();
+}
+function dexChart(){
+  // element wheel
+  const ord=['Water','Fire','Nature','Machine','Darkness'], cx=130, cy=128, R=92, pos={};
+  ord.forEach((e,i)=>{ const a=-Math.PI/2+i*2*Math.PI/5; pos[e]=[cx+R*Math.cos(a),cy+R*Math.sin(a)]; });
+  let svg=`<defs><marker id="dxah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+  ord.forEach(e=>{ const [x1,y1]=pos[e], [x2,y2]=pos[EL_BEATS[e]], dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), r=30;
+    svg+=`<line x1="${(x1+dx*r/L).toFixed(1)}" y1="${(y1+dy*r/L).toFixed(1)}" x2="${(x2-dx*(r+4)/L).toFixed(1)}" y2="${(y2-dy*(r+4)/L).toFixed(1)}" stroke="var(--muted)" stroke-width="2" marker-end="url(#dxah)"/>`; });
+  ord.forEach(e=>{ const [x,y]=pos[e]; svg+=`<circle cx="${x}" cy="${y}" r="27" fill="${EL_COL[e]}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" font-family="Manrope,sans-serif">${e}</text>`; });
+  $('dx_wheel').innerHTML=svg;
+  $('dx_etable').innerHTML=`<thead><tr><th>Digimon's element</th><th>Weak to ×1.2</th><th>Resists ×0.8</th></tr></thead><tbody>`+
+    ['Fire','Water','Nature','Machine','Darkness'].map(e=>`<tr><td>${elChip(e)}</td><td>${elChip(EL_WEAK[e])} moves</td><td>${elChip(EL_RES[e])} moves</td></tr>`).join('')+
+    `<tr><td>${elChip('None')}</td><td colspan="2">×1.0 from every element</td></tr></tbody>`;
+  $('dx_ttable').innerHTML=`<thead><tr><th>Digimon's type</th><th>Weak to ×1.2</th><th>Resists ×0.8</th></tr></thead><tbody>`+
+    [0,1,2].map(t=>`<tr><td>${tyChip(t)}</td><td>${tyChip(TY_LOSES[t])}</td><td>${tyChip(TY_BEATS[t])}</td></tr>`).join('')+'</tbody>';
+}
+(function(){
+  $('dx_spec').innerHTML+=SPECS.map(e=>`<option value="${e}">${e==='None'?'No element':e}</option>`).join('');
+  $('dx_type').innerHTML+=TYPES.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
+  wireSeg($('dx_stage'),()=>dexList());
+  ['dx_q','dx_spec','dx_type'].forEach(id=>$(id).addEventListener('input',dexList));
+  $('dx_list').addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(!b) return; dexCard(b.dataset.n);
+    if(matchMedia('(max-width:960px)').matches) $('dx_card').scrollIntoView({behavior:'smooth',block:'start'}); });
+  $('dx_card').addEventListener('click',e=>{ const a=e.target.closest('[data-dx]'); if(!a) return; e.preventDefault(); dexCard(a.dataset.dx); $('dx_card').scrollIntoView({behavior:'smooth',block:'nearest'}); });
+  dexChart(); dexCard('GranKuwagamon');
+})();
 
 // searchable dropdowns: replace native <datalist> suggestions (hidden until you type in some browsers)
 function enhanceCombo(inp){
