@@ -390,6 +390,8 @@ a{color:var(--accent-ink)}
 
 /* numbers: VT323 (pixel font with clear, unambiguous digits) */
 :root{--num:'VT323','Consolas',monospace}
+/* headings that carry numbers use the body font: pixel 8/0/1 are easy to misread */
+h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .tile .v{font-family:var(--num);font-size:36px;font-weight:400;line-height:1;letter-spacing:.02em}
 .grade b{font-family:var(--num);font-size:42px;font-weight:400;line-height:1}
 .pidx{font-family:var(--num);font-size:19px;font-weight:400}
@@ -480,7 +482,7 @@ a{color:var(--accent-ink)}
       <button class="btn" id="d_run">Breed &amp; project child</button>
     </div>
     <div id="d_out" hidden style="margin-top:16px">
-      <h2 id="d_head" style="font-size:15px;margin-bottom:10px"></h2>
+      <h2 id="d_head" class="data" style="font-size:15px;margin-bottom:10px"></h2>
       <h3 class="mini">Child at birth</h3>
       <div class="tiles" id="d_birth"></div>
       <h3 class="mini" style="margin-top:18px">At its max level, digivolving on time</h3>
@@ -1492,7 +1494,7 @@ function routeCard(r,title,color,groups,main,party){
   ROUTE_META[id]={title,ids:[r.start.id,...r.path.map(p=>p.id)],main:main?main.idx:null,
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps} DNA${main?' + final':''} · total ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
-    <h2 style="color:${color};display:flex;align-items:center;gap:8px">${title}<button type="button" class="imp-btn au-save" data-k="${id}" style="margin-left:auto">Save route</button></h2>
+    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px">${title}<button type="button" class="imp-btn au-save" data-k="${id}" style="margin-left:auto">Save route</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps}</b> DNA${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${r.path.length+1}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>Total <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${fodderChecklist(r,groups,main)}</div>`;
