@@ -387,6 +387,14 @@ a{color:var(--accent-ink)}
 #au_mv_chips .pill{font-family:var(--body);font-weight:700}
 #au_mv_chips .pill small{color:#3A3A6A}
 @media (max-width:560px){.tabs{overflow-x:auto;max-width:calc(100vw - 70px)}.tab{font-size:13px;padding:6px 8px 6px 17px}.tab[aria-selected="true"]::before{left:6px}}
+
+/* numbers: VT323 (pixel font with clear, unambiguous digits) */
+:root{--num:'VT323','Consolas',monospace}
+.tile .v{font-family:var(--num);font-size:36px;font-weight:400;line-height:1;letter-spacing:.02em}
+.grade b{font-family:var(--num);font-size:42px;font-weight:400;line-height:1}
+.pidx{font-family:var(--num);font-size:19px;font-weight:400}
+.count,.pill.cy{font-family:var(--num);font-size:17px;font-weight:400;padding:0 8px}
+.dnatag{font-family:var(--num);font-size:22px;font-weight:400;letter-spacing:.02em}
 </style>
 
 <header class="app">
@@ -585,7 +593,7 @@ a{color:var(--accent-ink)}
 
 </div></main>
 
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=VT323&family=Manrope:wght@400;500;600;700;800&display=swap">
 
 <script>
 /* Species data (DNA results, digivolution by DP, growth grades) taken from a saved copy of the
