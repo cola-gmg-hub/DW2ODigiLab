@@ -799,7 +799,7 @@ function recruitMaxBelow28(level){
 function digivolveAllowed(stage,level){ return (stage===0&&level>=11)||(stage===1&&level>=21)||(stage===2&&level>=31); }
 
 /* ---------- SPECIES: DNA result, digivolution by DP, growth grades (data block above) ---------- */
-const spNorm=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const spNorm=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/tyrann/g,'tyran');   // Tyranomon = Tyrannomon
 const SPECIES=SP_RAW.map(([n,st,g,e])=>({n,st,g,e}));
 const SPECS=['Water','Fire','Nature','Machine','Darkness','None'], TYPES=['Vaccine','Data','Virus'];
 SPECIES.forEach((s,i)=>{ const t=SP_TS[i*2], c=SP_TS[i*2+1]; s.ty=t==='-'?null:+t; s.spec=c==='-'?null:SPECS[+c]; });
@@ -828,14 +828,15 @@ FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
   const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n,ty:f.ty!=null?f.ty:b.ty,spec:f.spec||({'C-WarGreymon':'None','C-Seadramon':'Water','C-Pierrotmon':'Darkness','ChaosLord':'Darkness'})[f.to]||b.spec}; SPECIES.push(sp);
   [f.to,...f.alias].forEach(a=>{ SP_IDX[spNorm(a)]=SPECIES.length-1; }); });
 // ----- patch additions (Dec 2026) -----
-// RustTyranomon: new Mega (Virus, Machine). M-Tyrannomon now digivolves into it at any DP.
-// DNA: Megas from the same Ultimate breed exactly alike in the tools data (WarGreymon = Omnimon,
-// Diaboromon = GranKuwagamon ...), so RustTyranomon breeds like WarGreymon, the other Mega of M-Tyrannomon.
+// RustTyranomon: new Mega (Virus, Machine). MetalTyrannomon (Virus; not M-Tyrannomon = MasterTyrannomon)
+// now digivolves into it at any DP. DNA: the tools data puts species in families that breed exactly alike;
+// MetalTyrannomon's family (Megadramon, Gigadramon, SkullGreymon, Extyrannomon) has the Megas
+// Machinedramon / Gundramon / Megidramon, so RustTyranomon breeds like Machinedramon.
 (function(){
   SPECIES.push({n:'RustTyranomon',st:3,g:'ACACC',e:[],ty:2,spec:'Machine',patch:true});
   const ri=SPECIES.length-1; ['RustTyranomon','RustTyrannomon','Rust Tyranomon','Rust Tyrannomon'].forEach(a=>{ SP_IDX[spNorm(a)]=ri; });
-  const mt=spFind('M-Tyrannomon'); if(mt) mt.e=[[ri,0,99]];
-  const wg=SP_IDX[spNorm('WarGreymon')]; if(SP_PPOS[wg]!=null) SP_PPOS[ri]=SP_PPOS[wg];
+  const mt=spFind('MetalTyrannomon'); if(mt) mt.e=[[ri,0,99]];
+  const wg=SP_IDX[spNorm('Machinedramon')]; if(SP_PPOS[wg]!=null) SP_PPOS[ri]=SP_PPOS[wg];
   const am=spFind('Armageddemon'); if(am) am.patch=true;
   // new skills: [name, stage, by, MP, power, kind, element], target, tags
   [[['Rust Breath',3,[ri],66,55,'Attack','Fire'],'All Enemies','debuff'],
