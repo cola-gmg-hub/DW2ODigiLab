@@ -1,6 +1,6 @@
-# DW2 Digivice Planner
+# DW2O Digi-Lab
 
-DNA route planner for **Digimon World 2 Online** (game v1.3.5).
+DNA route planner for **Digimon World 2 Online**.
 
 - **Auto Plan**: paste your Digimon export and get the fastest, balanced or strongest DNA route to a target Digimon, max level and move set. It shows levelling sessions, fodder move checklists and recruit suggestions, and it keeps your main's quality.
 - **DNA Breed**: work out the child of two parents (species, max level, quality, DP, stats).
