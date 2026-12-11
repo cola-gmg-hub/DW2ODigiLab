@@ -1,0 +1,1315 @@
+<title>DW2 Digivice Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a tabbed digivice-console — fixed header, tab rail, one working panel at a time.
+   Color: deep slate console ground, a digivice cyan accent, warm amber for "growth stops", green pass / red fail. */
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --panel-2:#eef1f6; --line:#d8dee9;
+  --fg:#1a2230; --muted:#5a6880; --faint:#8893a7;
+  --accent:#0a8ca8; --accent-ink:#065063; --accent-soft:#d6eef4;
+  --good:#1f8a4c; --good-soft:#dcf2e4; --warn:#b26a00; --warn-soft:#fbeccf; --bad:#c23b3b; --bad-soft:#f7dcdc;
+  --hp:#d4564b; --mp:#3f74d6; --atk:#d98324; --def:#6b8e23; --spd:#7a5bd1;
+  --radius:12px; --shadow:0 1px 2px rgba(20,30,50,.06),0 6px 20px rgba(20,30,50,.06);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --body:'Inter',system-ui,sans-serif; --head:'Space Grotesk','Inter',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141f; --panel:#161f2e; --panel-2:#1c2738; --line:#2a3650;
+  --fg:#e7edf6; --muted:#9aa8c0; --faint:#6b7a96;
+  --accent:#36c6e6; --accent-ink:#9fe6f5; --accent-soft:#123540;
+  --good:#4ad68a; --good-soft:#123524; --warn:#f0b350; --warn-soft:#352711; --bad:#f07a7a; --bad-soft:#3a1a1a;
+  --hp:#f07a70; --mp:#6fa0f5; --atk:#f0a84e; --def:#a3c457; --spd:#b093f0;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 26px rgba(0,0,0,.35);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e141f; --panel:#161f2e; --panel-2:#1c2738; --line:#2a3650;
+  --fg:#e7edf6; --muted:#9aa8c0; --faint:#6b7a96;
+  --accent:#36c6e6; --accent-ink:#9fe6f5; --accent-soft:#123540;
+  --good:#4ad68a; --good-soft:#123524; --warn:#f0b350; --warn-soft:#352711; --bad:#f07a7a; --bad-soft:#3a1a1a;
+  --hp:#f07a70; --mp:#6fa0f5; --atk:#f0a84e; --def:#a3c457; --spd:#b093f0;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 26px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5;margin:0;
+  -webkit-font-smoothing:antialiased;}
+h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));}
+a{color:var(--accent-ink)}
+.tnum{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+
+/* header */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--panel)}
+header.app{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:14px;padding-block:12px}
+.logo{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--accent),var(--accent-ink));color:#fff;font-family:var(--head);font-weight:700;font-size:17px;
+  box-shadow:0 2px 8px rgba(10,140,168,.4)}
+.htitle{min-width:0}
+.htitle h1{font-size:18px;line-height:1.1}
+.htitle p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+.htitle .ver{color:var(--accent-ink);font-weight:600}
+.spacer{flex:1}
+.iconbtn{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:9px;
+  width:36px;height:34px;cursor:pointer;font-size:15px;display:grid;place-items:center}
+.iconbtn:hover{border-color:var(--accent)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-block:0 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;background:none;border:none;border-bottom:2.5px solid transparent;color:var(--muted);
+  font-family:var(--head);font-weight:600;font-size:13.5px;padding:10px 12px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--accent-ink);border-color:var(--accent)}
+.tab:hover{color:var(--fg)}
+
+main{padding-block:20px 60px}
+.intro{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:70ch}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.card > h2{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.card > h2 .num{font-family:var(--mono);font-size:11px;color:var(--accent-ink);background:var(--accent-soft);
+  border-radius:5px;padding:1px 6px;font-weight:600}
+.card .sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.grid2{grid-template-columns:1fr}}
+
+/* form fields */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.f input,.f select{font-family:var(--mono);font-size:14px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--fg);border-radius:8px;padding:8px 10px;width:100%}
+.f input:focus,.f select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.f.stat label{color:var(--c)}
+.f small{font-size:10.5px;color:var(--faint);line-height:1.3}
+.rowctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-top:14px}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+.seg button{appearance:none;border:none;background:none;color:var(--muted);font-family:var(--body);font-weight:600;
+  font-size:12.5px;padding:6px 12px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--fg);cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+.btn{appearance:none;font-family:var(--head);font-weight:600;font-size:13.5px;border-radius:9px;padding:9px 16px;cursor:pointer;
+  background:var(--accent);color:#fff;border:1px solid transparent}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--panel-2);color:var(--fg);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-top:4px}
+.tile{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-left:4px solid var(--c)}
+.tile .k{font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--c)}
+.tile .v{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1.1;margin-top:2px}
+.tile .rng{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:2px}
+
+/* tables */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:6px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--panel-2);color:var(--muted);font-weight:600;font-size:11px;
+  text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line);z-index:1}
+tbody td{font-family:var(--mono);border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.digi td{background:var(--accent-soft)}
+tbody tr:hover td{background:var(--panel-2)}
+.scrolltbl{max-height:360px;overflow:auto}
+.pill{display:inline-block;font-size:10px;font-family:var(--head);font-weight:600;padding:1px 7px;border-radius:20px}
+.pill.cy{background:var(--accent-soft);color:var(--accent-ink)}
+.stage0{color:var(--muted)} .stage1{color:var(--mp)} .stage2{color:var(--atk)} .stage3{color:var(--hp)}
+
+.note{font-size:12px;color:var(--muted);background:var(--panel-2);border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0;padding:9px 12px;margin-top:12px}
+.note b{color:var(--fg)}
+.warnrow{color:var(--warn)}
+.tips{font-size:12.5px;color:var(--muted);margin:10px 0 0;padding-left:18px}
+.tips li{margin:3px 0}
+canvas{width:100%;height:auto;display:block;margin-top:8px;border-radius:8px}
+.subcard{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px}
+.subhead{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.subhead .muted{text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
+.quick{margin-left:auto;display:inline-flex;gap:4px;align-items:center}
+.quick button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:10.5px;font-weight:600;border-radius:6px;padding:3px 8px;cursor:pointer;font-family:var(--body)}
+.quick button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.gcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.gcgrid label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.gcgrid select,.gcgrid input{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:7px;padding:6px 8px;width:100%}
+.gcgrid select:focus,.gcgrid input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.over{color:var(--bad)}
+.planrow{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.planrow:last-child{border-bottom:none}
+.pidx{flex:none;width:22px;height:22px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-family:var(--mono);font-size:11px;font-weight:600;display:grid;place-items:center;margin-top:2px}
+.ptype{flex:none;font-family:var(--head);font-weight:600;font-size:13px;width:92px;margin-top:2px}
+.pbody{flex:1;min-width:160px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px}
+.pacts{flex:none;display:inline-flex;gap:3px}
+.iconbtn.sm{width:26px;height:26px;font-size:12px;border-radius:7px}
+.iconbtn.sm:disabled{opacity:.35;cursor:default}
+.pin{font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 6px;margin:0 2px}
+.pin:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-top:8px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:11px;height:3px;border-radius:2px;display:inline-block}
+
+/* self test */
+.testrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.testrow .nm{color:var(--fg)}
+.testrow .got{font-family:var(--mono);color:var(--muted);font-size:11.5px}
+.badge{font-family:var(--mono);font-size:11px;font-weight:600;padding:1px 8px;border-radius:6px;flex:none}
+.badge.ok{background:var(--good-soft);color:var(--good)}
+.badge.no{background:var(--bad-soft);color:var(--bad)}
+.summary{font-family:var(--head);font-weight:700;font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 14px;align-items:center;margin:8px 0 2px}
+.vs .arrow{color:var(--accent);font-size:20px;text-align:center}
+.foot{color:var(--faint);font-size:11px;text-align:center;margin-top:30px;line-height:1.6}
+.hidden{display:none}
+
+/* paste-import bar */
+.imp{background:var(--accent-soft);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin:8px 0 14px}
+.imp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.imp-row .lbl{font-size:11px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.03em}
+.imp-sel{flex:1;min-width:200px;font-family:var(--mono);font-size:12.5px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 8px}
+.imp-btn{appearance:none;font-family:var(--head);font-weight:600;font-size:12px;border-radius:8px;padding:6px 12px;cursor:pointer;background:var(--panel);color:var(--accent-ink);border:1px solid var(--accent)}
+.imp-btn.pri{background:var(--accent);color:#fff}
+.imp textarea{width:100%;min-height:120px;margin-top:8px;font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px}
+.imp-msg{font-size:11.5px;margin-top:6px;color:var(--muted)}
+.imp-msg.ok{color:var(--good)} .imp-msg.err{color:var(--bad)}
+/* searchable dropdown (works in every browser, unlike <datalist>) */
+.combo{position:relative;flex:1;min-width:0}
+.combo > input{width:100%}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 3px);min-width:240px;max-height:280px;overflow:auto;z-index:60;
+  background:var(--panel);border:1px solid var(--accent);border-radius:8px;box-shadow:var(--shadow);padding:3px}
+.combo-it{padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12.5px;display:flex;justify-content:space-between;gap:10px}
+.combo-it small{color:var(--muted);font-size:11px;text-align:right}
+.combo-it:hover,.combo-it.on{background:var(--accent-soft)}
+.combo-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;font-size:11px;padding:2px 4px}
+</style>
+
+<header class="app">
+  <div class="wrap">
+    <div class="hrow">
+      <div class="logo">D2</div>
+      <div class="htitle">
+        <h1>DW2 Digivice Planner</h1>
+        <p>DNA route planner · game <span class="ver">v1.3.5</span> · exact integer math</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="auto" aria-selected="true">Auto Plan</button>
+      <button class="tab" role="tab" data-tab="dna" aria-selected="false">DNA Breed</button>
+    </div>
+  </div>
+</header>
+
+<main><div class="wrap">
+
+<!-- ============ DNA ============ -->
+<section data-panel="dna" hidden>
+  <datalist id="sp_list_p"></datalist>
+  <p class="intro">Breed two parents (both Champion or higher) into one child. The child drops one stage, resets to the stage's start level, and inherits a share of the parents' stats — then replays the strong early level bands. Child quality comes from the <b>higher-level</b> parent.</p>
+  <div class="grid2">
+    <div class="card">
+      <h2 style="color:var(--mp)">Parent A</h2>
+      <div class="imp" data-imp="a"></div>
+      <div class="fields">
+        <div class="f"><label>Stage</label><select id="a_stage"><option value="1">Champion</option><option value="2">Ultimate</option><option value="3" selected>Mega</option></select></div>
+        <div class="f"><label>Level</label><input id="a_level" type="number" value="60" min="1" max="99"></div>
+        <div class="f"><label>Quality</label><input id="a_q" type="number" value="50" min="0" max="100"></div>
+        <div class="f" style="grid-column:span 2"><label>Species (optional)</label><input id="a_sp" list="sp_list_p" placeholder="e.g. GranKuwagamon" autocomplete="off"></div>
+        <div class="f"><label>DP</label><input id="a_dp" type="number" value="0" min="0" max="99"></div>
+        <div class="f stat" style="--c:var(--hp)"><label>HP</label><input id="a_hp" type="number" value="900"></div>
+        <div class="f stat" style="--c:var(--mp)"><label>MP</label><input id="a_mp" type="number" value="400"></div>
+        <div class="f stat" style="--c:var(--atk)"><label>ATK</label><input id="a_atk" type="number" value="700"></div>
+        <div class="f stat" style="--c:var(--def)"><label>DEF</label><input id="a_def" type="number" value="600"></div>
+        <div class="f stat" style="--c:var(--spd)"><label>SPD</label><input id="a_spd" type="number" value="300"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="color:var(--atk)">Parent B</h2>
+      <div class="imp" data-imp="b"></div>
+      <div class="fields">
+        <div class="f"><label>Stage</label><select id="b_stage"><option value="1">Champion</option><option value="2">Ultimate</option><option value="3" selected>Mega</option></select></div>
+        <div class="f"><label>Level</label><input id="b_level" type="number" value="50" min="1" max="99"></div>
+        <div class="f"><label>Quality</label><input id="b_q" type="number" value="50" min="0" max="100"></div>
+        <div class="f" style="grid-column:span 2"><label>Species (optional)</label><input id="b_sp" list="sp_list_p" placeholder="e.g. GranKuwagamon" autocomplete="off"></div>
+        <div class="f"><label>DP</label><input id="b_dp" type="number" value="0" min="0" max="99"></div>
+        <div class="f stat" style="--c:var(--hp)"><label>HP</label><input id="b_hp" type="number" value="800"></div>
+        <div class="f stat" style="--c:var(--mp)"><label>MP</label><input id="b_mp" type="number" value="300"></div>
+        <div class="f stat" style="--c:var(--atk)"><label>ATK</label><input id="b_atk" type="number" value="500"></div>
+        <div class="f stat" style="--c:var(--def)"><label>DEF</label><input id="b_def" type="number" value="650"></div>
+        <div class="f stat" style="--c:var(--spd)"><label>SPD</label><input id="b_spd" type="number" value="200"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="rowctl" style="margin-top:0">
+      <label class="f" style="gap:5px"><span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">Growth class</span>
+        <span class="seg" id="d_gc" role="group"><button data-v="0" aria-pressed="false">Best</button><button data-v="1" aria-pressed="true">Middle</button><button data-v="2" aria-pressed="false">Worst</button></span></label>
+      <button class="btn" id="d_run">Breed &amp; project child</button>
+    </div>
+    <div id="d_out" hidden style="margin-top:16px">
+      <h2 id="d_head" style="font-size:15px;margin-bottom:10px"></h2>
+      <h3 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px">Child at birth (level reset)</h3>
+      <div class="tiles" id="d_birth"></div>
+      <h3 style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:18px 0 6px">Projected at child's max level (best digivolve timing)</h3>
+      <div class="tiles" id="d_proj"></div>
+      <div class="note" id="d_note"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUTO PLAN ============ -->
+<section data-panel="auto">
+  <datalist id="sp_list"></datalist><datalist id="mv_list"></datalist>
+  <p class="intro">Builds a <b>result Digimon</b> out of the Digimon you're willing to use up. Anything above your quality limit is never used. If you pick <b>your main</b>, the plan ends with DNA'ing your main into the result. The result is only levelled far enough that <b>your main's quality is always the one inherited</b>, and the finish line (Digimon, max level, moves) then applies to that final child.</p>
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="imp" style="margin-top:10px">
+      <div class="imp-row"><span class="lbl">Digimon list</span><span id="au_count" class="mono" style="font-size:12.5px;flex:1"></span>
+        <button type="button" class="imp-btn" id="au_toggle">Paste export…</button></div>
+      <div id="au_pane" hidden><textarea id="au_text" spellcheck="false" placeholder="Paste your full export (DW2 Online Digimon export v1)…"></textarea>
+        <div class="imp-row" style="margin-top:6px"><button type="button" class="imp-btn pri" id="au_load">Read paste</button></div></div>
+      <div class="imp-msg" id="au_msg">The same list is shared with every tab, so if you already pasted it elsewhere it's here too.</div>
+    </div>
+    <div class="rowctl" style="margin-top:0">
+      <div class="f" style="flex:1;min-width:240px"><label>Your main for the final DNA (optional)</label>
+        <select id="au_main" class="imp-sel" style="background:var(--panel-2)"></select>
+        <small>Never used as fodder. Its quality is always kept: the result is only levelled up to your main's level.</small></div>
+    </div>
+    <div class="fields" style="margin-top:12px">
+      <div class="f" style="grid-column:span 2"><label>Target Digimon (optional finish line)</label><input id="au_sp" list="sp_list" placeholder="any Digimon, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
+      <div class="f"><label>Target max level</label><input id="au_target" type="number" value="99" min="2" max="99"></div>
+      <div class="f"><label>Never use if quality above</label><input id="au_q" type="number" value="94" min="0" max="100"><small>These are protected and never used up</small></div>
+      <div class="f"><label>Max DNA steps</label><input id="au_steps" type="number" value="8" min="1" max="15"><small>Search limit</small></div>
+    </div>
+    <div class="subcard">
+      <div class="subhead">Moves it must have <span class="muted" id="au_mv_hint">(optional: the finished Digimon must know all of these)</span></div>
+      <div class="imp-row"><input id="au_mv_in" class="imp-sel" list="mv_list" placeholder="type a move, e.g. Duo ScissorClaw" autocomplete="off" style="background:var(--panel)">
+        <button type="button" class="imp-btn pri" id="au_mv_add">Add move</button></div>
+      <div id="au_mv_chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+    </div>
+    <div class="rowctl">
+      <span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">Use Digimon from</span>
+      <label class="check"><input type="checkbox" id="au_pl_party"> Party</label>
+      <label class="check"><input type="checkbox" id="au_pl_carried" checked> Carried</label>
+      <label class="check"><input type="checkbox" id="au_pl_storage" checked> Storage</label>
+      <label class="check"><input type="checkbox" id="au_keepq" checked> Always pass on the higher quality at every DNA</label>
+      <label class="check"><input type="checkbox" id="au_nosaved" checked> Don't use Digimon from saved routes</label>
+      <label class="check" style="margin-left:auto"><input type="checkbox" id="au_nomega"> Don't use Megas from my list <span class="muted" style="font-size:11px">(Megas made along the route are fine)</span></label>
+    </div>
+    <div class="subcard">
+      <div class="subhead">If no route is found, suggest recruits <span class="muted">(the planner adds the fewest new Digimon that make the finish line possible)</span></div>
+      <div class="rowctl" style="margin-top:0">
+        <label class="check"><input type="checkbox" id="au_rec_on" checked> Suggest recruits</label>
+        <label class="check"><input type="checkbox" id="au_rec_low" checked> Rookie / Champion</label>
+        <label class="check"><input type="checkbox" id="au_rec_ult"> Ultimate <span class="muted" style="font-size:11px">(expensive)</span></label>
+        <label class="check"><input type="checkbox" id="au_rec_mega"> Mega <span class="muted" style="font-size:11px">(expensive)</span></label>
+        <div class="f" style="max-width:130px"><label>Max recruits</label><input id="au_rec_max" type="number" value="2" min="1" max="4"></div>
+        <div class="f" style="max-width:150px"><label>Recruit quality to assume</label><input id="au_rec_q" type="number" value="50" min="0" max="100"></div>
+      </div>
+      <small style="display:block;color:var(--faint);font-size:10.5px">A recruit is assumed at the top join level for its stage (Rookie Lv14 → max 21, Champion Lv24 → 29, Ultimate Lv30 → 33, Mega Lv35 → 38), DP 0, knowing its own moves. Almost every Digimon can be recruited; Chaos / Zwart fusions and boss Digimon are never suggested.</small>
+    </div>
+    <div class="rowctl">
+      <label class="f" style="gap:5px"><span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase">Route</span>
+        <span class="seg" id="au_mode" role="group"><button data-v="bal" aria-pressed="true">Balanced (best)</button><button data-v="fast" aria-pressed="false">Fastest</button><button data-v="strong" aria-pressed="false">Strongest</button><button data-v="all" aria-pressed="false">Compare all</button></span></label>
+      <div class="f" style="max-width:170px"><label>Balanced: extra DNA allowed</label><input id="au_extra" type="number" value="2" min="0" max="10"></div>
+      <div class="f" style="max-width:150px"><label>Party size when levelling</label><input id="au_party" type="number" value="9" min="1" max="9"></div>
+      <button class="btn" id="au_run" type="button" style="margin-left:auto">Find best routes</button>
+    </div>
+  </div>
+  <div class="card" id="au_saved_card">
+    <h2>Saved routes <span class="pill cy" id="au_saved_n">0</span></h2>
+    <p class="sub">Save a route you like, then search again for another one. With "Don't use Digimon from saved routes" ticked, Digimon already used in a saved route (fodder, starting Digimon and main) are left out of new searches.</p>
+    <div id="au_saved"></div>
+    <div id="au_saved_view"></div>
+  </div>
+  <div class="card" id="au_out" hidden>
+    <h2>Routes</h2>
+    <p class="sub" id="au_sub"></p>
+    <div id="au_res"></div>
+  </div>
+</section>
+
+
+
+<p class="foot">Reproduces the DW2 Online stat-growth spec (v1.3.5) with the game's integer math.<br>Growth grades, DNA results and digivolutions by DP come from the DW2 Online Tools data (DW2OGuides, Dec 2026); unknown species default to Middle. Not affiliated with Bandai or any publisher.</p>
+
+</div></main>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+
+<script>
+/* Species data (DNA results, digivolution by DP, growth grades) taken from a saved copy of the
+   "Digimon World 2 Online Tools" page (adeptzeno1.github.io/DW2OGuides), rules as of 2026-12. */
+const SP_RAW=[["Agumon",0,"BCBAB",[[41,0,99]]],["Biyomon",0,"BCBBA",[[32,0,2],[52,3,5],[48,6,7],[35,8,99]]],["ClearAgumon",0,"ABCBB",[[33,0,2],[47,3,99]]],["Gomamon",0,"ABCBB",[[50,0,2],[43,3,99]]],["Penguinmon",0,"ABCBB",[[43,0,2],[36,3,99]]],["SnowAgumon",0,"ABBBC",[[38,0,2],[46,3,5],[42,6,99]]],["Tapirmon",0,"ABBBC",[[51,0,2],[49,3,5],[39,6,7],[34,8,99]]],["Tentomon",0,"CBABB",[[44,0,99]]],["ToyAgumon",0,"ABCBB",[[45,0,2],[40,3,99]]],["Veemon",0,"BCBBA",[[52,0,3],[37,4,6]]],["Candlemon",0,"BBABC",[[73,0,2],[63,3,5],[55,6,99]]],["Crabmon",0,"BACBB",[[56,0,2],[65,3,5],[71,6,7],[70,8,99]]],["Elecmon",0,"BBBBB",[[75,0,2],[58,3,5],[64,6,99]]],["Floramon",0,"BBBCA",[[61,0,2],[62,3,5],[53,6,99]]],["Gabumon",0,"BBBAC",[[54,0,2],[57,3,5],[68,6,7],[39,8,99]]],["Gotsumon",0,"BBBAC",[[59,0,2],[66,3,5],[60,6,99]]],["Palmon",0,"CABBB",[[74,0,99]]],["Patamon",0,"ACBBB",[[67,0,2],[72,3,5],[76,6,7],[33,8,99]]],["Betamon",0,"CCABB",[[82,0,2],[81,3,5],[102,6,99]]],["DemiDevimon",0,"CBABB",[[91,0,2],[85,3,99]]],["Dokunemon",0,"CBACA",[[86,0,99]]],["Gazimon",0,"CBABB",[[93,0,2],[105,3,99]]],["Gizamon",0,"CCABB",[[80,0,2],[83,3,5],[84,6,99]]],["Goburimon",0,"CBABB",[[96,0,99]]],["Hagurumon",0,"CBACB",[[94,0,99],[101,0,99],[97,2,3],[98,4,5],[89,6,99]]],["Kunemon",0,"CBACA",[[92,0,99]]],["Mushroomon",0,"CAABC",[[103,0,99],[99,1,3],[104,4,99]]],["Otamamon",0,"CAACB",[[87,0,2],[95,3,99]]],["SnowGoburimon",0,"CBABB",[[90,0,99]]],["Syakomon",0,"CAACB",[[95,0,2],[88,3,99]]],["Tsukaimon",0,"CBABB",[[79,0,2],[100,3,99]]],["Renamon",0,"CAACB",[[78,0,99]]],["Airdramon",1,"BCBBA",[[106,0,99]]],["Angemon",1,"ABCBB",[[107,0,5],[111,6,99]]],["Apemon",1,"ABBBC",[[112,0,99]]],["Birdramon",1,"BCBBA",[[109,0,99]]],["Dolphmon",1,"ABCBB",[[120,0,99]]],["Flamedramon",1,"BCBBA",[[106,0,5],[118,6,99]]],["Frigimon",1,"ABBBC",[[116,0,99]]],["Garurumon",1,"ABBBC",[[119,0,99]]],["Gatomon",1,"ABCBB",[[108,0,99]]],["Greymon",1,"BCBAB",[[115,0,5],[113,6,8],[153,9,99]]],["Gururumon",1,"ABBBC",[[119,0,99]]],["Ikkakumon",1,"ABCBB",[[120,0,5],[121,6,99]]],["Kabuterimon",1,"CBABB",[[114,0,99]]],["Leomon",1,"ABCBB",[[117,0,99]]],["Mojyamon",1,"ABBBC",[[116,0,99]]],["Piddomon",1,"ABCBB",[[111,0,5],[110,6,99]]],["Saberdramon",1,"BCBBA",[[109,0,99]]],["ShimaUnimon",1,"ABBBC",[[112,0,99]]],["Tortomon",1,"ABCBB",[[121,0,99]]],["Unimon",1,"ABBBC",[[112,0,99]]],["Veedramon",1,"BCBBA",[[106,0,99]]],["Akatorimon",1,"BBBCA",[[131,0,99]]],["Centarumon",1,"BBBAC",[[130,0,99]]],["Clockmon",1,"BBABC",[[135,0,7],[134,8,99]]],["Coelamon",1,"BACBB",[[128,0,99]]],["Drimogemon",1,"BBBAC",[[130,0,99]]],["Flarerizamon",1,"BBBBB",[[136,0,5],[137,6,99]]],["Icemon",1,"BBBAC",[[130,0,99]]],["J-Mojyamon",1,"BBBAC",[[130,0,99]]],["Kiwimon",1,"BBBCA",[[124,0,99]]],["Kokatorimon",1,"BBBCA",[[124,0,5],[131,6,99]]],["Meramon",1,"BBABC",[[123,0,5],[134,6,99]]],["Monochromon",1,"BBBBB",[[137,0,99]]],["MoriShellmon",1,"BACBB",[[133,0,99]]],["MudFrigimon",1,"BBBAC",[[130,0,99]]],["Ninjamon",1,"ACBBB",[[127,0,99]]],["N-Drimogemon",1,"BBBAC",[[130,0,99]]],["SandYanmamon",1,"BBAAA",[]],["Seadramon",1,"BACBB",[[128,0,99]]],["Shellmon",1,"BACBB",[[133,0,99]]],["Starmon",1,"ACBBB",[[127,0,5],[129,6,7],[125,8,99]]],["Tankmon",1,"BBABC",[[135,0,5],[134,6,99]]],["Togemon",1,"CABBB",[[132,0,5],[122,6,7],[126,8,99]]],["Tyrannomon",1,"BBBBB",[[136,0,7],[113,8,99]]],["Wizardmon",1,"ACBBB",[[125,0,99]]],["Yanmamon",1,"CBBBA",[[132,0,99]]],["Kyubimon",1,"CAACB",[[138,0,99]]],["Bakemon",1,"CBABB",[[151,0,99]]],["Cyclonemon",1,"CCABB",[[147,0,99]]],["Darkrizamon",1,"CCABB",[[143,0,99]]],["D-Tyrannomon",1,"CCABB",[[143,0,5],[148,6,99]]],["Deltamon",1,"CCABB",[[147,0,5],[145,6,99]]],["Devidramon",1,"CCABB",[[145,0,99]]],["Devimon",1,"CBABB",[[149,0,99]]],["Flymon",1,"CBACA",[[150,0,99]]],["Gekomon",1,"CAACB",[[152,0,99]]],["Gesomon",1,"CAACB",[[146,0,5],[157,6,99]]],["Guardromon",1,"CBACB",[[155,0,5],[144,6,8],[140,9,99]]],["Hyogamon",1,"CBABB",[[156,0,99]]],["IceDevimon",1,"CBABB",[[149,0,99]]],["Kuwagamon",1,"CBACA",[[150,0,99]]],["Nanimon",1,"CBABB",[[154,0,99]]],["Numemon",1,"CBACB",[]],["Octomon",1,"CAACB",[[141,0,99]]],["Ogremon",1,"CBABB",[[142,0,99]]],["P-Sukamon",1,"CBACB",[[155,0,99]]],["Raremon",1,"CBACB",[[155,0,4],[144,5,99]]],["RedVegiemon",1,"CAABC",[[139,0,99]]],["Soulmon",1,"CCABB",[[151,0,99]]],["Sukamon",1,"CBACB",[]],["Tuskmon",1,"CCABB",[[148,0,99]]],["Vegiemon",1,"CAABC",[[139,0,99]]],["Woodmon",1,"CAABC",[[139,0,99]]],["BlackGatomon",1,"CABCA",[[158,0,99]]],["AeroVeedramon",2,"BCBBA",[[165,0,99]]],["Andromon",2,"ABCBB",[[166,0,99]]],["Angewomon",2,"ABCBB",[[162,0,99]]],["Garudamon",2,"BCBBA",[[165,0,99]]],["Giromon",2,"ABCBB",[[166,0,99]]],["MagnaAngemon",2,"ABCBB",[[166,0,9]]],["Mammothmon",2,"ABBBC",[[167,0,99]]],["M-Tyrannomon",2,"BCBAB",[[168,0,99]]],["M-Kabuterimon",2,"CBABB",[[159,0,99]]],["MetalGreymon",2,"BCBAB",[[168,0,19],[164,20,99]]],["Monzaemon",2,"ABBBC",[[161,0,99]]],["Panjyamon",2,"ABCBB",[[177,0,8],[162,9,99]]],["Raidramon",2,"BCBBA",[[165,0,7],[160,8,99]]],["WereGarurumon",2,"ABBBC",[[167,0,7],[172,8,99]]],["Whamon",2,"ABCBB",[[163,0,99]]],["Zudomon",2,"ABCBB",[[174,0,8],[163,9,99]]],["Blossomon",2,"CABBB",[[176,0,99]]],["BlueMeramon",2,"BBABC",[[170,0,99]]],["Deramon",2,"BBBCA",[[171,0,99]]],["Digitamamon",2,"ACBBB",[[177,0,99]]],["Lillymon",2,"CABBB",[[176,0,99]]],["Mamemon",2,"ACBBB",[[175,0,99]]],["MegaSeadramon",2,"BACBB",[[173,0,99]]],["MetalMamemon",2,"ACBBB",[[175,0,8],[177,9,99]]],["Meteormon",2,"BBBAC",[[172,0,19],[169,20,99]]],["Piximon",2,"BBBCA",[[171,0,99]]],["Pumpkinmon",2,"CABBB",[[176,0,99]]],["Scorpiomon",2,"BACBB",[[174,0,99]]],["SkullMeramon",2,"BBABC",[[170,0,99]]],["Tinmon",2,"BBABC",[[170,0,99]]],["Triceramon",2,"BBBBB",[]],["Vermillimon",2,"BBBBB",[]],["Taomon",2,"CABBB",[[188,0,19],[189,20,99]]],["Cherrymon",2,"CAABC",[[185,0,99]]],["Datamon",2,"CBACB",[]],["Dragmon",2,"CAACB",[[184,0,99]]],["Etemon",2,"CBABB",[[181,0,99]]],["Extyrannomon",2,"CCABB",[]],["Garbagemon",2,"CBACB",[]],["Gigadramon",2,"CCABB",[[190,0,99]]],["MarineDevimon",2,"CAACB",[[184,0,99]]],["Megadramon",2,"CCABB",[[180,0,9],[191,10,99]]],["MetalTyrannomon",2,"CCABB",[]],["Myotismon",2,"CBABB",[[183,0,99]]],["Okuwamon",2,"CBACA",[[179,0,19],[178,20,99]]],["Phantomon",2,"CBABB",[[182,0,99]]],["ShogunGekomon",2,"CAACB",[[184,0,99]]],["SkullGreymon",2,"CCABB",[[180,0,99]]],["Tekkamon",2,"CBABB",[[182,0,99]]],["Vademon",2,"CBACB",[]],["WaruMonzaemon",2,"CBABB",[[181,0,99]]],["WaruSeadramon",2,"CAACB",[[184,0,99]]],["LadyDevimon",2,"CBABB",[[186,0,9],[187,10,99]]],["H-Kabuterimon",3,"CBABB",[]],["I-dramon",3,"BCBBA",[]],["Jijimon",3,"ABBBC",[]],["Magnadramon",3,"ABCBB",[]],["MarineAngemon",3,"ABCBB",[]],["Omnimon",3,"BCBAB",[]],["Phoenixmon",3,"BCBBA",[]],["Seraphimon",3,"ABCBB",[]],["S-Mammothmon",3,"ABBBC",[]],["WarGreymon",3,"BCBAB",[]],["Baihumon",3,"BBBAC",[]],["Boltmon",3,"BBABC",[]],["Gryphonmon",3,"BBBCA",[]],["M-Garurumon",3,"BBBAC",[]],["M-Seadramon",3,"BACBB",[]],["Preciomon",3,"BACBB",[]],["P-Mamemon",3,"ACBBB",[]],["Rosemon",3,"CABBB",[]],["SaberLeomon",3,"ACBBB",[]],["Diaboromon",3,"CBACA",[]],["GranKuwagamon",3,"CBACA",[]],["Machinedramon",3,"CCABB",[]],["MetalEtemon",3,"CBABB",[]],["Pierrotmon",3,"CBABB",[]],["VenomMyotismon",3,"CBABB",[]],["Pukumon",3,"CAACB",[]],["Puppetmon",3,"CAABC",[]],["Beelzemon",3,"CBACA",[]],["BeelStarmon",3,"BAACC",[]],["Sakuyamon",3,"CAACB",[]],["Sakuyamon MM",3,"BABBA",[]],["Gundramon",3,"CCABB",[]],["Megidramon",3,"CCABB",[]]];
+const SP_PAR=[32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191];
+const SP_TAB="0101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d010909090909010701010101010701010101010107010109070701010101010101010907090101010101010g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0701010109010901090901070101090101010101070101010109010101090d0d0d0d0d0d0d0g0d070709010101010701010d0d09090102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h020808080808020703030508020702050308050507020508070702010202010202080807080802010803030g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0705030808050803080802070203080205080302070108020308010208080h0f0d0h0b0b0h0g0h070708080202030702020h0h08080108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d010909090909010701010101010701010101010107010109070701010101010101010907090101010101010g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0701010109010901090901070101090101010101070101010109010101090d0d0d0d0d0d0d0g0d070709010101010701010d0d09090103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f030000000000030303030406030303040306040404030400040403010303010303060003000603010603030b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0404030600040003000003030303000304060303030106030300010306000f0b0d0f0b0b0b0b0b030300060303030403030b0c00000101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d010909090909010701010101010701010101010107010109070701010101010101010907090101010101010g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0701010109010901090901070101090101010101070101010109010101090d0d0d0d0d0d0d0g0d070709010101010701010d0d09090108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h020808080808020703030508020702050308050507020508070702010202010202080807080802010803030g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0705030808050803080802070203080205080302070108020308010208080h0f0d0h0b0b0h0g0h070708080202030702020h0h08080908050900090505080005000708050809050005090d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e080000000000080700000005080708000005000004080000040408090808090808050007000508090500000b0c0d0h0b0h0c0h0e0d0b0c0c0c0c0c0h0400000500000000000008070800000800050008070905080000090805000e0c0d0e0c0c0h0b0h070700050808000408080h0c00000108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f030000000000030303030406030303040306040404030400040403010303010303060003000603010603030b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0404030600040003000003030303000304060303030106030300010306000f0b0d0f0b0b0b0b0b030300060303030403030b0c00000707070703070707070707030707070707070307070d0d0a0b0d0d0d0d0d0d0a0d0b0d0d0d0d0b0b0d0a0d0d0d0d0d070707070707070703030707070707070307070707070707070707070707070707070707070707070703030d0a0d0d0d0d0b0d0d0d0d0b0a0a0d0d0d0707030707070703070707070703070707070307070707070307070707070d0a0d0d0b0b0d0d0d070707070707030707070d0d07070102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h020808080808020703030508020702050308050507020508070702010202010202080807080802010803030g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0705030808050803080802070203080205080302070108020308010208080h0f0d0h0b0b0h0g0h070708080202030702020h0h08080108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h020808080808020703030508020702050308050507020508070702010202010202080807080802010803030g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0705030808050803080802070203080205080302070108020308010208080h0f0d0h0b0b0h0g0h070708080202030702020h0h08080101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d010909090909010701010101010701010101010107010109070701010101010101010907090101010101010g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0701010109010901090901070101090101010101070101010109010101090d0d0d0d0d0d0d0g0d070709010101010701010d0d09090108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f030000000000030303030406030303040306040404030400040403010303010303060003000603010603030b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0404030600040003000003030303000304060303030106030300010306000f0b0d0f0b0b0b0b0b030300060303030403030b0c00000108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e080505050505080706060506080708050606050506080505060608010808010808060507050608010606060e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0605060605050506050508070806050805060608070106080605010806050e0f0d0e0f0f0h0e0h070705060808060608080h0e05050101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d010909090909010701010101010701010101010107010109070701010101010101010907090101010101010g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0701010109010901090901070101090101010101070101010109010101090d0d0d0d0d0d0d0g0d070709010101010701010d0d09090d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0q0k0k0k0k0k0k0k0k0k0k0p0k0k0k0k0k0k0k0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0p0p0k0k0k0k0k0q0k0k0d0d0k0k0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0d0f0f0d0f0f0f0c0a0c0f0f0d0f0b0b0a0a0d0f0a0f0b0f0f0d0a0b0a0a0c0c0f0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s0a0d0f0f0b0c0d0f0f0c0f0a0d0f0b0b0f0a0f0o0o0m0s0s0s0t0o0s0s0f0c0m0m0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0d0b0b0d0b0b0f0c0b0c0f0b0d0f0b0b0b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r0b0d0f0b0b0c0d0b0f0c0f0b0d0f0b0b0b0b0b0t0t0m0s0r0r0t0r0r0r0b0c0m0m0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u0d0h0h0d0h0h0e0c0d0c0e0h0d0e0c0c0b0c0d0h0b0h0c0h0e0d0b0c0c0c0c0c0h0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u0d0d0e0h0c0c0d0h0e0c0e0c0d0e0c0c0h0b0h0p0p0i0n0u0u0m0r0u0u0h0c0i0i0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0q0k0k0k0k0k0k0k0k0k0k0p0k0k0k0k0k0k0k0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0p0p0k0k0k0k0k0q0k0k0d0d0k0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0g0d0d0d0d0d0g0d0d0d0d0d0d0q0k0k0k0k0k0k0k0k0k0k0p0k0k0k0k0k0k0k0k0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0p0p0k0k0k0k0k0q0k0k0d0d0k0k0d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0d0f0f0d0f0f0f0c0a0c0f0f0d0f0b0b0a0a0d0f0a0f0b0f0f0d0a0b0a0a0c0c0f0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s0a0d0f0f0b0c0d0f0f0c0f0a0d0f0b0b0f0a0f0o0o0m0s0s0s0t0o0s0s0f0c0m0m0d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u0d0h0h0d0h0h0e0c0d0c0e0h0d0e0c0c0b0c0d0h0b0h0c0h0e0d0b0c0c0c0c0c0h0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u0d0d0e0h0c0c0d0h0e0c0e0c0d0e0c0c0h0b0h0p0p0i0n0u0u0m0r0u0u0h0c0i0i0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0d0b0b0d0b0b0f0c0b0c0f0b0d0f0b0b0b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r0b0d0f0b0b0c0d0b0f0c0f0b0d0f0b0b0b0b0b0t0t0m0s0r0r0t0r0r0r0b0c0m0m0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j0d0h0h0d0h0h0h0h0d0h0h0h0d0h0b0b0g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j0d0d0h0h0b0h0d0h0h0h0h0f0d0h0b0b0h0g0h0p0p0u0l0j0j0r0q0j0j0h0h0u0u0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0h0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0h0e0n0n0d0d0d0d0b0d0d0d0d0d0d0b0d0d0d0d0d0d0b0d0d0d0d0a0b0d0d0d0d0d0d0a0d0b0d0d0d0d0b0b0d0a0d0d0d0d0d0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p0d0d0d0d0d0d0d0d0d0d0d0d0d0d0b0b0d0a0d0d0d0d0b0d0d0d0d0b0a0a0d0d0d0p0o0t0p0p0o0p0t0p0p0p0p0p0t0p0p0o0p0t0p0d0d0d0d0b0d0d0d0d0d0d0a0d0d0b0b0d0d0d0p0p0p0p0p0p0t0p0p0p0d0d0p0p0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0d0b0b0d0b0b0f0c0b0c0f0b0d0f0b0b0b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r0b0d0f0b0b0c0d0b0f0c0f0b0d0f0b0b0b0b0b0t0t0m0s0r0r0t0r0r0r0b0c0m0m0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0d0b0b0d0b0b0f0c0b0c0f0b0d0f0b0b0b0b0d0b0b0b0b0b0f0d0b0b0b0b0c0c0b0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r0b0d0f0b0b0c0d0b0f0c0f0b0d0f0b0b0b0b0b0t0t0m0s0r0r0t0r0r0r0b0c0m0m0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j0d0h0h0d0h0h0h0h0d0h0h0h0d0h0b0b0g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j0d0d0h0h0b0h0d0h0h0h0h0f0d0h0b0b0h0g0h0p0p0u0l0j0j0r0q0j0j0h0h0u0u0d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0d0f0f0d0f0f0f0c0a0c0f0f0d0f0b0b0a0a0d0f0a0f0b0f0f0d0a0b0a0a0c0c0f0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s0a0d0f0f0b0c0d0f0f0c0f0a0d0f0b0b0f0a0f0o0o0m0s0s0s0t0o0s0s0f0c0m0m0g0g0e0g0b0g0e0e0g0b0e0b0d0g0e0g0g0e0b0e0g0g0e0a0b0e0b0e0e0g0g0a0b0b0e0g0e0d0b0b0g0a0g0b0g0d0e0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q0g0g0g0g0g0g0e0b0d0b0e0g0g0e0b0b0g0a0g0g0g0g0b0g0e0g0g0b0a0a0b0b0g0q0o0r0n0r0o0r0r0r0r0q0p0q0r0r0q0o0n0r0q0d0g0e0g0b0b0g0g0e0b0e0a0g0e0b0b0g0g0g0p0p0r0n0q0q0r0q0q0q0g0b0r0r0d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u0d0h0h0d0h0h0e0c0d0c0e0h0d0e0c0c0b0c0d0h0b0h0c0h0e0d0b0c0c0c0c0c0h0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u0d0d0e0h0c0c0d0h0e0c0e0c0d0e0c0c0h0b0h0p0p0i0n0u0u0m0r0u0u0h0c0i0i0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j0d0h0h0d0h0h0h0h0d0h0h0h0d0h0b0b0g0f0d0h0g0h0b0h0h0d0g0b0f0f0h0h0h0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j0d0d0h0h0b0h0d0h0h0h0h0f0d0h0b0b0h0g0h0p0p0u0l0j0j0r0q0j0j0h0h0u0u0d0d0d0d0b0d0d0d0d0d0d0b0d0d0d0d0d0d0b0d0d0d0d0a0b0d0d0d0d0d0d0a0d0b0d0d0d0d0b0b0d0a0d0d0d0d0d0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p0d0d0d0d0d0d0d0d0d0d0d0d0d0d0b0b0d0a0d0d0d0d0b0d0d0d0d0b0a0a0d0d0d0p0o0t0p0p0o0p0t0p0p0p0p0p0t0p0p0o0p0t0p0d0d0d0d0b0d0d0d0d0d0d0a0d0d0b0b0d0d0d0p0p0p0p0p0p0t0p0p0p0d0d0p0p0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0v0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l0d0h0h0d0h0h0e0e0d0e0e0h0d0e0f0f0e0f0d0h0e0h0f0h0e0d0e0f0f0f0e0e0v0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l0d0d0e0h0f0e0d0h0e0e0e0f0d0e0f0f0h0e0h0p0p0n0n0l0l0s0n0l0l0v0v0n0n0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0j0j0j0u0u0u0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0j0j0j0u0u0u0707070703070707070707030707070707070307070p0p0o0t0p0p0p0p0p0p0o0p0t0p0p0p0p0t0t0p0o0p0p0p0p0p0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p070707070707070707070707070703030p0o0p0p0p0p0t0p0p0p0p0t0o0o0p0p0p0p0o0t0p0p0o0p0t0p0p0p0p0p0t0p0p0o0p0t0p070707070307070707070p0o0p0p0t0t0p0p0p0p0p0p0p0p0p0t0p0p0p0p0p0p0p0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r010303010303060003000603010603030r0t0k0r0r0r0t0r0s0k0r0t0t0t0m0m0r0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r030106030300010306000s0t0k0s0t0t0r0r0r0t0t0m0s0r0r0t0r0r0r0r0m0m0m0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r010303010303060003000603010603030r0t0k0r0r0r0t0r0s0k0r0t0t0t0m0m0r0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r030106030300010306000s0t0k0s0t0t0r0r0r0t0t0m0s0r0r0t0r0r0r0r0m0m0m0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s010505010505050007000505010504040o0o0k0s0o0s0t0s0s0k0o0t0o0o0m0m0s0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s070105050400010505000s0o0k0s0t0t0s0o0s0o0o0m0s0s0s0t0o0s0s0s0m0m0m0108060106010606080506060708060801060606010k0n0s0s0n0n0n0n0k0k0s0n0s0n0l0n0p0s0s0l0s0n0n0l0p0n0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l010808010808060507050608010606060n0s0k0l0n0l0s0l0n0k0n0s0s0s0n0n0l0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l070106080605010806050n0s0k0n0s0s0l0n0l0p0p0n0n0l0l0s0n0l0l0l0n0n0n0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0j0j0j0u0u0u0707070703070707070707030707070707070307070p0p0o0t0p0p0p0p0p0p0o0p0t0p0p0p0p0t0t0p0o0p0p0p0p0p0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p070707070707070707070707070703030p0o0p0p0p0p0t0p0p0p0p0t0o0o0p0p0p0p0o0t0p0p0o0p0t0p0p0p0p0p0t0p0p0o0p0t0p070707070307070707070p0o0p0p0t0t0p0p0p0p0p0p0p0p0p0t0p0p0p0p0p0p0p0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0j0j0j0u0u0u0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s010505010505050007000505010504040o0o0k0s0o0s0t0s0s0k0o0t0o0o0m0m0s0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s070105050400010505000s0o0k0s0t0t0s0o0s0o0o0m0s0s0s0t0o0s0s0s0m0m0m0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r010303010303060003000603010603030r0t0k0r0r0r0t0r0s0k0r0t0t0t0m0m0r0r0t0t0s0m0t0m0t0m0m0r0t0r0t0m0r0t0s0t0r030106030300010306000s0t0k0s0t0t0r0r0r0t0t0m0s0r0r0t0r0r0r0r0m0m0m0108060106010606080506060708060801060606010k0n0s0s0n0n0n0n0k0k0s0n0s0n0l0n0p0s0s0l0s0n0n0l0p0n0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l010808010808060507050608010606060n0s0k0l0n0l0s0l0n0k0n0s0s0s0n0n0l0n0s0s0n0n0s0n0s0n0n0l0p0l0s0n0l0s0n0s0l070106080605010806050n0s0k0n0s0s0l0n0l0p0p0n0n0l0l0s0n0l0l0l0n0n0n0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s010505010505050007000505010504040o0o0k0s0o0s0t0s0s0k0o0t0o0o0m0m0s0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s070105050400010505000s0o0k0s0t0t0s0o0s0o0o0m0s0s0s0t0o0s0s0s0m0m0m0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s010505010505050007000505010504040o0o0k0s0o0s0t0s0s0k0o0t0o0o0m0m0s0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s070105050400010505000s0o0k0s0t0t0s0o0s0o0o0m0s0s0s0t0o0s0s0s0m0m0m0707060704070606070406040707060707060406070q0n0o0r0n0r0n0n0q0q0o0r0r0n0q0n0p0r0r0q0o0q0r0q0p0n0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q070707070707060407040607070604040q0o0q0q0q0q0r0q0n0q0q0r0o0o0r0r0q0q0o0r0n0r0o0r0r0r0r0q0p0q0r0r0q0o0n0r0q070706070404070706040n0o0q0n0r0r0q0q0q0p0p0r0n0q0q0r0q0q0q0q0r0r0r0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0j070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0j0j0j0u0u0u0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s010505010505050007000505010504040o0o0k0s0o0s0t0s0s0k0o0t0o0o0m0m0s0o0o0t0s0m0o0m0t0m0m0s0o0s0t0m0s0o0s0t0s070105050400010505000s0o0k0s0t0t0s0o0s0o0o0m0s0s0s0t0o0s0s0s0m0m0m0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u090808090808050007000508090500000r0m0k0u0r0u0m0u0n0k0r0m0m0m0i0i0u0r0m0m0n0i0m0i0m0i0i0u0p0u0m0i0u0m0n0m0u070905080000090805000n0m0k0n0m0m0u0r0u0p0p0i0n0u0u0m0r0u0u0u0i0i0i0707060704070606070406040707060707060406070q0n0o0r0n0r0n0n0q0q0o0r0r0n0q0n0p0r0r0q0o0q0r0q0p0n0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q070707070707060407040607070604040q0o0q0q0q0q0r0q0n0q0q0r0o0o0r0r0q0q0o0r0n0r0o0r0r0r0r0q0p0q0r0r0q0o0n0r0q070706070404070706040n0o0q0n0r0r0q0q0q0p0p0r0n0q0q0r0q0q0q0q0r0r0r0707060704070606070406040707060707060406070q0n0o0r0n0r0n0n0q0q0o0r0r0n0q0n0p0r0r0q0o0q0r0q0p0n0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q070707070707060407040607070604040q0o0q0q0q0q0r0q0n0q0q0r0o0o0r0r0q0q0o0r0n0r0o0r0r0r0r0q0p0q0r0r0q0o0n0r0q070706070404070706040n0o0q0n0r0r0q0q0q0p0p0r0n0q0q0r0q0q0q0q0r0r0r0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0l010202010202080807080802010803030q0s0k0j0q0j0r0j0l0k0q0r0s0s0u0u0j0q0s0r0l0u0s0u0r0u0u0j0p0j0r0u0j0s0l0r0l070108020308010208080l0s0k0l0r0r0j0q0j0p0p0u0l0j0j0r0q0l0l0j0u0u0u0101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0109090909090107010101010107010101010101070101090707010z1g1g0z1g1g1c1g181g1c1g0z1c0w0w221p1q1p221p1h1p1q1q221h1p1p1h1h1p180w0w1c1g0w1g0w1g1g1g181g0w1g1g0w1c0w1g180z1c1g0w1g0z1g1c1g1q1p1q1q1h1h1p221p18181g1c1g1g0w181g1g1p1h1g1g0102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x181g190x17141g0x19141v1i1p1v1y1y202220181814190x0x17180x0x202414140102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x181g190x17141g0x19141v1i1p1v1y1y202220181814190x0x17180x0x202414140101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0109090909090107010101010107010101010101070101090707010z1g1g0z1g1g1c1g181g1c1g0z1c0w0w221p1q1p221p1h1p1q1q221h1p1p1h1h1p180w0w1c1g0w1g0w1g1g1g181g0w1g1g0w1c0w1g180z1c1g0w1g0z1g1c1g1q1p1q1q1h1h1p221p18181g1c1g1g0w181g1g1p1h1g1g0102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x181g190x17141g0x19141v1i1p1v1y1y202220181814190x0x17180x0x202414140102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x181g190x17141g0x19141v1i1p1v1y1y202220181814190x0x17180x0x202414140108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0805050505050807060605060807080506060505060805050606081c19191c1919131d181d13191c131a1a1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v1f0y1a131d0y1d1a1d1d1918191a1d190y131a19181c13191a1d1c19131d1n1u1q1n1w1w1v1o1v18181d1319191a1f19191v1l1d1d0908050900090505080005000708050809050005090d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0800000000000807000000050807080000050000040800000404081g14141g14141d1518151d141g1d15151t1s1h241t241m241l1h1t1m1s1s2323244b15151d151515151515141814151514151d1514181g1d1415151g141d151l1s1h1l1m1m241t241818151d1414154b1414242315150707070703070707070707030707070707070307070d0d0a0b0d0d0d0d0d0d0a0d0b0d0d0d0d0b0b0d0a0d0d0d0d0d070707070707070703030707070707070307070707070707070707181818181818181818181818181810102521251x251x1z1x1x25251z21211x1x1x1818101818181810181818181810181818181018181818181018181818181x21251x1z1z1x251x181818181818101818181x1x18180908050900090505080005000708050809050005090d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0800000000000807000000050807080000050000040800000404081g14141g14141d1518151d141g1d15151t1s1h241t241m241l1h1t1m1s1s2323244b15151d151515151515141814151514151d1514181g1d1415151g141d151l1s1h1l1m1m241t241818151d1414154b1414242315150108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0805050505050807060605060807080506060505060805050606081c19191c1919131d181d13191c131a1a1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v1f0y1a131d0y1d1a1d1d1918191a1d190y131a19181c13191a1d1c19131d1n1u1q1n1w1w1v1o1v18181d1319191a1f19191v1l1d1d0102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x181g190x17141g0x19141v1i1p1v1y1y202220181814190x0x17180x0x202414140101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0109090909090107010101010107010101010101070101090707010z1g1g0z1g1g1c1g181g1c1g0z1c0w0w221p1q1p221p1h1p1q1q221h1p1p1h1h1p180w0w1c1g0w1g0w1g1g1g181g0w1g1g0w1c0w1g180z1c1g0w1g0z1g1c1g1q1p1q1q1h1h1p221p18181g1c1g1g0w181g1g1p1h1g1g0108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0805050505050807060605060807080506060505060805050606081c19191c1919131d181d13191c131a1a1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v1f0y1a131d0y1d1a1d1d1918191a1d190y131a19181c13191a1d1c19131d1n1u1q1n1w1w1v1o1v18181d1319191a1f19191v1l1d1d0103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0300000000000303030304060303030403060404040304000404030w17170w17171a1510151a170w1a17171t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y4b10171a151015171515171017171517101a1717100w1a1717150w171a151w1z1h1w1y1y1y1t1y1010151a1717174b17171y1m15150103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0300000000000303030304060303030403060404040304000404030w17170w17171a1510151a170w1a17171t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y4b10171a151015171515171017171517101a1717100w1a1717150w171a151w1z1h1w1y1y1y1t1y1010151a1717174b17171y1m15150g0g0e0g0b0g0e0e0g0b0e0b0d0g0e0g0g0e0b0e0g0g0e0a0b0e0b0e0e0g0g0a0b0b0e0g0e0d0b0b0g0a0g0b0g0d0e0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q2222222222221o1t251t1o22221o1t1t221j222222221t221o22221t1j1j1t1t222w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r25221o221t1t22221o1t1o1j221o1t1t2222222k2k2g2o2r2r2g2w2r2r221t2g2g0d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s1p1i1i1p1i1i1u1s211s1u1i1p1u1z1z1j1r1p1i1j1i1z1i1u1p1j1z1r1r1s1s1i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i211p1u1i1z1s1p1i1u1s1u1r1p1u1z1z1i1j1i2p2p282i2i2i2n2q2i2i1i1s28280d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k1q1p1p1q1p1p1q1h251h1q1p1q1q1h1h221p1q1p221p1h1p1q1q221h1p1p1h1h1p2v2e2e2e2e2e2e2e2e2e2e2k2e2e2e2e2e2e2e2e251q1q1p1h1h1q1p1q1h1q1p1q1q1h1h1p221p2k2k2e2e2e2e2e2v2e2e1p1h2e2e0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424202r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d1x1p1v201y241p201v241v1i1p1v1y1y2022202k2k2j272d2d2f2r2d2d20242j2j0g0g0e0g0b0g0e0e0g0b0e0b0d0g0e0g0g0e0b0e0g0g0e0a0b0e0b0e0e0g0g0a0b0b0e0g0e0d0b0b0g0a0g0b0g0d0e0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q2222222222221o1t251t1o22221o1t1t221j222222221t221o22221t1j1j1t1t222w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r25221o221t1t22221o1t1o1j221o1t1t2222222k2k2g2o2r2r2g2w2r2r221t2g2g0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424202r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d1x1p1v201y241p201v241v1i1p1v1y1y2022202k2k2j272d2d2f2r2d2d20242j2j0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r1h1y1y1h1y1y1w1m1z1m1w1y1h1w1y1y1t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f1z1h1w1y1y1m1h1y1w1m1w1z1h1w1y1y1y1t1y2f2f292i2f2f2n2g2f2f1y1m29290d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424202r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d1x1p1v201y241p201v241v1i1p1v1y1y2022202k2k2j272d2d2f2r2d2d20242j2j0d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1q1v1v1q1v1v1n1l1x1l1n1v1q1n1w1w1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v2o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i271x1q1n1v1w1l1q1v1n1l1n1u1q1n1w1w1v1o1v2k2k2o2o27272i2o27271v1l2o2o0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k1q1p1p1q1p1p1q1h251h1q1p1q1q1h1h221p1q1p221p1h1p1q1q221h1p1p1h1h1p2v2e2e2e2e2e2e2e2e2e2e2k2e2e2e2e2e2e2e2e251q1q1p1h1h1q1p1q1h1q1p1q1q1h1h1p221p2k2k2e2e2e2e2e2v2e2e1p1h2e2e0g0g0e0g0b0g0e0e0g0b0e0b0d0g0e0g0g0e0b0e0g0g0e0a0b0e0b0e0e0g0g0a0b0b0e0g0e0d0b0b0g0a0g0b0g0d0e0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q2222222222221o1t251t1o22221o1t1t221j222222221t221o22221t1j1j1t1t222w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r25221o221t1t22221o1t1o1j221o1t1t2222222k2k2g2o2r2r2g2w2r2r221t2g2g0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r1h1y1y1h1y1y1w1m1z1m1w1y1h1w1y1y1t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f1z1h1w1y1y1m1h1y1w1m1w1z1h1w1y1y1y1t1y2f2f292i2f2f2n2g2f2f1y1m29290d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s1p1i1i1p1i1i1u1s211s1u1i1p1u1z1z1j1r1p1i1j1i1z1i1u1p1j1z1r1r1s1s1i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i211p1u1i1z1s1p1i1u1s1u1r1p1u1z1z1i1j1i2p2p282i2i2i2n2q2i2i1i1s28280d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s1p1i1i1p1i1i1u1s211s1u1i1p1u1z1z1j1r1p1i1j1i1z1i1u1p1j1z1r1r1s1s1i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i211p1u1i1z1s1p1i1u1s1u1r1p1u1z1z1i1j1i2p2p282i2i2i2n2q2i2i1i1s28280d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1h24241h24241l231x231l241h1l1m1m1t1s1h241t241m241l1h1t1m1s1s2323242g28292o2a282a292a2a2j2k2j292a2j282o292j1x1h1l241m231h241l231l1s1h1l1m1m241t242k2k2a2o2j2j292g2j2j24232a2a0d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1h24241h24241l231x231l241h1l1m1m1t1s1h241t241m241l1h1t1m1s1s2323242g28292o2a282a292a2a2j2k2j292a2j282o292j1x1h1l241m231h241l231l1s1h1l1m1m241t242k2k2a2o2j2j292g2j2j24232a2a0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0v0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424262r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d1x1p1v201y241p201v241v1i1p1v1y1y2022202k2k2j272d2d2f2r2d2d26262j2j0707060704070606070406040707060707060406070q0n0o0r0n0r0n0n0q0q0o0r0r0n0q0n0p0r0r0q0o0q0r0q0p0n0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q1818181818181f4b184b1f18181f4b4b2w2q2v2r2w2r2g2r2o2v2w2g2q2q2g2g2r2w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r18181f184b4b18181f4b2o2q2v2o2g2g2r2w2r2k2k2g2o2r2r2g2w2r2r2r2g2g2g0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0w12120w12120y1518150y120w0y10102q2h2e2i2q2i2n2i2i2e2q2n2h2h28282i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i180w0y1210150w120y152i2h2e2i2n2n2i2q2i2p2p282i2i2i2n2q2i2i2i2828280103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0w17170w17171a1510151a170w1a17172g2n2e2f2g2f2n2f2i2e2g2n2n2n29292f2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f100w1a1717150w171a152i2n2e2i2n2n2f2g2f2f2f292i2f2f2n2g2f2f2f2929290108060106010606080506060708060801060606010k0n0s0s0n0n0n0n0k0k0s0n0s0n0l0n0p0s0s0l0s0n0n0l0p0n0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1c19191c1919131d181d13191c131a1a2o2i2e272o272i272o2e2o2i2i2i2o2o272o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i27181c13191a1d1c19131d2o2i2e2o2i2i272o272k2k2o2o27272i2o2727272o2o2o0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j181g1d1415151g141d152o282e2o29292j2g2j2k2k2a2o2j2j292g2j2j2j2a2a2a0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0w12120w12120y1518150y120w0y10102q2h2e2i2q2i2n2i2i2e2q2n2h2h28282i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i180w0y1210150w120y152i2h2e2i2n2n2i2q2i2p2p282i2i2i2n2q2i2i2i2828280908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j181g1d1415151g141d152o282e2o29292j2g2j2k2k2a2o2j2j292g2j2j2j2a2a2a0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0w17170w17171a1510151a170w1a17172g2n2e2f2g2f2n2f2i2e2g2n2n2n29292f2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f100w1a1717150w171a152i2n2e2i2n2n2f2g2f2f2f292i2f2f2n2g2f2f2f2929290908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j181g1d1415151g141d152o282e2o29292j2g2j2k2k2a2o2j2j292g2j2j2j2a2a2a0908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j181g1d1415151g141d152o282e2o29292j2g2j2k2k2a2o2j2j292g2j2j2j2a2a2a0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d181g190x17141g0x1914272i2e272f2f2d2r2d2k2k2j272d2d2f2r2d2d2d2j2j2j0707070703070707070707030707070707070307070p0p0o0t0p0p0p0p0p0p0o0p0t0p0p0p0p0t0t0p0o0p0p0p0p0p0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p181818181818181818181818181810102k2p2k2k2k2k2f2k2k2k2k2f2p2p2k2k2k2k2p2f2k2k2p2k2f2k2k2k2k2k2f2k2k2p2k2f2k181818181018181818182k2p2k2k2f2f2k2k2k2k2k2k2k2k2k2f2k2k2k2k2k2k2k0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d181g190x17141g0x1914272i2e272f2f2d2r2d2k2k2j272d2d2f2r2d2d2d2j2j2j0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0w17170w17171a1510151a170w1a17172g2n2e2f2g2f2n2f2i2e2g2n2n2n29292f2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f100w1a1717150w171a152i2n2e2i2n2n2f2g2f2f2f292i2f2f2n2g2f2f2f2929290908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j181g1d1415151g141d152o282e2o29292j2g2j2k2k2a2o2j2j292g2j2j2j2a2a2a0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d181g190x17141g0x1914272i2e272f2f2d2r2d2k2k2j272d2d2f2r2d2d2d2j2j2j0105050104010505050005040705050501050405010k0s0o0t0s0m0s0s0k0k0o0m0t0s0s0s0o0t0t0s0o0o0m0s0o0s0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s0w12120w12120y1518150y120w0y10102q2h2e2i2q2i2n2i2i2e2q2n2h2h28282i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i180w0y1210150w120y152i2h2e2i2n2n2i2q2i2p2p282i2i2i2n2q2i2i2i2828280108060106010606080506060708060801060606010k0n0s0s0n0n0n0n0k0k0s0n0s0n0l0n0p0s0s0l0s0n0n0l0p0n0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1c19191c1919131d181d13191c131a1a2o2i2e272o272i272o2e2o2i2i2i2o2o272o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i27181c13191a1d1c19131d2o2i2e2o2i2i272o272k2k2o2o27272i2o2727272o2o2o0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0w17170w17171a1510151a170w1a17172g2n2e2f2g2f2n2f2i2e2g2n2n2n29292f2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f100w1a1717150w171a152i2n2e2i2n2n2f2g2f2f2f292i2f2f2n2g2f2f2f2929290102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0l1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2x181g190x17141g0x1914272i2e272f2f2d2r2d2k2k2j272d2d2f2r2x2x2d2j2j2j0707070703070707070707030707070707070307070d0d0a0b0d0d0d0d0d0d0a0d0b0d0d0d0d0b0b0d0a0d0d0d0d0d070707070707070703030707070707070307070707070707070707181818181818181818181818181810102521251x251x1z1x1x25251z21211x1x1x1818101818181810181818181810181818181018363636363c36363636363l3q3k3l3k3k3l3k3l3636363636363c3636363l3l36360101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0109090909090107010101010107010101010101070101090707010z1g1g0z1g1g1c1g181g1c1g0z1c0w0w221p1q1p221p1h1p1q1q221h1p1p1h1h1p180w0w1c1g0w1g0w1g1g1g181g0w1g1g0w1c0w1g36312y312y2y31312y2y3g3n3g3g3g3g3n3e3n36362y2y31312y3631313n3n2y2y0108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0805050505050807060605060807080506060505060805050606081c19191c1919131d181d13191c131a1a1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v1f0y1a131d0y1d1a1d1d1918191a1d190y131a19362y3b39343b2y393b3b3m3m3g3m3m3m3j3m3j36363b3b3939343839393j3m3b3b0102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x363139333d2z3133392z3j3m3n3j3k3k3l3o3l36362z3933333d3633333l3h2z2z0103060103010606030006030303060301060306010d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0300000000000303030304060303030403060404040304000404030w17170w17171a1510151a170w1a17171t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y4b10171a151015171515171017171517101a17173c2y343d3c352y3d34353m3p3g3m3k3k3k3p3k3c3c35343d3d3c3d3d3d3k3t35350908050900090505080005000708050809050005090d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0800000000000807000000050807080000050000040800000404081g14141g14141d1518151d141g1d15151t1s1h241t241m241l1h1t1m1s1s2323244b15151d151515151515141814151514151d1514362y3b2z35372y2z3b373m3s3n3m3t3t3h3p3h3636373b2z2z353d2z2z3h3t37370101010101010101010901010701010101010101010d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0109090909090107010101010107010101010101070101090707010z1g1g0z1g1g1c1g181g1c1g0z1c0w0w221p1q1p221p1h1p1q1q221h1p1p1h1h1p180w0w1c1g0w1g0w1g1g1g181g0w1g1g0w1c0w1g36312y312y2y31312y2y3g3n3g3g3g3g3n3e3n36362y2y31312y3631313n3n2y2y0102080103010808020808030702080201080308010d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0208080808080207030305080207020503080505070205080707021g0x0x1g0x0x19141814190x1g191717221i1p2022201y201v1p221y1i1i242420181217191412141714140x180x17140x1219170x363139333d2z3133392z3j3m3n3j3k3k3l3o3l36362z3933333d3633333l3h2z2z0108060106010606080506060708060801060606010d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0805050505050807060605060807080506060505060805050606081c19191c1919131d181d13191c131a1a1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v1f0y1a131d0y1d1a1d1d1918191a1d190y131a19362y3b39343b2y393b3b3m3m3g3m3m3m3j3m3j36363b3b3939343839393j3m3b3b0908050900090505080005000708050809050005090d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0e0800000000000807000000050807080000050000040800000404081g14141g14141d1518151d141g1d15151t1s1h241t241m241l1h1t1m1s1s2323244b15151d151515151515141814151514151d1514362y3b2z35372y2z3b373m3s3n3m3t3t3h3p3h3636373b2z2z353d2z2z3h3t37370d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1q1v1v1q1v1v1n1l1x1l1n1v1q1n1w1w1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v2o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i273l3g3m3j3m3m3g3j3m3m3m3m3g3m3m3m3j3m3j46463y3y47474c3y47473j3m3y3y0d0f0f0d0b0d0f0f0f0c0f0b0a0f0f0f0d0f0b0f0d0d0f0a0b0f0c0f0f0d0d0a0c0b0f0f0f0a0b0b0f0a0a0c0f0a0f0s0m0m0m0m0m0s0o0t0t0o0s0s0o0s0o0t0s0o0o0o0s0o0m0o0o0s1p1i1i1p1i1i1u1s211s1u1i1p1u1z1z1j1r1p1i1j1i1z1i1u1p1j1z1r1r1s1s1i2q2h2n2i282h282n28282i2p2i2n282i2h2i2n2i3q3n3m3m3p3s3n3m3m3s3m3r3n3m3p3p3m3f3m4b4b3z4c4c4c4d404c4c3m3s3z3z0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0g0d0d0d0d0k0k0k0k0k0k0k0p0k0k0k0k0k0p0k0k0k0k0k0k0q0k0k0k0q0q0k1q1p1p1q1p1p1q1h251h1q1p1q1q1h1h221p1q1p221p1h1p1q1q221h1p1p1h1h1p2v2e2e2e2e2e2e2e2e2e2e2k2e2e2e2e2e2e2e2e3k3g3g3n3g3n3g3n3g3n3g3n3g3g3g3g3n3e3n464646464646463v46463n3n46460d0h0e0d0f0d0e0e0h0e0e0f0d0h0e0h0d0e0f0e0d0d0e0f0f0e0e0e0e0d0d0f0e0f0e0h0e0d0f0f0h0f0e0e0h0d0e0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1q1v1v1q1v1v1n1l1x1l1n1v1q1n1w1w1o1u1q1v1o1v1w1v1n1q1o1w1u1u1l1l1v2o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i273l3g3m3j3m3m3g3j3m3m3m3m3g3m3m3m3j3m3j46463y3y47474c3y47473j3m3y3y0d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r1h1y1y1h1y1y1w1m1z1m1w1y1h1w1y1y1t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f3k3g3m3k3k3t3g3k3m3t3m3p3g3m3k3k3k3p3k4848494c48483x4248483k3t49490d0b0f0d0b0d0f0f0b0c0f0b0b0b0f0b0d0f0b0f0d0d0f0b0b0f0c0f0f0d0d0b0c0b0f0b0f0b0b0b0b0b0b0c0b0b0f0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r1h1y1y1h1y1y1w1m1z1m1w1y1h1w1y1y1t1z1h1y1t1y1y1y1w1h1t1y1z1z1m1m1y2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f3k3g3m3k3k3t3g3k3m3t3m3p3g3m3k3k3k3p3k4848494c48483x4248483k3t49490d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424202r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d3l3n3j3l3k3h3n3l3j3h3j3m3n3j3k3k3l3o3l46464a474545483v45453l3h4a4a0g0g0e0g0b0g0e0e0g0b0e0b0d0g0e0g0g0e0b0e0g0g0e0a0b0e0b0e0e0g0g0a0b0b0e0g0e0d0b0b0g0a0g0b0g0d0e0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q2222222222221o1t251t1o22221o1t1t221j222222221t221o22221t1j1j1t1t222w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r3k3e3m3o3p3p3e3o3m3p3m3f3e3m3p3p3o3i3o4646423y3v3v423v3v3v3o3p42420d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0h0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424202r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d3l3n3j3l3k3h3n3l3j3h3j3m3n3j3k3k3l3o3l46464a474545483v45453l3h4a4a0707070703070707070707030707070707070307070p0p0o0t0p0p0p0p0p0p0o0p0t0p0p0p0p0t0t0p0o0p0p0p0p0p0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p181818181818181818181818181810102k2p2k2k2k2k2f2k2k2k2k2f2p2p2k2k2k2k2p2f2k2k2p2k2f2k2k2k2k2k2f2k2k2p2k2f2k363636363c3636363636464b4646484846464646464646464648464646464646460707070703070707070707030707070707070307070p0p0o0t0p0p0p0p0p0p0o0p0t0p0p0p0p0t0t0p0o0p0p0p0p0p0p0p0p0p0p0p0p0p0t0t0o0p0p0p0p0o0t0p0o0o0p0p0o0p0p0p0p181818181818181818181818181810102k2p2k2k2k2k2f2k2k2k2k2f2p2p2k2k2k2k2p2f2k2k2p2k2f2k2k2k2k2k2f2k2k2p2k2f2k363636363c3636363636464b4646484846464646464646464648464646464646460908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j362y3b2z35372y2z3b373y3z463y49494a424a4646433y4a4a49424a4a4a4343430108060106010606080506060708060801060606010k0n0s0s0n0n0n0n0k0k0s0n0s0n0l0n0p0s0s0l0s0n0n0l0p0n0l0n0n0n0n0n0l0p0s0s0s0n0l0p0l0s0s0n0s0s0n0l0s0n0n0n0l1c19191c1919131d181d13191c131a1a2o2i2e272o272i272o2e2o2i2i2i2o2o272o2i2i2o2o2i2o2i2o2o272k272i2o272i2o2i27362y3b39343b2y393b3b3y4c463y4c4c473y4746463y3y47474c3y4747473y3y3y0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d363139333d2z3133392z474c46474848453v4546464a474545483v4545454a4a4a0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d363139333d2z3133392z474c46474848453v4546464a474545483v4545454a4a4a0103060103010606030006030303060301060306010k0s0t0t0s0m0s0s0k0k0t0m0t0s0r0s0t0t0t0r0t0r0m0r0t0s0r0m0m0m0m0m0r0t0t0t0t0s0r0t0r0t0t0s0t0t0r0r0t0m0r0r0r0w17170w17171a1510151a170w1a17172g2n2e2f2g2f2n2f2i2e2g2n2n2n29292f2g2n2n2i292n292n29292f2f2f2n292f2n2i2n2f3c2y343d3c352y3d34354c4d464c3x3x4842484848494c48483x424848484949490707060704070606070406040707060707060406070q0n0o0r0n0r0n0n0q0q0o0r0r0n0q0n0p0r0r0q0o0q0r0q0p0n0q0r0r0r0r0r0q0p0r0r0o0n0q0p0q0o0r0n0o0o0q0q0o0r0q0q0q1818181818181f4b184b1f18181f4b4b2w2q2v2r2w2r2g2r2o2v2w2g2q2q2g2g2r2w2q2g2o2g2q2g2g2g2g2r2k2r2g2g2r2q2o2g2r363638363d3d3636383d3y403v3y42423v3v3v4646423y3v3v423v3v3v3v4242420102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0l1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2x363139333d2z3133392z474c46474848453v4546464a474545483v4e4e454a4a4a0102080103010808020808030702080201080308010k0l0s0r0l0u0l0l0k0k0s0u0r0l0j0l0p0r0r0j0s0q0u0j0p0l0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0l1g0x0x1g0x0x19141814190x1g1917172r2i2e2d2r2d2f2d272e2r2f2i2i2j2j2d2r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2x363139333d2z3133392z474c46474848453v4546464a474545483v4e4e454a4a4a0d0h0h0d0b0d0h0h0h0h0h0b0d0h0h0h0d0h0b0h0d0d0h0f0b0h0h0h0h0d0d0f0h0b0h0h0h0d0b0b0h0f0g0h0h0d0v0j0u0u0u0u0u0j0p0r0r0s0l0j0p0j0s0r0l0s0s0q0j0s0u0q0q0j1p20201p20201v241x241v201p1v1y1y221i1p2022201y201v1p221y1i1i2424262r2i2f272j2i2j2f2j2j2d2k2d2f2j2d2i272f2d3l3n3j3l3k3h3n3l3j3h3j3m3n3j3k3k3l3o3l46464a474545483v45453u3u4a4a0d0h0e0d0c0d0e0e0h0c0e0c0d0h0e0h0d0e0c0e0d0d0e0c0c0e0c0e0e0d0d0c0c0c0e0h0e0d0c0c0h0c0b0c0h0d0v0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1h24241h24241l231x231l241h1l1m1m1t1s1h241t241m241l1h1t1m1s1s2323262g28292o2a282a292a2a2j2k2j292a2j282o292j3l3n3m3h3t3t3n3h3m3t3m3s3n3m3t3t3h3p3h4646433y4a4a49424a4a3u3u43430908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j362y3b2z35372y2z3b373y3z463y49494a424a4646433y4a4a49424a4a4a4343430908050900090505080005000708050809050005090k0n0m0m0n0i0n0n0k0k0m0i0m0n0u0n0p0m0m0u0m0r0i0u0p0n0u0i0i0i0i0i0u0p0m0m0m0n0u0p0u0m0m0n0m0m0r0u0m0i0r0r0u1g14141g14141d1518151d141g1d15152g282e2j2g2j292j2o2e2g2928282a2a2j2g28292o2a282a292a2a2j2k2j292a2j282o292j362y3b2z35372y2z3b373y3z463y49494a424a4646433y4a4a49424a4a4a434343";
+const SP_DPSW=[{"f":"Gabumon","dp":5,"t":"Renamon"},{"f":"Wizardmon","dp":10,"t":"Kyubimon"},{"f":"Piximon","dp":15,"t":"Taomon"},{"f":"Devimon","dp":10,"t":"BlackGatomon"},{"f":"Myotismon","dp":15,"t":"LadyDevimon"}];
+const MV_RAW=[["Megiddo Flame",3,[191],90,95,"Attack","Fire"],["Der Blitz",3,[190],30,90,"Attack","Machine"],["Diamond Storm",0,[31],8,15,"Attack","None"],["Fox Tail Inferno",1,[78],12,55,"Attack","Fire"],["Talisman of Light",2,[138],20,75,"Attack","None"],["Amethyst Wind",3,[188],70,85,"Attack","None"],["Amethyst Mandala",3,[189],100,null,"Assist","None"],["Air Attack",1,[51],8,40,"Attack","Nature"],["Alias Fake",3,[],26,null,"Assist","None"],["Alien Ray",2,[155],20,75,"Attack","Machine"],["Anti-Confusion",1,[48],12,null,"Assist","None"],["Anti-Dote",1,[42],10,null,"Assist","None"],["Anti-Freeze",1,[49],12,null,"Assist","None"],["Armor Aid",3,[],20,null,"Assist","None"],["Armor Coating",1,[66],10,null,"Assist","None"],["Banana Slip",3,[181],60,null,"Assist","None"],["Beast King Fist",1,[45],12,30,"Counter","None"],["Big Bang Boom",2,[110],40,60,"Attack","Machine"],["Black Pearl Shot",0,[29],4,40,"Attack","None"],["Blaze Blast",1,[75],10,50,"Attack","Fire"],["Blaze Buster",1,[58],10,null,"Assist","Fire"],["Blind Attack",3,[],30,120,"Attack","None"],["Pyro Blaster",0,[14],4,20,"Attack","Fire"],["Bolt Strike",0,[28],6,20,"Attack","Water"],["Boom Bubble",0,[17],6,25,"Attack","Nature"],["Brown Stinger",1,[86],12,40,"Attack","Nature"],["Buffalo Breath",1,[98],10,45,"Counter","Darkness"],["Chaos Cannon",3,[],40,50,"Attack","Machine"],["Chrono Breaker",1,[55],14,40,"Interrupt","Machine"],["Concert Crush",2,[142],18,55,"Attack","None"],["Coral Crusher",1,[88],12,40,"Attack","Water"],["Crimson Claw",1,[84],18,70,"Attack","Darkness"],["Crimson Flame",3,[165],100,null,"Assist","None"],["Critical Blow",3,[],26,1,"Attack","None"],["Dark Shot",2,[153],20,80,"Attack","Machine"],["Darkness Aura",3,[187],24,null,"Assist","Darkness"],["Darkness Gear",0,[24],8,35,"Attack","Machine"],["Darkness Ray",1,[81],10,null,"Assist","Darkness"],["Darkness Wave",2,[158],30,60,"Attack","Darkness"],["Darkside Attack",2,[147],20,65,"Attack","Machine"],["Defensive Ray",1,[59],10,null,"Assist","None"],["Demi Dart",0,[19],8,30,"Attack","Darkness"],["Destablizer Ray",3,[],60,null,"Attack","None"],["Digital Bomb",2,[140],30,45,"Attack","Machine"],["Double Impact",3,[186],60,90,"Attack","Machine"],["Duo ScissorClaw",2,[150],60,40,"Attack","None"],["Electric Shock",0,[18],8,35,"Attack","Nature"],["Electro Thread",0,[25],8,35,"Attack","Nature"],["Electro-Shocker",1,[44],12,45,"Interrupt","Nature"],["Energetic Bomb",2,[129],20,60,"Counter","Machine"],["Energy Blast",3,[173],60,75,"Attack","Machine"],["Energy Blast (Boss)",3,[],40,120,"Attack","None"],["E-Stun Blast",0,[21],8,30,"Attack","Darkness"],["Evil Charm",1,[79],12,40,"Attack","Darkness"],["Evil Touch",1,[85],12,45,"Attack","Darkness"],["Evil Wind",2,[146],60,40,"Attack","Water"],["Fantasmic Bomb",3,[],84,85,"Attack","Fire"],["Fantasmic Ray",3,[],90,90,"Attack","Machine"],["Fire Blast",1,[82],22,35,"Attack","Fire"],["Fire Blast II",2,[148],20,75,"Attack","Machine"],["Fire Tornado",3,[162],80,90,"Attack","None"],["Fireball",1,[63],12,60,"Attack","Fire"],["Fist of Fate",1,[33],10,55,"Attack","None"],["Flame Bomber",0,[10],6,30,"Attack","Fire"],["Flaming Rocket",1,[37],12,60,"Attack","Fire"],["Flower Cannon",2,[126],16,70,"Attack","Nature"],["Fly Bullet",3,[187],30,90,"Attack","Darkness"],["Fossil Bite",1,[56],8,40,"Attack","None"],["Freeze Breath",3,[172],60,75,"Attack","Water"],["Friendly Fire",0,[30],4,35,"Attack","Fire"],["Full HP Cure",3,[166],130,null,"Assist","None"],["Full Recovery",2,[117],55,null,"Assist","None"],["Fungus Cruncher",0,[26],8,null,"Assist","None"],["GAIA Gear",3,[],48,136,"Counter","None"],["Garuru Cannon",3,[],80,90,"Attack","Machine"],["Giga Blaster",2,[115],18,75,"Attack","Machine"],["Giga Byte Wing",2,[145],20,65,"Attack","Machine"],["Giga Cannon",3,[180],60,60,"Attack","Machine"],["GigaScissorClaw",3,[159],40,60,"Interrupt","Nature"],["Grisly Wing",2,[149],40,60,"Attack","Darkness"],["Hail Storm",0,[5],8,35,"Attack","Water"],["Harpoon Torpedo",1,[43],10,50,"Attack","Machine"],["Heart Break Hit",2,[156],36,null,"Assist","None"],["Heaven's Arrow",2,[108],16,70,"Attack","None"],["Horn Buster",2,[114],20,65,"Interrupt","None"],["Howling Blaster",1,[39],12,55,"Attack","Fire"],["Howling Crusher",3,[177],30,90,"Attack","None"],["HP Recovery",2,[111],65,null,"Assist","None"],["HP Zapper",3,[],36,1,"Attack","Machine"],["Hung on Death",3,[161],100,null,"Assist","None"],["Hydro Blaster",1,[71],10,50,"Attack","Water"],["Hyper Cannon",1,[73],10,50,"Attack","Machine"],["Hyper Flashing",2,[125],36,null,"Assist","None"],["Hyper Heat",1,[80],10,45,"Attack","Fire"],["Ice Blast",1,[70],18,30,"Attack","Water"],["Icicle Shot",1,[46],10,50,"Attack","Water"],["Inferno Missile",3,[178],80,90,"Attack","Machine"],["Invincibility",2,[130],20,null,"Assist","None"],["Invisibility",0,[20],8,null,"Assist","None"],["Iron Drill Spin",1,[57],10,50,"Attack","Machine"],["Junk Chunker",2,[144],12,60,"Attack","Darkness"],["Karate Sweep",3,[],80,90,"Attack","None"],["Kongou",3,[169],16,null,"Assist","None"],["Left Hand",3,[],36,110,"Attack","None"],["Legendary Blade",3,[171],70,80,"Attack","None"],["Life Shield",0,[23],6,null,"Interrupt","None"],["Light Gun",3,[],60,140,"Attack","None"],["Lightning Blade",2,[107],24,40,"Attack","None"],["Lightning Blast",2,[118],20,80,"Attack","Nature"],["Lightning Paw",1,[40,105],10,50,"Attack","None"],["Lightning Spear",2,[128],16,70,"Attack","Nature"],["Magical Tail",2,[131],18,75,"Attack","None"],["Marching Fishes",0,[3],6,30,"Attack","Water"],["Mech Ray",1,[68],10,null,"Assist","Machine"],["Mega Bone Stick",1,[34],14,25,"Attack","None"],["Mega Fire",3,[160],84,85,"Attack","None"],["Mega Heal",1,[47],30,null,"Assist","None"],["Metal Fireball",2,[134],32,50,"Attack","Machine"],["Meteor Stream",1,[72],12,40,"Counter","Fire"],["Meteor Wing",1,[35],18,30,"Attack","Fire"],["MP Destroyer",2,[154],12,null,"Interrupt","None"],["MP Magic",2,[123],4,null,"Interrupt","None"],["Musical Fist",2,[152],12,75,"Attack","None"],["Nature Hit Ray",1,[65],10,null,"Assist","Nature"],["Necro Magic",1,[100],0,null,"Assist","None"],["Needle Spray",1,[74],10,45,"Counter","Nature"],["Needle Squall",3,[184],80,85,"Attack","Machine"],["Ninja Flower",2,[122],30,50,"Attack","Nature"],["NinjaKnifeThrow",1,[67],10,45,"Counter","None"],["Nova Blast",1,[41],12,55,"Attack","Fire"],["Ocean Love",3,[163],30,70,"Attack","None"],["Panic Wave",1,[97],10,null,"Assist","None"],["Parameter Patch",1,[60],12,null,"Assist","None"],["Party Time",1,[93,94,101,103],10,40,"Attack","Darkness"],["Pepper Breath",0,[0],8,35,"Attack","Fire"],["Pit Pelter",2,[139],40,55,"Attack","Nature"],["Poison Ivy",0,[16],8,30,"Attack","Nature"],["Poison Wave",2,[157],26,null,"Assist","None"],["Poison Wing",3,[],40,120,"Attack","Fire"],["Pretty Attack",2,[143],20,60,"Attack","None"],["Protect Grenade",1,[89],12,40,"Attack","Machine"],["Pulse Blast",1,[36],12,40,"Attack","None"],["Pummel Peck",1,[61],10,50,"Attack","Machine"],["Pummel Whack",1,[96],20,60,"Counter","None"],["Puppet Pummel",3,[185],32,100,"Attack","Machine"],["Rail Cannon",3,[],40,135,"Attack","Machine"],["Rain of Pollen",0,[13],6,30,"Attack","Nature"],["Recovery Power",2,[135],36,null,"Assist","None"],["Reduction Ray",3,[],12,null,"Assist","None"],["Re-Format",2,[137],40,null,"Assist","None"],["Re-Initilize",1,[90],12,null,"Assist","None"],["Reset Status",3,[],32,null,"Assist","None"],["Right Hand",3,[],30,95,"Attack","None"],["Rock Fist",0,[15],8,40,"Attack","None"],["Rose Spear",3,[176],60,70,"Attack","Nature"],["RottenRainballs",1,[99],8,null,"Assist","None"],["Royal Smasher",2,[124],14,65,"Attack","Nature"],["Sad Water Blast",3,[174],80,90,"Attack","Water"],["Safety Spell",3,[],18,null,"Assist","None"],["S-Bone Crusher",3,[167],70,80,"Attack","None"],["Scissor Claw",1,[92],12,40,"Attack","None"],["Scissor Magic",0,[11],6,30,"Attack","None"],["Shadow Scythe",2,[151],20,75,"Attack","Darkness"],["Slamming Tusk",1,[102],12,45,"Attack","None"],["Small HP Cure",0,[2],12,null,"Assist","None"],["Smiley Bomb",2,[127],16,65,"Counter","Machine"],["Smiley Warhead",3,[175],40,80,"Counter","Machine"],["Solar Ray",1,[54],8,40,"Attack","Machine"],["Sonic Crusher",1,[87],12,40,"Attack","None"],["Spinning Needle",1,[32],10,45,"Attack","Nature"],["Spiral Saw",0,[22],8,35,"Attack","None"],["Spiral Twister",0,[1],6,25,"Attack","Fire"],["Spurting Ink",1,[95],10,50,"Attack","Water"],["S-Thunder Smack",0,[12],6,35,"Attack","Nature"],["Strong Carapace",1,[50],12,20,"Attack","None"],["Stun Bubble",0,[27],8,30,"Attack","Water"],["Stun Flame Shot",1,[62],12,40,"Attack","Fire"],["Stun Punch",3,[],44,115,"Counter","None"],["Stun Ray",1,[69],10,null,"Assist","None"],["SubzeroIcePunch",1,[38],10,45,"Attack","Water"],["Super Shocker",0,[7],6,25,"Attack","Nature"],["Super Slap",0,[4],6,30,"Attack","None"],["Tail Blade",2,[133],18,60,"Counter","None"],["Tentacle Claw",2,[141],16,70,"Attack","None"],["Terra Force",3,[168],40,120,"Attack","None"],["Thunder Ball",1,[76],10,45,"Counter","Nature"],["Thunder Ray",1,[77],10,50,"Attack","Nature"],["Tidal Wave",2,[120],60,40,"Attack","Water"],["Titan Laser",3,[],90,96,"Attack","Machine"],["Tomahawk Crunch",3,[170],60,75,"Attack","Machine"],["Toy Flame",0,[8],6,30,"Attack","None"],["Transcend Sword",3,[164],38,100,"Attack","None"],["Trick or Treat",2,[132],30,60,"Attack","Nature"],["Tri-Horn Attack",2,[136],16,70,"Attack","None"],["Triple Forces",1,[83],18,30,"Attack","Darkness"],["Trump Sword",3,[182],30,90,"Attack","None"],["Tubular Attack",3,[],56,95,"Counter","None"],["Tusk Crusher",2,[112],18,65,"Attack","None"],["Twig Tap",1,[104],12,40,"Attack","Nature"],["Vee Head Butt",0,[9],8,40,"Attack","None"],["Venom Infusion",3,[],40,null,"Interrupt","None"],["Virus Attack",2,[116],36,null,"Assist","None"],["V-Nova Blast",1,[52],10,45,"Attack","None"],["Volcanic Strike",1,[64],12,60,"Attack","Fire"],["Vulcan's Hammer",2,[121],28,45,"Attack","None"],["V-Wing Blade",2,[106],16,65,"Attack","None"],["Waking Dream",0,[6],4,20,"Attack","Darkness"],["Water Ray",1,[91],10,null,"Assist","Water"],["Wing Blade",2,[109],20,70,"Interrupt","Nature"],["Wolf Claw",2,[119],16,70,"Attack","None"],["X-Scissor Claw",3,[179],40,110,"Attack","None"],["Zen Recovery",2,[113],40,null,"Assist","None"],["Zip Boom",1,[53],12,null,"Assist","None"]];
+const MV_ALIAS={"BlackPearl Shot":"Black Pearl Shot","Blue Blaster":"Pyro Blaster","Safety Sphere":"Safety Spell","Destabilizer Ray":"Destablizer Ray","Re-Initialize":"Re-Initilize"};
+const SP_ALIAS={"NiseDrimogemon":"N-Drimogemon","DarkTyrannomon":"D-Tyrannomon","ExTyrannomon":"Extyrannomon","MetalSeadramon":"M-Seadramon","PrinceMamemon":"P-Mamemon","Dragomon":"Dragmon","MasterTyrannomon":"M-Tyrannomon","MetalGarurumon":"M-Garurumon","MegaKabuterimon":"M-Kabuterimon","HerculesKabuterimon":"H-Kabuterimon","Imperialdramon":"I-dramon","Vermilimon":"Vermillimon","Piedmon":"Pierrotmon","SkullMammothmon":"S-Mammothmon","SakuyamonMM":"Sakuyamon MM"};
+</script>
+<script>
+"use strict";
+/* ========================= ENGINE (faithful to DIGI_CALC.md) ========================= */
+const CAP={hp:1200,mp:1200,atk:2000,def:2000,spd:2000};
+const STAGES=['Rookie','Champion','Ultimate','Mega'];
+
+const HpMp=[
+  [[-1,0,1,2],[-1,0,0,1],[-2,-1,0,1]],
+  [[-1,0,1,1],[-1,0,0,1],[-1,-1,0,1]],
+  [[ 0,0,1,1],[-1,0,0,1],[-1,-1,0,0]],
+  [[ 0,0,0,1],[-1,0,0,1],[-1, 0,0,0]],
+  [[ 0,0,1,1],[ 0,0,1,1],[ 0, 0,1,1]],
+  [[ 0,0,0,1],[ 0,0,0,1],[ 0, 0,0,1]],
+];
+const AtkDef=[
+  [[-1,0,1,1],[-1,0,0,1],[-1,-1,0,1]],
+  [[ 0,0,1,1],[-1,0,0,1],[-1,-1,0,0]],
+  [[ 0,0,1,1],[-1,0,0,1],[-1,-1,0,0]],
+  [[ 0,0,0,1],[-1,0,0,1],[-1, 0,0,0]],
+  [[ 0,0,0,1],[ 0,0,0,1],[ 0, 0,0,1]],
+];
+const Spd=[
+  [[-1,0,1,1],[-1,0,0,1],[-1,-1,0,1]],
+  [[ 0,0,1,1],[-1,0,0,1],[-1,-1,0,0]],
+  [[ 0,0,0,1],[-1,0,0,1],[-1, 0,0,0]],
+  [[ 0,0,0,1],[ 0,0,0,1],[ 0, 0,0,1]],
+];
+const LOW=[50,30,15,5], HIGH=[5,15,30,50];
+
+function column(draw,q){
+  let x=Math.floor(draw*10000/4096);
+  for(let r=0;r<3;r++){ x-=LOW[r]*(100-q)+HIGH[r]*q; if(x<0) return r; }
+  return 3;
+}
+const _probCache={};
+function columnProbs(q){
+  if(_probCache[q]) return _probCache[q];
+  const c=[0,0,0,0];
+  for(let d=0;d<4096;d++) c[column(d,q)]++;
+  const p=c.map(n=>n/4096); _probCache[q]=p; return p;
+}
+function bonusGain(gain,q,carry){
+  if(gain<=0||q<=0) return [gain,carry];
+  const c=carry+Math.floor(gain*q*10/100);
+  return [gain+Math.floor(c/100), c%100];
+}
+function hpmpBand(L){ if(L<=11)return[0,10]; if(L<=21)return[1,6]; if(L<=31)return[2,4]; if(L<=41)return[3,2]; if(L<=51)return[4,0]; return[5,0]; }
+function atkdefBand(L,stage){ const rel=L-(stage*10+1);
+  if(rel===1)return[0,4,rel]; if(rel<=3)return[1,3,rel]; if(rel<=6)return[2,2,rel]; if(rel<=10)return[3,1,rel]; return[4,0,rel]; }
+function spdBand(spd){ if(spd<=20)return[0,3]; if(spd<=50)return[1,2]; if(spd<=100)return[2,1]; return[3,0]; }
+
+function expTotal(lv){
+  let x;
+  if(lv>=62){ x=lv-61; return 826540+65535*x; }
+  if(lv>=31){ x=lv-30; return 20*x**3+60*x**2+4580*x+31080; }
+  if(lv>=21){ x=lv-20; return 10*x**3+30*x**2+1220*x+5880; }
+  if(lv>=11){ x=lv-10; return Math.floor(10*x**3/3)+10*x**2+107*x+480; }
+  x=lv; return Math.floor(x**3/3)+x**2+5*x;
+}
+
+function expForLevel(L){ return L<=1?0:expTotal(L-1); }           // cumulative EXP at level L
+function expToNext(L){ return expTotal(L)-expForLevel(L); }        // marginal EXP for L -> L+1
+function levelFromExp(E){ let L=1; while(L<99 && expTotal(L)<=E) L++; return L; }
+function expChipsNeeded(from,to){ if(to<=from)return 0; return Math.ceil((expForLevel(to)-expForLevel(from))/1000); }
+
+function makeRng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,1|a); t=(t+Math.imul(t^t>>>7,61|t))^t; return ((t^t>>>14)>>>0)%4096; }; }
+
+function newCarry(){ return {hp:0,mp:0,atk:0,def:0,spd:0}; }
+function uni(v){ return {hp:v,mp:v,atk:v,def:v,spd:v}; }   // uniform growth-class map
+function applyChips(s,chips,mode,rng){                      // §7.3 stat chips: +1/+2/+3 each
+  for(const st of ['hp','mp','atk','def','spd']){
+    const n=chips[st]||0; if(n<=0) continue;
+    let add;
+    if(mode==='mc'&&rng){ add=0; for(let i=0;i<n;i++) add+=1+(rng()%3); }
+    else add=n*2;                                           // expected: average 2.0 per chip
+    s[st]=Math.min(CAP[st], s[st]+add);
+  }
+}
+function clone(s){ return {stage:s.stage,level:s.level,maxLevel:s.maxLevel,quality:s.quality,
+  hp:s.hp,mp:s.mp,atk:s.atk,def:s.def,spd:s.spd,qb:s.qb||0,carry:{...(s.carry||newCarry())}}; }
+// expected mode keeps float accumulators; the game stores integer stats, so round when showing / breeding (matches the §11 reference tables)
+function flo(s){ return {hp:Math.round(s.hp),mp:Math.round(s.mp),atk:Math.round(s.atk),def:Math.round(s.def),spd:Math.round(s.spd)}; }
+
+// one level-up to new level L
+function levelOnce(s,L,mode,gc,rng,probs){
+  const q=Math.min(110,s.quality+(s.qb||0));   // qb: fusion line +10 quality on level-ups (never above 110)
+  const STAT=['hp','mp','atk','def','spd'];
+  for(const st of STAT){
+    let band,base,table;
+    if(st==='hp'||st==='mp'){ [band,base]=hpmpBand(L); table=HpMp; }
+    else if(st==='atk'||st==='def'){ [band,base]=atkdefBand(L,s.stage); table=AtkDef; }
+    else { [band,base]=spdBand(Math.floor(s.spd)); table=Spd; }
+    const row=table[band][gc[st]];
+    if(mode==='expected'){
+      let exp=0; for(let c=0;c<4;c++) exp+=probs[c]*row[c];
+      exp+=base;
+      if(exp>0) exp*=(1+q/1000);
+      s[st]=Math.min(CAP[st], s[st]+exp);
+    } else {
+      const col=column(rng(),q);
+      let gain=row[col]+base;
+      const bg=bonusGain(gain,q,s.carry[st]);
+      s.carry[st]=bg[1];
+      s[st]=Math.max(0,Math.min(CAP[st], s[st]+bg[0]));
+    }
+  }
+}
+function digivolve(s){ s.hp=Math.min(1200,s.hp+30); s.mp=Math.min(1200,s.mp+30); s.stage++; }
+
+// level a Digimon up to `target`, optionally auto-digivolving at 11/21/31; records snapshots
+function runLevels(s,target,opts){
+  const {mode='expected',gc=uni(1),gcLate=null,autoDigi=false,rng=null,record=null}=opts||{};
+  const probs=mode==='expected'?columnProbs(Math.min(110,s.quality+(s.qb||0))):null;
+  if(!s.carry) s.carry=newCarry();
+  if(record) record({level:s.level,stage:s.stage,...flo(s),digi:false});
+  let guard=0;
+  while(s.level<target && s.level<s.maxLevel && guard++<400){
+    if(autoDigi){ const thr={0:11,1:21,2:31}[s.stage];
+      if(thr!==undefined && s.level>=thr && s.stage<3){ digivolve(s); if(record) record({level:s.level,stage:s.stage,...flo(s),digi:true}); continue; } }
+    s.level++;
+    levelOnce(s,s.level,mode,(gcLate&&s.level>41)?gcLate:gc,rng,probs);
+    if(record) record({level:s.level,stage:s.stage,...flo(s),digi:false});
+  }
+  return s;
+}
+// grow to max level, digivolving all the way to Mega (for the optimizer / DNA projection)
+function growToMax(s,mode,gc,rng){
+  const probs=mode==='expected'?columnProbs(Math.min(110,s.quality+(s.qb||0))):null;
+  if(!s.carry) s.carry=newCarry();
+  let guard=0;
+  while(s.level<s.maxLevel && guard++<400){
+    const thr={0:11,1:21,2:31}[s.stage];
+    if(thr!==undefined && s.level>=thr && s.stage<3){ digivolve(s); continue; }
+    s.level++;
+    levelOnce(s,s.level,mode,gc,rng,probs);
+  }
+  return s;
+}
+
+// DNA
+const SHARE={0:{hpmp:10,A:40,B:30,spd:30},1:{hpmp:34,A:50,B:30,spd:45},2:{hpmp:45,A:50,B:40,spd:50}};
+function higherParentQuality(p,q){ if(p.level>q.level)return p.quality; if(q.level>p.level)return q.quality; return Math.max(p.quality,q.quality); }
+function dnaChild(p,q,t){
+  const s=SHARE[t];
+  // parent stats are integers in game; round the (possibly float) expected values first, then use the game's integer // math
+  const R=Math.round;
+  const hp=Math.min(1200,Math.floor((R(p.hp)+R(q.hp))*s.hpmp/100));
+  const mp=Math.min(1200,Math.floor((R(p.mp)+R(q.mp))*s.hpmp/100));
+  const pa=R(p.atk),qa=R(q.atk);
+  const pd=R(p.def),qd=R(q.def);
+  const atk=Math.min(2000,Math.floor((Math.max(pa,qa)*s.A+Math.min(pa,qa)*s.B)/100));
+  const def=Math.min(2000,Math.floor((Math.max(pd,qd)*s.A+Math.min(pd,qd)*s.B)/100));
+  const spd=Math.min(2000,Math.floor((R(p.spd)+R(q.spd))*s.spd/100));
+  const hi=Math.max(p.level,q.level), lo=Math.min(p.level,q.level);
+  return {stage:t,level:t*10+1,maxLevel:Math.min(99,hi+Math.floor(lo/5)),
+    quality:higherParentQuality(p,q),hp,mp,atk,def,spd,carry:newCarry()};
+}
+function recruitMaxBelow28(level){
+  if(level<6) return Math.floor(level/3)+13;
+  if(level<18) return Math.floor(level/2)+14;
+  if(level<28) return Math.floor(level/2)+17;
+  return null;
+}
+function digivolveAllowed(stage,level){ return (stage===0&&level>=11)||(stage===1&&level>=21)||(stage===2&&level>=31); }
+
+/* ---------- SPECIES: DNA result, digivolution by DP, growth grades (data block above) ---------- */
+const spNorm=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const SPECIES=SP_RAW.map(([n,st,g,e])=>({n,st,g,e}));
+const SP_IDX={}; SPECIES.forEach((s,i)=>{ SP_IDX[spNorm(s.n)]=i; });
+for(const k in SP_ALIAS){ const t=SP_IDX[spNorm(SP_ALIAS[k])]; if(t!=null&&SP_IDX[spNorm(k)]==null) SP_IDX[spNorm(k)]=t; }
+const SP_PPOS={}; SP_PAR.forEach((si,p)=>{ SP_PPOS[si]=p; });
+function spFind(n){ const i=SP_IDX[spNorm(n)]; return i==null?null:SPECIES[i]; }
+const _gcCache={};
+// growth grades from the original-game list for Digimon the tools data doesn't have (A = High, B = Normal, C = Low)
+// Fusions (from the developers' info): Lv31+ Mega + items. Growth class one step up (A stays A) until Lv41;
+// Both lines get +10 quality on every level-up after the fusion (max 110). A DNA child keeps it if either parent has it:
+// child quality = the higher-level parent's base quality + 10.
+const FUSIONS=[
+  {to:'C-WarGreymon', from:'WarGreymon',   item:'Chaos Shard',        count:5, kind:'chaos', alias:[]},
+  {to:'C-Pierrotmon', from:'Pierrotmon',   item:'Chaos Shard',        count:5, kind:'chaos', alias:['C-Piedmon']},
+  {to:'C-Seadramon',  from:'M-Seadramon',  item:'Chaos Shard',        count:5, kind:'chaos', alias:['C-MetalSeadramon']},
+  {to:'ChaosLord',    from:'Machinedramon',item:'Chaos Cannon Muzzle',count:2, kind:'chaos', alias:['Chaosdramon']},
+  {to:'OmnimonZwart', from:'Omnimon',      item:'Zwart Blade',        count:1, kind:'zwart', alias:['Omnimon Zwart']},
+];
+const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:30,mp:30,atk:10,def:10,qb:10}};
+const stepUp=g=>g.split('').map(c=>c==='C'?'B':'A').join('');
+FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
+  const sp={n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n}; SPECIES.push(sp);
+  [f.to,...f.alias].forEach(a=>{ SP_IDX[spNorm(a)]=SPECIES.length-1; }); });
+function spFusionOf(n){ const s=spFind(n); return s&&s.fuse?s.fuse:null; }
+function spGrades(n){ const s=spFind(n); return s&&s.g?{n:s.n,g:s.g}:null; }
+// growth class after Lv41 (fusions drop back to the base Digimon's grades)
+function spGcLate(n){ const s=spFind(n); return s&&s.late?spGc(s.base):spGc(n); }
+function spGc(n){ const s=spGrades(n); if(!s) return null;
+  if(!_gcCache[s.n]){ const m={A:0,B:1,C:2},g=s.g; _gcCache[s.n]={hp:m[g[0]],mp:m[g[1]],atk:m[g[2]],def:m[g[3]],spd:m[g[4]]}; }
+  return _gcCache[s.n]; }
+// DNA result species for two parent species; dp = the child's DP (higher parent DP + 1) for DP swaps
+function spDnaResult(a,b,dp){
+  { const fa=spFind(a), fb=spFind(b); if(fa&&fa.base) a=fa.base; if(fb&&fb.base) b=fb.base; }
+  const ia=SP_IDX[spNorm(a)], ib=SP_IDX[spNorm(b)]; if(ia==null||ib==null) return null;
+  const pa=SP_PPOS[ia], pb=SP_PPOS[ib]; if(pa==null||pb==null) return null;
+  let n=SPECIES[parseInt(SP_TAB.substr((pa*SP_PAR.length+pb)*2,2),36)].n;
+  if(dp!=null){ const s=SP_DPSW.find(x=>x.f.toLowerCase()===n.toLowerCase()); if(s&&dp>=s.dp) n=s.t; }
+  return n;
+}
+// species it digivolves into at this DP (null if unknown / none)
+function spEvolve(n,dp){ const s=spFind(n); if(!s||!s.e||!s.e.length) return null;
+  const e=s.e.find(([,lo,hi])=>dp>=lo&&dp<=hi); return e?SPECIES[e[0]].n:null; }
+// apply a fusion (Chaos / Zwart) now
+function fuseApply(s,f){
+  const b=FUSE_BONUS[f.kind];
+  s.hp=Math.min(1200,s.hp+b.hp); s.mp=Math.min(1200,s.mp+b.mp); s.atk=Math.min(2000,s.atk+b.atk); s.def=Math.min(2000,s.def+b.def);
+  if(b.qb) s.qb=b.qb;
+  (s.evos=s.evos||[]).push({at:s.level,from:s.sp,to:f.to,fuse:f}); s.sp=f.to; s.fuseTo=null;
+}
+function spClone(s){ const c=clone(s); c.sp=s.sp||null; c.dp=s.dp||0; c.evos=(s.evos||[]).slice(); c.stuck=s.stuck||false; c.fuseTo=s.fuseTo||null; return c; }
+// grow to max level using the species' own growth grades, digivolving by DP; stopStage = don't digivolve past this stage
+function growSp(s,stopStage){
+  if(!s.carry) s.carry=newCarry(); if(!s.evos) s.evos=[];
+  const probs=columnProbs(Math.min(110,s.quality+(s.qb||0))); let guard=0;
+  while(s.level<s.maxLevel&&guard++<400){
+    const thr={0:11,1:21,2:31}[s.stage];
+    if(thr!==undefined&&s.level>=thr&&s.stage<3&&!s.stuck&&!(stopStage!=null&&s.stage>=stopStage)){
+      if(!s.sp){ digivolve(s); continue; }
+      const nx=spEvolve(s.sp,s.dp||0);
+      if(nx){ s.evos.push({at:s.level,from:s.sp,to:nx}); s.sp=nx; digivolve(s); continue; }
+      s.stuck=true;                                   // species has no known digivolution: stays at this stage
+    }
+    if(s.fuseTo){ const f=spFusionOf(s.fuseTo);
+      if(f&&s.sp===f.from&&s.stage===3&&s.level>=31){ fuseApply(s,f); continue; } }
+    s.level++;
+    levelOnce(s,s.level,'expected',(s.sp&&(s.level<=41?spGc(s.sp):spGcLate(s.sp)))||uni(1),null,probs);
+  }
+  return s;
+}
+
+/* ---------- MOVES (move list + learn/inherit rules from the DW2 Online Tools data) ---------- */
+const MOVES=MV_RAW.map(([n,st,by,mp,pw,kind,spc])=>({n,st,by:new Set(by.map(i=>SPECIES[i].n)),mp,pw,kind,spc}));
+const MV_IDX={}; MOVES.forEach((m,i)=>{ MV_IDX[spNorm(m.n)]=i; });
+for(const k in MV_ALIAS){ const a=spNorm(k),b=spNorm(MV_ALIAS[k]);
+  if(MV_IDX[a]!=null&&MV_IDX[b]==null) MV_IDX[b]=MV_IDX[a]; else if(MV_IDX[b]!=null&&MV_IDX[a]==null) MV_IDX[a]=MV_IDX[b]; }
+function mvFind(n){ const i=MV_IDX[spNorm(n)]; return i==null?null:MOVES[i]; }
+function mvCanon(n){ const m=mvFind(n); return m?m.n:String(n).trim(); }
+const MV_LEARN=[1,12,22,32];      // a species learns its own move of stage X at this level
+const MV_INH=[2,12,22,32];        // an inherited move is learned at this level (see applyLearn)
+let REQ=[], REQ_ALL=0;            // required moves for the current run (bit i = REQ[i])
+let REQ_SEL=[]; try{ REQ_SEL=JSON.parse(localStorage.getItem('dw2reqmv')||'[]')||[]; }catch(e){}
+function setReq(names){ REQ=names.map(n=>{ const m=mvFind(n); return {n:m?m.n:n,key:spNorm(m?m.n:n),st:m?m.st:0,by:m?m.by:new Set(),known:!!m}; }); REQ_ALL=(1<<REQ.length)-1; }
+function skillBits(skills){ let b=0; (skills||[]).forEach(x=>{ const k=spNorm(mvCanon(x)); REQ.forEach((r,i)=>{ if(r.key===k) b|=1<<i; }); }); return b; }
+const bitsList=b=>REQ.filter((r,i)=>b&(1<<i)).map(r=>r.n);
+const popc=b=>{ let c=0; while(b){ b&=b-1; c++; } return c; };
+const mvList=b=>bitsList(b).map(n=>`<b>${esc(n)}</b>`).join(', ');
+
+
+/* ========================= UI ========================= */
+const $=id=>document.getElementById(id);
+const numv=(id,def)=>{ const v=parseInt($(id).value,10); return Number.isFinite(v)?v:def; };
+const cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function gcLabel(m){ const names=['Best','Middle','Worst']; const v=[m.hp,m.mp,m.atk,m.def,m.spd];
+  if(v.every(x=>x===v[0])) return 'All '+names[v[0]];
+  return `HP ${names[m.hp]}, MP ${names[m.mp]}, ATK ${names[m.atk]}, DEF ${names[m.def]}, SPD ${names[m.spd]}`; }
+function segValue(el){ const b=el.querySelector('[aria-pressed="true"]'); return b?b.dataset.v:null; }
+function wireSeg(el,cb){ el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true'); if(cb)cb(b.dataset.v); })); }
+
+// theme
+(function(){ let saved=null; try{saved=localStorage.getItem('dw2theme');}catch(e){}
+  if(saved) document.documentElement.setAttribute('data-theme',saved);
+  $('themeBtn').addEventListener('click',()=>{
+    const cur=document.documentElement.getAttribute('data-theme');
+    const isDark = cur? cur==='dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+    const next=isDark?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next);
+    try{localStorage.setItem('dw2theme',next);}catch(e){}
+  });
+})();
+
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected','false'));
+  t.setAttribute('aria-selected','true');
+  const name=t.dataset.tab;
+  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden = p.dataset.panel!==name);
+  if(name==='auto') renderAutoInputs();
+}));
+
+// segments
+wireSeg($('d_gc'));
+
+const COLORS={hp:getVar('--hp'),mp:getVar('--mp'),atk:getVar('--atk'),def:getVar('--def'),spd:getVar('--spd')};
+function getVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function tile(key,val,color,range){
+  return `<div class="tile" style="--c:${color}"><div class="k">${key}</div><div class="v tnum">${val}</div>${range?`<div class="rng">${range}</div>`:''}</div>`;
+}
+function statTiles(container,st,ranges){
+  container.innerHTML =
+    tile('HP',st.hp,COLORS.hp,ranges&&ranges.hp)+tile('MP',st.mp,COLORS.mp,ranges&&ranges.mp)+
+    tile('ATK',st.atk,COLORS.atk,ranges&&ranges.atk)+tile('DEF',st.def,COLORS.def,ranges&&ranges.def)+
+    tile('SPD',st.spd,COLORS.spd,ranges&&ranges.spd);
+}
+
+/* ---------- DNA ---------- */
+function readParent(pre){
+  return {stage:numv(pre+'stage',3),level:numv(pre+'level',1),quality:Math.max(0,Math.min(100,numv(pre+'q',0))),
+    hp:numv(pre+'hp',1),mp:numv(pre+'mp',1),atk:numv(pre+'atk',1),def:numv(pre+'def',1),spd:numv(pre+'spd',1)};
+}
+$('d_run').addEventListener('click',()=>{
+  const A=readParent('a_'), B=readParent('b_'); const gc=+segValue($('d_gc'));
+  const lowerStage=Math.min(A.stage,B.stage);
+  if(lowerStage<1){ alert2("Both parents must be Champion or higher to breed."); $('d_out').hidden=true; return; }
+  const t=lowerStage-1;
+  const child=dnaChild(A,B,t);
+  const spA=spFind($('a_sp').value), spB=spFind($('b_sp').value);
+  child.dp=Math.max(numv('a_dp',0),numv('b_dp',0))+1;
+  child.sp=(spA&&spB)?spDnaResult(spA.n,spB.n,child.dp):null; child.evos=[];
+  child.qb=((spA&&spA.fuse)||(spB&&spB.fuse))?10:0;   // fusion line keeps +10
+  $('d_head').innerHTML=`Child: ${child.sp?`<b class="stage${t}">${esc(child.sp)}</b> (${STAGES[t]})`:`<span class="stage${t}">${STAGES[t]}</span>`} · starts at level ${child.level} · max level ${child.maxLevel} · quality ${child.quality} · DP ${child.dp}`;
+  statTiles($('d_birth'),flo(child),null);
+  let grown;
+  if(child.sp) grown=growSp(spClone(child),null);
+  else { grown=clone(child); growToMax(grown,'expected',uni(gc),null); }
+  statTiles($('d_proj'),flo(grown),null);
+  const hi=A.level>=B.level?'A':'B';
+  $('d_note').innerHTML=`<b>Child stage</b> = lower parent stage − 1. <b>Quality ${child.quality}</b> inherited from the higher-level parent (${hi}). <b>Max level</b> = ${Math.max(A.level,B.level)} + ${Math.min(A.level,B.level)}÷5 = ${child.maxLevel}. `+(child.sp?`<b>DP ${child.dp}</b> = higher parent DP + 1. Projection levels <b>${esc(child.sp)}</b> to its max with each Digimon's own growth grades, digivolving by DP${grown.evos.length?': '+grown.evos.map(e=>`${esc(e.from)} → <b>${esc(e.to)}</b> at Lv${e.at}`).join(', '):''}${grown.stuck?' (no known digivolution after that)':''}.`
+  :`Projection levels the child to its max, digivolving at 11 / 21 / 31 up to Mega (growth class ${['Best','Middle','Worst'][gc]}). Fill in both parents' species to get the child's name and its own growth grades.`);
+  $('d_out').hidden=false;
+});
+
+// tiny inline alert replacement (artifact confirm/alert may be inert)
+function alert2(msg){ let el=document.getElementById('_toast'); if(!el){ el=document.createElement('div'); el.id='_toast';
+  el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bad);color:#fff;'+
+  'padding:10px 16px;border-radius:9px;font-size:13px;z-index:50;box-shadow:var(--shadow);max-width:90vw'; document.body.appendChild(el); }
+  el.textContent=msg; el.style.opacity='1'; clearTimeout(el._t); el._t=setTimeout(()=>{el.style.opacity='0';},2600); }
+
+/* ---------- PASTE IMPORT ("DW2 Online Digimon export v1") ---------- */
+const STAGE_MAP={rookie:0,champion:1,ultimate:2,mega:3};
+function parseExport(text){
+  const out=[]; let cur=null;
+  const firstNum=v=>{ const m=String(v).match(/-?\d+/); return m?parseInt(m[0],10):null; };
+  for(const raw of String(text).replace(/\r/g,'').split('\n')){
+    const m=raw.match(/^\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$/); if(!m) continue;
+    const k=m[1].toLowerCase(), v=m[2].trim();
+    if(k==='name'){ cur={name:v}; out.push(cur); continue; }
+    if(!cur) continue;
+    switch(k){
+      case 'species': cur.species=v; break;
+      case 'stage': cur.stageName=v; cur.stage=STAGE_MAP[v.toLowerCase()]??null; break;
+      case 'place': cur.place=v; break;
+      case 'level': cur.level=firstNum(v); break;
+      case 'max level': cur.maxLevel=firstNum(v); break;
+      case 'hp': cur.hp=firstNum(v); break;          // "515 / 515" -> max HP
+      case 'mp': cur.mp=firstNum(v); break;
+      case 'attack': cur.atk=firstNum(v); break;
+      case 'defense': cur.def=firstNum(v); break;
+      case 'speed': cur.spd=firstNum(v); break;
+      case 'quality': cur.quality=firstNum(v); break;
+      case 'exp': cur.exp=firstNum(v); break;
+      case 'dp': cur.dp=firstNum(v); break;
+      case 'skills': cur.skills=(v&&v!=='-')?v.split(/,(?![^()]*\))/).map(x=>x.replace(/\(\s*\d+\s*MP\s*\)/i,'').trim()).filter(Boolean):[]; break;
+    }
+  }
+  return out.filter(d=>['level','hp','mp','atk','def','spd'].every(f=>Number.isFinite(d[f])))
+    .map(d=>({...d,maxLevel:Number.isFinite(d.maxLevel)?d.maxLevel:d.level,quality:Number.isFinite(d.quality)?d.quality:0,stage:d.stage??null}));
+}
+
+let ROSTER=[];
+try{ ROSTER=JSON.parse(localStorage.getItem('dw2roster')||'[]')||[]; }catch(e){ ROSTER=[]; }
+function saveRoster(){ try{ localStorage.setItem('dw2roster',JSON.stringify(ROSTER)); }catch(e){} }
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rosterLabel(d,i){ return `#${i+1} ${d.name} · ${d.stageName||'?'} Lv${d.level}/${d.maxLevel} · Q${d.quality} · ${d.hp}/${d.mp}/${d.atk}/${d.def}/${d.spd}`; }
+function rosterOptions(ok){
+  const groups={}; ROSTER.forEach((d,i)=>{ const g=d.place||'Other'; (groups[g]=groups[g]||[]).push([d,i]); });
+  const order=['Party','Carried','Storage'];
+  const keys=Object.keys(groups).sort((a,b)=>(order.indexOf(a)+1||9)-(order.indexOf(b)+1||9));
+  return keys.map(g=>`<optgroup label="${esc(g)} (${groups[g].length})">`+
+    groups[g].map(([d,i])=>`<option value="${i}"${ok&&!ok(d)?' disabled':''}>${esc(rosterLabel(d,i))}</option>`).join('')+'</optgroup>').join('');
+}
+
+const setv=(id,v)=>{ if(v!==undefined&&v!==null) $(id).value=v; };
+function fillStats(pre,d){ ['hp','mp','atk','def','spd'].forEach(k=>setv(pre+k,d[k])); setv(pre+'q',d.quality); }
+// each section: which stages it accepts + how to fill its fields
+const IMPORT_TARGETS={
+  a:{ok:d=>d.stage>=1, why:'a DNA parent must be Champion or higher', fill:d=>{ setv('a_stage',d.stage); setv('a_level',d.level); fillStats('a_',d); setv('a_sp',spOfRoster(d)||d.species||''); setv('a_dp',d.dp||0); }},
+  b:{ok:d=>d.stage>=1, why:'a DNA parent must be Champion or higher', fill:d=>{ setv('b_stage',d.stage); setv('b_level',d.level); fillStats('b_',d); setv('b_sp',spOfRoster(d)||d.species||''); setv('b_dp',d.dp||0); }},
+};
+
+function refreshImportPickers(){
+  document.querySelectorAll('.imp[data-imp]').forEach(box=>{
+    const t=IMPORT_TARGETS[box.dataset.imp], sel=box.querySelector('.imp-sel');
+    sel.innerHTML=`<option value="">${ROSTER.length?`Pick from pasted list (${ROSTER.length})…`:'Paste an export first →'}</option>`+rosterOptions(t.ok);
+    sel.disabled=!ROSTER.length;
+    box.querySelector('.imp-clear').hidden=!ROSTER.length;
+  });
+  renderAutoInputs();
+}
+function impMsg(box,txt,cls){ const m=box.querySelector('.imp-msg'); m.textContent=txt; m.className='imp-msg'+(cls?' '+cls:''); }
+function applyImport(box,d){
+  const t=IMPORT_TARGETS[box.dataset.imp];
+  if(!t.ok(d)){ impMsg(box,`${d.name} is ${d.stageName||'an unknown stage'} — ${t.why}.`,'err'); return false; }
+  t.fill(d); const gg=box.dataset.imp==='single'&&spGrades(d.species||d.name);
+  impMsg(box,`Loaded ${d.name} (${d.stageName} Lv${d.level}/${d.maxLevel}, Q${d.quality})`+(gg?` · growth grades set from ${gg.n} (${gg.g.split('').map((c,i)=>['HP','MP','ATK','DEF','SPD'][i]+' '+c).join(', ')})`:'')+'.','ok'); return true;
+}
+function mountImport(box){
+  box.innerHTML=`<div class="imp-row"><span class="lbl">Import</span><select class="imp-sel"></select>
+    <button type="button" class="imp-btn imp-toggle">Paste export…</button><button type="button" class="imp-btn imp-clear" hidden title="Forget the pasted list">Clear list</button></div>
+    <div class="imp-paste" hidden><textarea spellcheck="false" placeholder="Paste one or many Digimon from the game's export (DW2 Online Digimon export v1)…"></textarea>
+    <div class="imp-row" style="margin-top:6px"><button type="button" class="imp-btn pri imp-load">Read paste</button>
+    <span class="imp-msg" style="margin:0">One Digimon fills this section; several go into the list for every section.</span></div></div>
+    <div class="imp-msg"></div>`;
+  const sel=box.querySelector('.imp-sel'), pane=box.querySelector('.imp-paste'), ta=box.querySelector('textarea');
+  box.querySelector('.imp-toggle').addEventListener('click',()=>{ pane.hidden=!pane.hidden; if(!pane.hidden) ta.focus(); });
+  sel.addEventListener('change',()=>{ const d=ROSTER[+sel.value]; if(sel.value!==''&&d) applyImport(box,d); });
+  box.querySelector('.imp-clear').addEventListener('click',()=>{ ROSTER=[]; saveRoster(); refreshImportPickers(); impMsg(box,'Pasted list cleared.'); });
+  box.querySelector('.imp-load').addEventListener('click',()=>{
+    const list=parseExport(ta.value);
+    if(!list.length){ impMsg(box,"Couldn't find any Digimon in that text — it needs Name / Stage / Level / HP / MP / Attack / Defense / Speed lines.",'err'); return; }
+    if(list.length===1){
+      // single paste: fill now, and add it to the list (replacing an identical entry)
+      const d=list[0]; const same=ROSTER.findIndex(r=>JSON.stringify(r)===JSON.stringify(d));
+      if(same<0){ ROSTER.push(d); saveRoster(); }
+      refreshImportPickers(); applyImport(box,d);
+      sel.value=String(same<0?ROSTER.length-1:same);
+    } else {
+      ROSTER=list; saveRoster(); refreshImportPickers();
+      impMsg(box,`Read ${list.length} Digimon — pick one from the list. The list is now available in every section.`,'ok');
+      sel.focus();
+    }
+    ta.value=''; pane.hidden=true;
+  });
+}
+document.querySelectorAll('.imp[data-imp]').forEach(mountImport);
+refreshImportPickers();
+
+/* ---------- AUTO PLAN ---------- */
+function renderAutoInputs(){
+  const c=$('au_count'); if(!c) return;
+  const dlp=$('sp_list_p'); if(dlp&&!dlp.children.length) dlp.innerHTML=SPECIES.filter(x=>x.st>=1).map(x=>`<option value="${esc(x.n)}">${STAGES[x.st]}</option>`).join('');
+  const dl=$('sp_list'); if(dl&&!dl.children.length) dl.innerHTML=SPECIES.filter(x=>x.st>=1).map(x=>`<option value="${esc(x.n)}">${STAGES[x.st]}</option>`).join('');
+  const noSk=ROSTER.length&&!ROSTER.some(d=>Array.isArray(d.skills));
+  c.innerHTML=ROSTER.length?`${ROSTER.length} Digimon loaded`+(noSk?` <span class="warnrow">· paste again to load their moves</span>`:''):'No list yet: paste your export →';
+  const sel=$('au_main'), keep=sel.value;
+  sel.innerHTML=`<option value="">None (just build the result)</option>`+rosterOptions(d=>d.stage!==null&&d.stage>=1);
+  if(keep!==''&&ROSTER[+keep]) sel.value=keep;
+  // move suggestions: every known move + any skill seen in the list
+  const names=new Set(MOVES.map(m=>m.n)); ROSTER.forEach(d=>(d.skills||[]).forEach(x=>names.add(mvCanon(x))));
+  $('mv_list').innerHTML=[...names].sort().map(n=>{ const m=mvFind(n); return `<option value="${esc(n)}">${m?STAGES[m.st]+' · '+m.kind+(m.by.size?' · '+[...m.by].join(', '):''):'not in move list'}</option>`; }).join('');
+  renderReqChips();
+  try{ renderSaved(); }catch(e){}
+}
+function renderReqChips(){
+  const box=$('au_mv_chips'); if(!box) return;
+  box.innerHTML=REQ_SEL.map((n,i)=>{ const k=spNorm(n), have=ROSTER.filter(d=>(d.skills||[]).some(x=>spNorm(mvCanon(x))===k)).length, m=mvFind(n);
+    return `<span class="pill cy" style="font-size:12px;padding:4px 6px 4px 10px;display:inline-flex;gap:6px;align-items:center">${esc(n)}
+      <small style="opacity:.75">${m?STAGES[m.st]:'?'} · ${have} of yours know it</small>
+      <button type="button" data-rm="${i}" style="border:0;background:none;color:inherit;cursor:pointer;font-weight:700">✕</button></span>`; }).join('')||'<small class="muted">No moves required.</small>';
+}
+function saveReq(){ try{ localStorage.setItem('dw2reqmv',JSON.stringify(REQ_SEL)); }catch(e){} renderReqChips(); }
+$('au_mv_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-rm]'); if(!b) return; REQ_SEL.splice(+b.dataset.rm,1); saveReq(); });
+function addReq(){ const v=$('au_mv_in').value.trim(); if(!v) return; const n=mvCanon(v);
+  if(REQ_SEL.length>=8){ alert2('Up to 8 required moves.'); return; }
+  if(!REQ_SEL.some(x=>spNorm(x)===spNorm(n))) REQ_SEL.push(n); $('au_mv_in').value=''; saveReq(); }
+$('au_mv_add').addEventListener('click',addReq);
+$('au_mv_in').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addReq(); } });
+wireSeg($('au_mode'));
+$('au_main').addEventListener('change',()=>{ const on=$('au_main').value!=='';
+  $('au_sp_hint').textContent=on?'The final child (your main + result) must be this Digimon':'The result must be this Digimon'; });
+$('au_toggle').addEventListener('click',()=>{ const p=$('au_pane'); p.hidden=!p.hidden; if(!p.hidden)$('au_text').focus(); });
+$('au_load').addEventListener('click',()=>{
+  const list=parseExport($('au_text').value), m=$('au_msg');
+  if(!list.length){ m.textContent="Couldn't find any Digimon in that text."; m.className='imp-msg err'; return; }
+  if(list.length===1) ROSTER.push(list[0]); else ROSTER=list;
+  saveRoster(); refreshImportPickers();
+  m.textContent=list.length===1?`Added ${list[0].name} to the list.`:`Read ${list.length} Digimon.`; m.className='imp-msg ok';
+  $('au_text').value=''; $('au_pane').hidden=true;
+});
+
+function tot5(s){ const f=flo(s); return f.hp+f.mp+f.atk+f.def+f.spd; }
+function expCost(level,max){ return max>level?expForLevel(max)-expForLevel(level):0; }
+let VIRT=[];                                   // hypothetical recruits (ids -1, -2, …)
+const UD=i=>i<0?VIRT[-i-1]:ROSTER[i];
+function unitName(i){ const d=UD(i); return i<0?`<span style="color:var(--spd)">NEW recruit</span> ${esc(d.name)}`:`#${i+1} ${esc(d.name)}`; }
+function unitLong(i){ const d=UD(i); if(i<0) return `<b>${unitName(i)}</b> <span class="muted">(recruit a ${d.stageName} at Lv${d.level} → max ${d.maxLevel}, assumed Q${d.quality}, DP 0)</span>`; return `<b>${unitName(i)}</b> <span class="muted">(${esc(d.place||'?')}, ${esc(d.stageName)} Lv${d.level}/${d.maxLevel}, Q${d.quality}, DP ${d.dp||0})</span>`; }
+function statStr(s){ const f=flo(s); return `${f.hp} / ${f.mp} / ${f.atk} / ${f.def} / ${f.spd}`; }
+function spOfRoster(d){ const s=spFind(d.species)||spFind(d.name); return s?s.n:null; }
+function spTag(n,stage){ return n?`<b class="stage${stage}">${esc(n)}</b>`:`<span class="stage${stage}">${STAGES[stage]}</span> <span class="muted">(species unknown)</span>`; }
+function qStr(s){ return `Q${s.quality}${s.qb?`<span style="color:var(--spd)">+${s.qb}</span>`:''}`; }
+function evoText(s){ return s.evos&&s.evos.length?s.evos.map(e=>e.fuse?`→ <b style="color:var(--spd)">fuse into ${esc(e.to)}</b> at Lv${e.at} (${e.fuse.count} ${esc(e.fuse.item)}${e.fuse.count>1?'s':''})`:`→ <b>${esc(e.to)}</b> at Lv${e.at}`).join(' '):''; }
+
+// learn required moves while growing: own moves of each species it is along the way, and inherited ones on its to-learn list
+function applyLearn(pre,g){
+  if(!REQ.length){ g.K=0; g.H=0; return g; }
+  let K=pre.K||0; const H=pre.H||0;
+  const segs=[]; let sp=pre.sp, st=pre.stage;
+  (g.evos||[]).slice((pre.evos||[]).length).forEach(e=>{ segs.push([sp,st,e.at]); sp=e.to; st++; });
+  segs.push([sp,st,g.level]);
+  REQ.forEach((r,i)=>{ if(!r.by.size) return; for(const [s,stg,end] of segs) if(s&&r.by.has(s)&&stg>=r.st&&end>=MV_LEARN[r.st]){ K|=1<<i; break; } });
+  REQ.forEach((r,i)=>{ const b=1<<i; if((H&b)&&g.stage>=r.st&&g.level>=MV_INH[Math.max(r.st,pre.bs||0)]) K|=b; });
+  g.K=K; g.H=H&~K; return g;
+}
+function growL(pre,stopStage,cap,fuseTo){
+  const s=spClone(pre); s.K=pre.K||0; s.H=pre.H||0; s.bs=pre.bs; if(fuseTo) s.fuseTo=fuseTo;
+  if(cap!=null) s.maxLevel=Math.min(s.maxLevel,Math.max(cap,s.level));
+  growSp(s,stopStage); return applyLearn(pre,s);
+}
+function unitPre(d){ return {stage:d.stage,level:d.level,maxLevel:d.maxLevel,quality:d.quality,hp:d.hp,mp:d.mp,atk:d.atk,def:d.def,spd:d.spd,
+  carry:newCarry(),sp:spOfRoster(d),dp:d.dp||0,evos:[],K:skillBits(d.skills),H:0,bs:d.stage,qb:spFusionOf(spOfRoster(d)||d.species)?10:0}; }
+// DNA two grown Digimon, species-, DP- and move-aware
+function spBreed(A,B){
+  const t=Math.min(A.stage,B.stage)-1; if(t<0) return null;
+  const born=dnaChild(A,B,t);
+  born.dp=Math.max(A.dp||0,B.dp||0)+1;
+  born.sp=(A.sp&&B.sp)?spDnaResult(A.sp,B.sp,born.dp):null;
+  born.evos=[]; born.bs=t; born.K=0; born.H=(A.K||0)|(B.K||0);
+  born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos line keeps +10 in DNA children
+  born.lost=((A.H||0)|(B.H||0))&~born.H;      // still on a parent's to-learn list: gone
+  return born;
+}
+
+function autoPool(o){
+  const info={excludedQ:0,excludedPlace:0,excludedStage:0,excludedMega:0,excludedSaved:0,used:0,noSpecies:0}; const map=new Map(), groups=[];
+  ROSTER.forEach((d,i)=>{
+    if(i===o.mainIdx) return;
+    if(o.reserved&&o.reserved.has(i)){ info.excludedSaved++; return; }
+    if(d.quality>o.maxQ){ info.excludedQ++; return; }
+    const pl=(d.place||'').toLowerCase(); if(o.places[pl]===false){ info.excludedPlace++; return; }
+    if(d.stage===null){ info.excludedStage++; return; }
+    if(o.noMega&&d.stage===3){ info.excludedMega++; return; }
+    const pre=unitPre(d), grown=growL(pre,null,null);
+    if(grown.stage<1){ info.excludedStage++; return; }
+    info.used++; if(!grown.sp) info.noSpecies++;
+    const key=[pre.sp,pre.dp,pre.K,d.stage,d.level,d.maxLevel,d.quality,d.hp,d.mp,d.atk,d.def,d.spd].join(',');
+    if(map.has(key)) map.get(key).ids.push(i);
+    else { const g={ids:[i],pre,grown,exp:expCost(d.level,d.maxLevel)}; map.set(key,g); groups.push(g); }
+  });
+  return {groups,info};
+}
+
+// species a DNA child becomes as it levels (no growth needed): [born, evolve1, ...]
+const _pathCache=new Map();
+function spPathFrom(n,dp){ const k=n+'|'+dp; if(_pathCache.has(k)) return _pathCache.get(k);
+  const out=[n]; let c=n; for(let i=0;i<3&&c;i++){ c=spEvolve(c,dp); if(c) out.push(c); } _pathCache.set(k,out); return out; }
+// which line species can still make the target with your main: Map species -> true
+function goodWithMain(M,tgt){
+  const good=new Set(); if(!M.sp) return null;
+  SPECIES.filter(x=>x.st>=1).forEach(x=>{ for(let dp=(M.dp||0)+1;dp<=60;dp++){ const r=spDnaResult(M.sp,x.n,dp); if(r&&(!tgt||spPathFrom(r,dp).includes(tgt.fuse?tgt.fuse.from:tgt.n))){ good.add(x.n); break; } } });
+  return good;
+}
+function natBits(path){ let b=0; REQ.forEach((r,i)=>{ if(r.by.size&&path.some(n=>r.by.has(n))) b|=1<<i; }); return b; }
+// hypothetical recruits as extra pool groups
+const RECRUIT_AT={0:{lv:14,max:21,hp:149,mp:148,atk:58,def:59,spd:55},1:{lv:24,max:29,hp:192,mp:193,atk:74,def:74,spd:65},
+                  2:{lv:30,max:33,hp:254,mp:249,atk:103,def:97,spd:75},3:{lv:35,max:38,hp:303,mp:300,atk:141,def:143,spd:87}};
+// never recruitable: Chaos / Zwart fusions and boss Digimon
+const NO_RECRUIT=/^(c-|chaoslord|chaosdramon|omnimonzwart|neocrimson|kimeramon|guardian|overlord|lefthand|righthand)/;
+function recruitGroups(stages,q,startIdx){
+  VIRT=[]; const groups=[];
+  SPECIES.forEach(sp=>{ if(sp.fuse||sp.st==null||!stages.includes(sp.st)||NO_RECRUIT.test(spNorm(sp.n))) return;
+    const j=RECRUIT_AT[sp.st];
+    const skills=MOVES.filter(m=>m.by.has(sp.n)&&m.st<=sp.st).map(m=>m.n);
+    const d={name:sp.n,species:sp.n,stage:sp.st,stageName:STAGES[sp.st],level:j.lv,maxLevel:j.max,quality:q,hp:j.hp,mp:j.mp,atk:j.atk,def:j.def,spd:j.spd,dp:0,skills,place:'Recruit',virt:true};
+    VIRT.push(d); const id=-VIRT.length;
+    const pre=unitPre(d), grown=growL(pre,null,null); if(grown.stage<1) return;
+    groups.push({ids:[id,id],pre,grown,exp:expCost(d.level,d.maxLevel),virt:true});
+  });
+  return groups;
+}
+// why no route: which finish-line parts your list can't cover
+function diagnose(groups,o){
+  const out=[];
+  if(REQ.length){
+    REQ.forEach((r,i)=>{ const b=1<<i, have=groups.filter(g=>!g.virt&&((g.grown.K||0)&b)).reduce((a,g)=>a+g.ids.length,0);
+      const holders=ROSTER.map((d,j)=>[d,j]).filter(([d])=>(d.skills||[]).some(x=>spNorm(mvCanon(x))===r.key));
+      const why=holders.filter(([d,j])=>!groups.some(g=>!g.virt&&g.ids.includes(j))).map(([d,j])=>{
+        const rs=j===o.mainIdx?'your main':(o.reserved&&o.reserved.has(j))?'used in a saved route':d.quality>o.maxQ?`Q${d.quality} protected`:(o.noMega&&d.stage===3)?'Mega excluded':o.places[(d.place||'').toLowerCase()]===false?`${d.place} not used`:'excluded';
+        return `#${j+1} ${esc(d.name)} (${rs})`; });
+      const learners=[...r.by].map(n=>{ const x=spFind(n); return `${esc(n)}${x?' ('+STAGES[x.st]+')':''}`; });
+      out.push(`<li><b>${esc(r.n)}</b>${r.known?` <span class="muted">(${STAGES[r.st]} move)</span>`:''}: ${have?`${have} usable Digimon know it`:'<span style="color:var(--bad)">none of the usable Digimon know it</span>'}`+
+        (why.length?`; also known by ${why.join(', ')}`:'')+`. Learned naturally by: ${learners.length?learners.join(', '):'no Digimon (boss/wild only)'}.</li>`); });
+  }
+  if(o.tgt){
+    const chain=[]; let cur=[o.tgt.fuse?o.tgt.fuse.from:o.tgt.n];
+    if(o.tgt.fuse) chain.push(`${esc(o.tgt.n)} is a fusion of ${esc(o.tgt.fuse.from)} (Lv31+, ${o.tgt.fuse.count} ${esc(o.tgt.fuse.item)})`);
+    for(let d=0;d<3&&cur.length;d++){ const nxt=[];
+      cur.forEach(n=>SPECIES.forEach(x=>(x.e||[]).forEach(([t,lo,hi])=>{ if(SPECIES[t].n===n){ chain.push(`${esc(n)} ← ${esc(x.n)} at DP ${lo}${hi>=99?'+':'–'+hi}`); nxt.push(x.n); } })));
+      cur=nxt; }
+    out.push(`<li><b>${esc(o.tgt.n)}</b> path: ${chain.length?chain.join('; '):'it is only made directly by DNA'}. The line needs to be one of these at the right DP.</li>`);
+  }
+  return out.length?`<div class="note"><b>Why there's no route</b><ul class="tips">${out.join('')}</ul></div>`:'';
+}
+// beam search over DNA chains. o: {target, maxSteps, tgt (species obj), main: {pre,grown}|null}
+function autoSearch(groups,o){
+  const G=groups.length, {target,maxSteps,tgt,main}=o, B=(REQ.length||tgt||main)?25:40;
+  const GOOD=main&&tgt?goodWithMain(main.grown,tgt):null;
+  const lineSps=st=>{ const l=st.line, a=[l.sp]; (l.evos||[]).forEach(e=>{ a.push(e.from); }); return a.filter(Boolean); };
+  const isGood=st=>!GOOD||lineSps(st).some(n=>GOOD.has(n));
+  const maxRec=o.maxRec||0;
+  const mk=(line,used,steps,exp,start,path,rec)=>({line,used,steps,exp,start,path,rec:rec||0,total:tot5(line)});
+  const lvlKey=st=>Math.min(st.line.maxLevel,target);
+  const mvKey=st=>popc((st.line.K||0)&REQ_ALL)*2+popc((st.line.H||0)&REQ_ALL);
+  const dedupe=arr=>{
+    arr.sort((a,b)=>a.exp-b.exp);
+    const seen=new Set(), uniq=[];
+    for(const st of arr){ const f=flo(st.line); const k=[st.line.sp,st.line.dp,st.line.K,st.line.H,st.line.stage,st.line.maxLevel,st.line.quality,f.hp,f.mp,f.atk,f.def,f.spd].join(',');
+      if(!seen.has(k)){ seen.add(k); uniq.push(st); } }
+    return uniq; };
+  const prune=uniq=>{
+    const keep=new Set([...[...uniq].sort((a,b)=>lvlKey(b)-lvlKey(a)||b.total-a.total).slice(0,B),
+                        ...[...uniq].sort((a,b)=>b.total-a.total).slice(0,B)]);
+    if(REQ.length) [...uniq].sort((a,b)=>mvKey(b)-mvKey(a)||lvlKey(b)-lvlKey(a)||b.total-a.total).slice(0,B).forEach(s=>keep.add(s));
+    if(GOOD) uniq.filter(isGood).sort((a,b)=>(REQ.length?mvKey(b)-mvKey(a):0)||b.total-a.total).slice(0,B).forEach(s=>keep.add(s));
+    if(tgt||main){ const bySp=new Map(); for(const st of uniq){ const k=(st.line.sp||'?')+'|'+(REQ.length?st.line.K:0); const p=bySp.get(k);
+        if(!p||lvlKey(st)>lvlKey(p)||(lvlKey(st)===lvlKey(p)&&st.total>p.total)) bySp.set(k,st); }
+      bySp.forEach(v=>keep.add(v)); }
+    return [...keep];
+  };
+  // does this grown Digimon meet the finish line? returns the accepted version (maybe "stop digivolving at the target") or null
+  const meets=(born,grown,cap)=>{
+    if(grown.maxLevel<target) return null;
+    if(tgt&&tgt.fuse&&grown.sp!==tgt.n){
+      const f=tgt.fuse; if(!born||!born.sp||!(born.sp===f.from||grown.evos.some(e=>e.to===f.from))) return null;
+      const alt=growL(born,null,cap,tgt.n); if(alt.sp!==tgt.n) return null; grown=alt; }
+    else if(tgt&&grown.sp!==tgt.n){
+      if(!born||!born.sp||!(born.sp===tgt.n||grown.evos.some(e=>e.to===tgt.n))) return null;
+      const alt=growL(born,tgt.st,cap); if(alt.sp!==tgt.n) return null; alt.stopped=true; grown=alt; }
+    if(REQ.length&&((grown.K||0)&REQ_ALL)!==REQ_ALL) return null;
+    return grown;
+  };
+  const sols=[]; let best=null;
+  const check=st=>{
+    if(!best||st.line.maxLevel>best.line.maxLevel||(st.line.maxLevel===best.line.maxLevel&&st.total>best.total)) best=st;
+    const last=st.path.length?st.path[st.path.length-1]:null, pre=last?last.born:groups[st.start.gi].pre;
+    if(!main){
+      const ok=meets(last?last.born:null,st.line,null); if(!ok) return;
+      const exp=ok===st.line?st.exp:st.exp-expCost(pre.level,st.line.maxLevel)+expCost(pre.level,ok.maxLevel);
+      sols.push({...st,line:ok,total:tot5(ok),exp,stopped:ok!==st.line});
+      return;
+    }
+    // with your main: level the result only so far that your main is the higher-level parent (or equal with higher quality)
+    const M=main.grown, cap=M.quality>=st.line.quality?M.level:M.level-1;
+    // cheap checks before growing anything
+    if(pre.level>cap&&st.line.level>cap) return;
+    if(M.level+Math.floor(Math.min(st.line.level,cap)/5)<target&&Math.min(99,M.level+Math.floor(Math.min(st.line.level,cap)/5))<target) return;
+    if(GOOD&&!isGood(st)) return;
+    if(REQ.length){ const have=(M.K|st.line.K|st.line.H)&REQ_ALL; if(have!==REQ_ALL){
+      const dp=Math.max(M.dp,st.line.dp)+1; let nat=0; lineSps(st).forEach(n=>{ const r=spDnaResult(M.sp,n,dp); if(r) nat|=natBits(spPathFrom(r,dp)); });
+      if(((have|nat)&REQ_ALL)!==REQ_ALL) return; } }
+    let res=st.line;
+    if(res.level>cap){ if(pre.level>cap) return; res=growL(pre,null,cap); }
+    const fb=spBreed(M,res); if(!fb) return;
+    if(fb.quality!==M.quality) return;                 // safety: never accept a route that loses your main's quality
+    const fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok) return;
+    const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
+    sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
+  };
+  let beam=groups.map((g,gi)=>{ if((g.virt?1:0)>maxRec) return null; const used=new Uint16Array(G); used[gi]=1; return mk(g.grown,used,0,g.exp,{gi,id:g.ids[0]},[],g.virt?1:0); }).filter(Boolean);
+  const pCache=new Map();
+  beam=dedupe(beam); beam.forEach(check); beam=prune(beam);
+  for(let step=1;step<=maxSteps;step++){
+    const next=[];
+    for(const st of beam){
+      const lastP=st.path.length?st.path[st.path.length-1]:null, Apre=lastP?lastP.born:groups[st.start.gi].pre, aCache=new Map();
+      for(let gi=0;gi<G;gi++){
+        const g=groups[gi]; if(st.used[gi]>=g.ids.length) continue;
+        const nrec=st.rec+(g.virt?1:0); if(nrec>maxRec) continue;
+        let A=st.line, P=g.grown;
+        if(o.keepQ){
+          // make the higher-quality parent at least as high level as the other (a tie goes to the higher quality)
+          if(P.quality>A.quality&&A.level>P.level){
+            if(Apre.level>P.level) continue;
+            if(!aCache.has(P.level)) aCache.set(P.level,growL(Apre,null,P.level)); A=aCache.get(P.level);
+          } else if(A.quality>P.quality&&P.level>A.level){
+            if(g.pre.level>A.level) continue;
+            const k=gi+'|'+A.level; if(!pCache.has(k)) pCache.set(k,growL(g.pre,null,A.level)); P=pCache.get(k);
+          }
+        }
+        const born=spBreed(A,P); if(!born) continue;
+        const grown=growL(born,null,null);
+        const used=st.used.slice(); const id=g.ids[used[gi]]; used[gi]++;
+        const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel);
+        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,born,grown,prev:A,pg:P,capA:A!==st.line,capP:P!==g.grown}]),nrec));
+      }
+    }
+    if(!next.length) break;
+    const un=dedupe(next); un.forEach(check); beam=prune(un);
+  }
+  let fast=null,strong=null;
+  const better=(a,b)=>a.total>b.total||(a.total===b.total&&(a.steps<b.steps||(a.steps===b.steps&&a.exp<b.exp)));
+  if(sols.length){ const mr=Math.min(...sols.map(x=>x.rec||0)); for(let i=sols.length-1;i>=0;i--) if((sols[i].rec||0)>mr) sols.splice(i,1); }   // fewest recruits first
+  for(const s of sols){
+    if(!fast||s.steps<fast.steps||(s.steps===fast.steps&&better(s,fast))) fast=s;
+    if(!strong||better(s,strong)) strong=s;
+  }
+  let bal=null; if(fast) for(const s of sols) if(s.steps<=fast.steps+o.extra&&(!bal||better(s,bal))) bal=s;
+  return {fast,strong,bal,best,count:sols.length};
+}
+
+// ----- route timeline: levelling sessions (party of up to N) + DNA steps -----
+function routeModel(r,groups,main){
+  const n=r.path.length, sd=UD(r.start.id), sg=groups[r.start.gi];
+  const lineAt=k=>k<n?r.path[k].prev:(main?r.res:r.line);       // line as used in DNA k+1 (or at the end)
+  const steps=r.path.map((p,k)=>({k:k+1,p,A:p.prev,P:p.pg||groups[p.gi].grown,d:UD(p.id),pre:groups[p.gi].pre,born:p.born,G:lineAt(k+1)}));
+  const jobs=[];
+  const S0=lineAt(0);
+  if(S0.level>sd.level||S0.evos.length) jobs.push({who:`${unitName(r.start.id)}`,tag:'start',from:sd.level,g:S0,pre:sg.pre,avail:0,need:n?1:n+1});
+  steps.forEach(s=>{
+    if(s.P.level>s.d.level||s.P.evos.length) jobs.push({who:unitName(s.p.id),tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0,need:s.k});
+    jobs.push({who:`DNA ${s.k} child`,tag:'your line',from:s.born.level,g:s.G,pre:s.born,avail:s.k,need:s.k+1,line:true});
+  });
+  if(main&&main.grown.level>ROSTER[main.idx].level) jobs.push({who:`${unitName(main.idx)} <span class="muted">(your main)</span>`,tag:'final DNA',from:ROSTER[main.idx].level,g:main.grown,pre:main.pre,avail:0,need:n+1});
+  return {steps,jobs,n,S0};
+}
+// sessions[j] = levelling done after DNA j (j=0: before any DNA); a job must be done before DNA `need`
+function scheduleSessions(jobs,n,party){
+  const todo=jobs.slice().sort((a,b)=>a.need-b.need||a.avail-b.avail), out=[];
+  for(let j=0;j<=n;j++){
+    const avail=todo.filter(x=>!x.done&&x.avail<=j);
+    const must=avail.filter(x=>x.need===j+1);
+    const rest=avail.filter(x=>x.need>j+1);
+    const groupsJ=[];
+    for(let i=0;i<must.length;i+=party) groupsJ.push(must.slice(i,i+party));
+    if(!groupsJ.length&&rest.length&&j===0) groupsJ.push([]);
+    if(groupsJ.length){ const last=groupsJ[groupsJ.length-1]; while(last.length<party&&rest.length) last.push(rest.shift()); }
+    groupsJ.forEach(gj=>gj.forEach(x=>x.done=true));
+    out.push(groupsJ.filter(gj=>gj.length));
+  }
+  return out;
+}
+function sessionHtml(list,idx,party){
+  return `<div class="planrow" style="background:var(--panel-2);border-radius:8px;padding-inline:8px"><span class="pidx" style="background:var(--warn-soft);color:var(--warn)">⬆</span>
+    <div class="pbody" style="display:block"><b>Levelling session ${idx}</b> <span class="muted">· bring ${list.length} of ${party}</span>
+    <div style="display:grid;gap:3px;margin-top:4px">`+list.map(x=>{
+      const learned=REQ.length?(x.g.K||0)&~(x.pre.K||0)&REQ_ALL:0;
+      return `<div style="font-size:12.5px">• ${x.who} <span class="muted">(${x.tag})</span>: Lv${x.from} → <b>Lv${x.g.level}</b>`+
+        (x.g.level<x.g.maxLevel?` <span class="warnrow">stop here (max ${x.g.maxLevel})</span>`:'')+
+        (x.g.evos.length?`, digivolving ${evoText(x.g)}`:'')+(x.g.stopped?' <b>and stop digivolving there</b>':'')+
+        (learned?`, learns ${mvList(learned)}`:'')+`</div>`; }).join('')+`</div></div></div>`;
+}
+function routeSteps(r,groups,main,party){
+  const {steps,jobs,n,S0}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party);
+  let h=`<div class="planrow"><span class="pidx">0</span><div class="pbody" style="display:block">Your line starts as ${unitLong(r.start.id)}.`+
+    (REQ.length&&S0.K?` It knows ${mvList(S0.K&REQ_ALL)}.`:'')+`</div></div>`;
+  let sn=0;
+  for(let j=0;j<=n;j++){
+    ses[j].forEach(list=>{ sn++; h+=sessionHtml(list,sn,party); });
+    if(j===n) break;
+    const s=steps[j], A=s.A, P=s.P, b=s.born;
+    const hi=Math.max(A.level,P.level), lo=Math.min(A.level,P.level);
+    const qFrom=A.level>P.level?'your line (higher level)':P.level>A.level?`${unitName(s.p.id)} (higher level)`:'the higher-quality parent (same level)';
+    const art=/^[AEIOU]/i.test(b.sp||STAGES[b.stage])?'an':'a';
+    let notes='';
+    if(s.p.capA) notes+=`<div style="font-size:12px;color:var(--good)">Your line is levelled only to Lv${A.level} (the fodder's level), so the child gets the fodder's higher <b>Q${b.quality}</b>.</div>`;
+    if(s.p.capP) notes+=`<div style="font-size:12px;color:var(--good)">The fodder is levelled only to Lv${P.level} (your line's level), so your line's higher <b>Q${b.quality}</b> is kept.</div>`;
+    if(REQ.length){
+      const brings=(P.K||0)&~(A.K||0)&REQ_ALL;
+      if(brings) notes+=`<div style="font-size:12px">This fodder <b>must know</b> ${mvList(brings)} before the DNA.</div>`;
+      if(b.H&REQ_ALL) notes+=`<div style="font-size:12px">The child inherits ${mvList(b.H&REQ_ALL)}${(s.G.K&b.H&REQ_ALL)===(b.H&REQ_ALL)?' and learns '+(popc(b.H&REQ_ALL)>1?'them':'it')+' while levelling':''}${s.G.H&REQ_ALL?`; <span class="warnrow">${mvList(s.G.H&REQ_ALL)} not learned yet at Lv${s.G.level}</span>`:''}.</div>`;
+      if(b.lost&REQ_ALL) notes+=`<div style="font-size:12px;color:var(--bad)">Loses ${mvList(b.lost&REQ_ALL)} (still on a parent's to-learn list).</div>`;
+    }
+    h+=`<div class="planrow"><span class="pidx">${s.k}</span><div class="pbody" style="display:block"><b>DNA ${s.k}:</b> your line ${spTag(A.sp,A.stage)} (Lv${A.level}, ${qStr(A)}, DP ${A.dp}) + ${unitLong(s.p.id)} as ${spTag(P.sp,P.stage)} (Lv${P.level}).
+      The child is ${art} ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span> at Lv${b.level}, DP ${b.dp}, max level ${hi} + ${lo}÷5 = <b>${b.maxLevel}</b>, ${qStr(b)} from ${qFrom}${b.qb?' (+10 from the fusion line)':''}.
+      ${notes}<div class="mono" style="font-size:11.5px;color:var(--muted)">born ${statStr(b)} → after levelling ${statStr(s.G)}</div></div></div>`;
+  }
+  if(main&&r.fin){
+    const M=main.grown, fb=r.fin.born, fg=r.fin.grown, R=r.res;
+    h+=`<div class="planrow" style="background:var(--good-soft);border-radius:8px;padding-inline:8px"><span class="pidx" style="background:var(--good);color:#fff">★</span><div class="pbody" style="display:block">
+      <b>Final DNA:</b> your main ${unitLong(main.idx)} at Lv${M.level} + your line ${spTag(R.sp,R.stage)} (Lv${R.level}, Q${R.quality}).
+      The child is ${spTag(fb.sp,fb.stage)} <span class="muted">(${STAGES[fb.stage]})</span>, DP ${fb.dp}, max level ${Math.max(M.level,R.level)} + ${Math.min(M.level,R.level)}÷5 = <b>${fb.maxLevel}</b>,
+      <b style="color:var(--good)">Q${fb.quality} kept from your main</b> (${M.level>R.level?'it is the higher-level parent':'same level, higher quality'}).
+      Then raise it to Lv${fg.level}${fg.evos.length?`, digivolving ${evoText(fg)}`:''}${fg.stopped?' <b>and stop digivolving there</b>':''}.
+      ${REQ.length?`<div style="font-size:12px">Inherits ${fb.H&REQ_ALL?mvList(fb.H&REQ_ALL):'nothing required'}; ends knowing ${fg.K&REQ_ALL?mvList(fg.K&REQ_ALL):'none of the required moves'}.</div>`:''}
+      <div class="mono" style="font-size:11.5px;color:var(--muted)">born ${statStr(fb)} → ${statStr(fg)}</div></div></div>`;
+  }
+  return h;
+}
+function fodderChecklist(r,groups,main){
+  if(!REQ.length) return '';
+  const {steps,S0}=routeModel(r,groups,main), rows=[];
+  if(S0.K&REQ_ALL) rows.push([r.start.id,S0.K&REQ_ALL,'start']);
+  steps.forEach(s=>{ const b=(s.P.K||0)&~(s.A.K||0)&REQ_ALL; if(b) rows.push([s.p.id,b,`fodder, DNA ${s.k}`]); });
+  if(main&&(main.grown.K&REQ_ALL)) rows.push([main.idx,main.grown.K&REQ_ALL,'your main']);
+  if(!rows.length) return '';
+  return `<div class="subcard"><div class="subhead">Move checklist</div>`+rows.map(([id,b,k])=>
+    `<div class="testrow"><span class="nm">${unitName(id)} <span class="muted">(${esc(UD(id).place||'?')}, ${k})</span></span><span class="got">must know: ${bitsList(b).map(esc).join(', ')}</span></div>`).join('')+'</div>';
+}
+const ROUTE_META={};
+// ----- saved routes (kept in this browser) -----
+let SAVED=[]; try{ SAVED=JSON.parse(localStorage.getItem('dw2routes')||'[]')||[]; }catch(e){ SAVED=[]; }
+function saveSaved(){ try{ localStorage.setItem('dw2routes',JSON.stringify(SAVED)); }catch(e){ alert2('Could not save: browser storage is full or blocked.'); } renderSaved(); }
+const dSig=d=>[d.name,d.species,d.stage,d.level,d.maxLevel,d.quality,d.hp,d.mp,d.atk,d.def,d.spd,d.place].join('|');
+// roster indices used by saved routes (matched by Digimon details, so it still works after you paste a new export)
+function savedReserved(){
+  const need=new Map(); SAVED.forEach(r=>r.used.forEach(sg=>need.set(sg,(need.get(sg)||0)+1)));
+  const out=new Set(); ROSTER.forEach((d,i)=>{ const k=dSig(d), n=need.get(k)||0; if(n>0){ out.add(i); need.set(k,n-1); } });
+  return out;
+}
+function renderSaved(){
+  const box=$('au_saved'); if(!box) return; $('au_saved_n').textContent=SAVED.length;
+  if(!SAVED.length){ box.innerHTML='<small class="muted">No saved routes yet. Use "Save route" on a route below.</small>'; return; }
+  const res=savedReserved();
+  box.innerHTML=SAVED.map((r,i)=>`<div class="testrow" style="align-items:center">
+    <span style="flex:1;min-width:0"><input class="pin" data-sv="${i}" value="${esc(r.title)}" style="width:min(320px,100%);font-family:var(--body)">
+      <span class="muted" style="font-size:11.5px;display:block;margin-top:3px">${esc(r.summary)} · uses ${r.used.length} of your Digimon${r.recruits.length?` + ${r.recruits.length} recruit${r.recruits.length>1?'s':''} (${r.recruits.map(esc).join(', ')})`:''} · saved ${new Date(r.at).toLocaleString()}</span>
+      <span class="muted" style="font-size:11.5px;display:block">${r.usedNames.map(esc).join(', ')}</span></span>
+    <span style="display:inline-flex;gap:6px"><button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>`).join('')+
+    `<small class="muted" style="display:block;margin-top:6px">${res.size} Digimon in your current list are reserved by saved routes.</small>`;
+}
+$('au_saved').addEventListener('input',e=>{ const i=e.target.dataset.sv; if(i==null) return; SAVED[+i].title=e.target.value; try{ localStorage.setItem('dw2routes',JSON.stringify(SAVED)); }catch(x){} });
+$('au_saved').addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]'), d=e.target.closest('[data-del]'), view=$('au_saved_view');
+  if(v){ const r=SAVED[+v.dataset.view]; if(view.dataset.open===v.dataset.view){ view.innerHTML=''; view.dataset.open=''; return; }
+    view.dataset.open=v.dataset.view; view.innerHTML=`<div style="margin-top:12px">${r.html}</div>`; }
+  if(d){ const i=+d.dataset.del; if(view.dataset.open===String(i)){ view.innerHTML=''; view.dataset.open=''; } SAVED.splice(i,1); saveSaved(); }
+});
+$('au_res').addEventListener('click',e=>{
+  const b=e.target.closest('.au-save'); if(!b) return;
+  const k=b.dataset.k, m=ROUTE_META[k], card=b.closest('.au-route'); if(!m||!card) return;
+  const used=[...m.ids.filter(i=>i>=0),...(m.main!=null?[m.main]:[])];
+  const c=card.cloneNode(true); c.querySelectorAll('.au-save').forEach(x=>x.remove());
+  SAVED.push({title:`${m.summary.split(' · ')[0]} – ${m.title}`,summary:m.summary,html:c.outerHTML,at:Date.now(),
+    used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>`#${i+1} ${ROSTER[i].name}`),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name)});
+  saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
+});
+renderSaved();
+function routeCard(r,title,color,groups,main,party){
+  const id='au_t_'+Math.random().toString(36).slice(2);
+  const F=main&&r.fin?r.fin.grown:r.line;
+  const {jobs,n}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party).reduce((a,x)=>a+x.length,0);
+  ROUTE_META[id]={title,ids:[r.start.id,...r.path.map(p=>p.id)],main:main?main.idx:null,
+    summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps} DNA${main?' + final':''} · total ${r.total}`};
+  const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
+    <h2 style="color:${color};display:flex;align-items:center;gap:8px">${title}<button type="button" class="imp-btn au-save" data-k="${id}" style="margin-left:auto">Save route</button></h2>
+    <p class="sub">${main?'Final Digimon':'Result'}: ${spTag(F.sp,F.stage)} · ${r.steps} DNA${main?' + final DNA':''} · ${ses} levelling session${ses===1?'':'s'} · uses up ${r.path.length+1} Digimon · max Lv <b>${F.maxLevel}</b> · ${qStr(F)} · DP ${F.dp} · total <b>${r.total}</b> · about ${r.exp.toLocaleString()} EXP (${Math.ceil(r.exp/1000).toLocaleString()} EXP chips)</p>
+    <div class="tiles" id="${id}"></div>
+    <div style="margin-top:10px">${routeSteps(r,groups,main,party)}</div>${fodderChecklist(r,groups,main)}</div>`;
+  return {html,fill:()=>statTiles($(id),flo(F),null)};
+}
+
+$('au_run').addEventListener('click',()=>{
+  const out=$('au_out'), res=$('au_res');
+  if(!ROSTER.length){ alert2('Paste your Digimon export first.'); return; }
+  const target=cl(numv('au_target',99),2,99), maxQ=cl(numv('au_q',94),0,100), maxSteps=cl(numv('au_steps',8),1,15), extra=cl(numv('au_extra',2),0,10);
+  const spIn=$('au_sp').value.trim(), tgt=spIn?spFind(spIn):null, mode=segValue($('au_mode'));
+  if(spIn&&!tgt){ alert2(`"${spIn}" isn't a Digimon I know. Pick one from the suggestions.`); return; }
+  if(tgt&&tgt.st===0){ alert2('A DNA child is always one stage below its parents, so the target has to be a Champion, Ultimate or Mega.'); return; }
+  if(REQ_SEL.length&&!ROSTER.some(d=>Array.isArray(d.skills))){ alert2('Your saved list has no moves. Paste your export again first.'); return; }
+  const mainIdx=$('au_main').value===''?-1:+$('au_main').value;
+  const places={party:$('au_pl_party').checked,carried:$('au_pl_carried').checked,storage:$('au_pl_storage').checked};
+  out.hidden=false; $('au_sub').textContent='Calculating… this can take 10–20 seconds with a target, moves or a main, and up to a minute more if it has to look for recruits.'; res.innerHTML='';
+  setTimeout(()=>{
+    setReq(REQ_SEL);
+    let main=null;
+    if(mainIdx>=0){ const d=ROSTER[mainIdx], pre=unitPre(d); main={idx:mainIdx,pre,grown:growL(pre,null,null),exp:expCost(d.level,d.maxLevel)}; }
+    if(main){ const ml=main.grown.level, top=Math.min(99,ml+Math.floor(ml/5));
+      if(target>top){ $('au_sub').innerHTML=''; res.innerHTML=`<div class="note">With your main at Lv${ml}, the final child's max level can be at most ${ml} + ${ml}÷5 = <b>${top}</b>, because the result can't be levelled past your main without losing its quality. Set the target max level to ${top} or lower, or level up your main's max level first.</div>`; return; } }
+    const reserved=$('au_nosaved').checked?savedReserved():null;
+    if(reserved&&mainIdx>=0&&reserved.has(mainIdx)) alert2('Heads up: your main is already used in a saved route.');
+    const {groups,info}=autoPool({maxQ,places,mainIdx,noMega:$('au_nomega').checked,reserved});
+    const ex=[]; if(info.excludedQ) ex.push(`${info.excludedQ} protected (quality above ${maxQ})`);
+    if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`);
+    if(info.excludedStage) ex.push(`${info.excludedStage} that can't reach Champion`);
+    if(main) ex.push('your main');
+    const goal=`${tgt?`<b>${esc(tgt.n)}</b>, `:''}max level <b>${target}</b>${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
+    $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}. Each Digimon grows with its own growth grades; expected values.`+
+      (info.noSpecies?` <span class="warnrow">${info.noSpecies} Digimon have an unknown species, so they use Middle growth and their DNA result can't be named.</span>`:'')+
+      (REQ.some(r=>!r.known)?` <span class="warnrow">${REQ.filter(r=>!r.known).map(r=>esc(r.n)).join(', ')} isn't in the move list, so it's treated as a Rookie move that only comes from Digimon that already know it.</span>`:'');
+    if(!groups.length){ res.innerHTML='<div class="note">No usable Digimon left after the filters.</div>'; return; }
+    if(main&&tgt){ const good=goodWithMain(main.grown,tgt);
+      if(good&&!good.size){ const M=main.grown, made=new Map();
+        SPECIES.filter(x=>x.st>=1).forEach(x=>{ const dp=M.dp+1, r=spDnaResult(M.sp,x.n,dp); if(r){ const end=spPathFrom(r,dp).slice(-1)[0]; made.set(end,(made.get(end)||0)+1); } });
+        const top=[...made.entries()].sort((a,b)=>b[1]-a[1]).map(([n])=>esc(n));
+        res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
+    const R=autoSearch(groups,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked});
+    let RR=R, recGroups=null;
+    if(!R.fast&&$('au_rec_on').checked){
+      const stages=[...($('au_rec_low').checked?[0,1]:[]),...($('au_rec_ult').checked?[2]:[]),...($('au_rec_mega').checked?[3]:[])];
+      if(stages.length){
+        recGroups=recruitGroups(stages,cl(numv('au_rec_q',50),0,100));
+        const all=groups.concat(recGroups), mr=cl(numv('au_rec_max',2),1,4);
+        RR=autoSearch(all,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,maxRec:mr});
+        if(RR.fast){
+          const diag=diagnose(groups,{mainIdx,maxQ,noMega:$('au_nomega').checked,places,tgt,reserved});
+          const pick=RR[mode==='all'?'bal':mode]||RR.fast;
+          const recs=[pick.start.id,...pick.path.map(p=>p.id)].filter(i=>i<0).map(i=>UD(i));
+          const party=cl(numv('au_party',9),1,9);
+          const cards=(mode==='all'?[['Fastest',RR.fast,'var(--accent)'],['Balanced (best)',RR.bal,'var(--good)'],['Strongest',RR.strong,'var(--atk)']]:[[{fast:'Fastest route',strong:'Strongest route',bal:'Balanced route (best)'}[mode],pick,'var(--good)']])
+            .filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).map(([t,r,c])=>routeCard(r,t+' (with recruits)',c,all,main,party));
+          res.innerHTML=`<div class="note" style="border-left-color:var(--spd)"><b>Not possible with your current Digimon, but it is if you recruit ${recs.length}:</b><ul class="tips">`+
+            recs.map(d=>`<li><b>${esc(d.name)}</b> (${d.stageName}, join Lv${d.level}${d.skills.length?`, knows ${d.skills.map(esc).join(', ')}`:''})</li>`).join('')+
+            `</ul>The route below marks them as <span style="color:var(--spd)">NEW recruit</span>. Quality ${cl(numv('au_rec_q',50),0,100)} is assumed for them. If one ends up as the higher-level parent, its quality is what gets passed on, so a higher-quality recruit is better.</div>`+
+            diag+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:14px">${cards.map(c=>c.html).join('')}</div>`;
+          cards.forEach(c=>c.fill()); return;
+        }
+      }
+    }
+    if(!R.fast){
+      const diag=diagnose(groups,{mainIdx,maxQ,noMega:$('au_nomega').checked,places,tgt,reserved});
+      const recNote=$('au_rec_on').checked?`<div class="note">No recruits ${recGroups?`(up to ${cl(numv('au_rec_max',2),1,4)}, from the stages you allowed)`:'(no recruit stage is ticked)'} make it possible either.${$('au_rec_ult').checked&&$('au_rec_mega').checked?'':' Allowing Ultimate or Mega recruits may help.'}</div>`:'';
+      const c=routeCard(R.best,`No route found. Highest max level: Lv ${R.best.line.maxLevel}`,'var(--warn)',groups,null,cl(numv('au_party',9),1,9));
+      res.innerHTML=`<div class="note">No route reaches the finish line within ${maxSteps} DNA steps with these Digimon. Try a higher step limit, a higher quality limit, a lower target level${tgt?', another target Digimon':''}${REQ.length?' or fewer required moves':''}${main?'. With your main picked, the result can only be levelled up to your main\'s level, which also limits how high the final max level can go':''}. The search keeps the best candidates at each step, so a route that needs a very specific pairing early on can be missed.</div>${recNote}${diag}<div style="margin-top:14px">${c.html}</div>`;
+      c.fill(); return;
+    }
+    const pickList={fast:[['Fastest route',R.fast,'var(--accent)']],strong:[['Strongest route',R.strong,'var(--atk)']],bal:[['Balanced route (best)',R.bal,'var(--good)']],
+      all:[['Fastest',R.fast,'var(--accent)'],['Balanced (best)',R.bal,'var(--good)'],['Strongest',R.strong,'var(--atk)']]}[mode];
+    const seen=new Map(); const shown=[];
+    pickList.forEach(([t,r,c])=>{ if(seen.has(r)){ seen.get(r)[0]+=' = '+t; return; } const e=[t,r,c]; seen.set(r,e); shown.push(e); });
+    const party=cl(numv('au_party',9),1,9); const cards=shown.map(([t,r,c])=>routeCard(r,t,c,groups,main,party));
+    const sg=v=>(v>=0?'+':'')+v, cmp=(a,b)=>{ const x=flo(main?a.fin.grown:a.line), y=flo(main?b.fin.grown:b.line);
+      return `<b>${sg(b.total-a.total)}</b> total (HP ${sg(y.hp-x.hp)}, MP ${sg(y.mp-x.mp)}, ATK ${sg(y.atk-x.atk)}, DEF ${sg(y.def-x.def)}, SPD ${sg(y.spd-x.spd)})`; };
+    let why=`Found ${R.count.toLocaleString()} routes that reach the finish line. <b>Fastest</b>: ${R.fast.steps} DNA. `+
+      (R.bal!==R.fast?`<b>Balanced</b> (up to ${extra} extra DNA): ${R.bal.steps} DNA for ${cmp(R.fast,R.bal)} over the fastest. `:`<b>Balanced</b> is the same as the fastest (extra DNA within ${extra} didn't help). `)+
+      (R.strong!==R.bal?`<b>Strongest</b>: ${R.strong.steps} DNA for ${cmp(R.fast,R.strong)} over the fastest.`:`<b>Strongest</b> is the same as balanced.`);
+    why+=` Each DNA adds 1 DP (higher parent's DP + 1). DP decides some DNA results and which Digimon it digivolves into.`;
+    if(main) why+=` Your main's <b>Q${main.grown.quality}</b> is kept in every route: the result is never levelled past Lv${main.grown.level}.`;
+    res.innerHTML=`<div class="note" style="margin-top:0">${why}</div>`+
+      `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:14px">${cards.map(c=>c.html).join('')}</div>`+
+      (main?'':`<div class="note">Pick your main above to plan the final DNA too. Its quality will always be kept.</div>`)+
+      `<p class="sub" style="margin-top:12px">How it searches: every route is one chain, starting from one Digimon and breeding in one more Digimon from your list at each step. It keeps the best ${REQ.length||tgt||main?25:40} by level and by stats${REQ.length?' and by moves':''}${tgt||main?' and the best line of each Digimon':''} at each step. It doesn't merge two separately built chains. Every Digimon is levelled to its max before breeding${$('au_keepq').checked?', or only up to the other parent\'s level when that passes on the higher quality':''}, and digivolves at 11 / 21 / 31 into whatever its DP leads to. Levelling sessions bring the Digimon that must be ready for the next DNA, then fill the free party slots with fodder needed later. Moves: a DNA child inherits only moves its parents have <i>learned</i>, and learns them at Lv 2 / 12 / 22 / 32 depending on stage. A move still waiting to be learned is lost if that Digimon is used in a DNA. DNA results, digivolutions, growth grades and moves come from the DW2 Online Tools data (rules as of Dec 2026).</p>`;
+    cards.forEach(c=>c.fill());
+  },30);
+});
+
+renderAutoInputs();
+
+// searchable dropdowns: replace native <datalist> suggestions (hidden until you type in some browsers)
+function enhanceCombo(inp){
+  const dlId=inp.getAttribute('list'); if(!dlId) return; inp.removeAttribute('list');
+  const wrap=document.createElement('div'); wrap.className='combo'; inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
+  inp.style.paddingRight='24px';
+  const btn=document.createElement('button'); btn.type='button'; btn.className='combo-btn'; btn.tabIndex=-1; btn.textContent='▼'; wrap.appendChild(btn);
+  const box=document.createElement('div'); box.className='combo-list'; box.hidden=true; wrap.appendChild(box);
+  let items=[], act=-1, all=false;
+  const render=()=>{
+    const dl=document.getElementById(dlId), q=all?'':inp.value.trim().toLowerCase();
+    items=[...(dl?dl.options:[])].map(o=>({v:o.value,l:o.label||o.textContent||''})).filter(o=>!q||o.v.toLowerCase().includes(q)||o.l.toLowerCase().includes(q)).slice(0,400);
+    box.innerHTML=items.map((o,i)=>`<div class="combo-it${i===act?' on':''}" data-i="${i}"><b>${esc(o.v)}</b><small>${esc(o.l)}</small></div>`).join('')||'<div class="combo-it"><small>No match</small></div>';
+    box.hidden=false;
+    const on=box.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest'});
+  };
+  const pick=i=>{ inp.value=items[i].v; box.hidden=true; inp.dispatchEvent(new Event('change',{bubbles:true})); inp.dispatchEvent(new CustomEvent('combopick',{bubbles:true})); };
+  inp.addEventListener('focus',()=>{ act=-1; all=true; render(); });
+  inp.addEventListener('click',()=>{ if(box.hidden){ act=-1; all=true; render(); } });
+  inp.addEventListener('input',()=>{ act=-1; all=false; render(); });
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){ if(box.hidden){all=true;} act=Math.min(items.length-1,act+1); render(); e.preventDefault(); }
+    else if(e.key==='ArrowUp'){ act=Math.max(0,act-1); render(); e.preventDefault(); }
+    else if(e.key==='Enter'&&!box.hidden&&act>=0){ e.preventDefault(); e.stopImmediatePropagation(); pick(act); }
+    else if(e.key==='Escape'||e.key==='Tab') box.hidden=true;
+  },true);
+  btn.addEventListener('mousedown',e=>{ e.preventDefault(); if(box.hidden){ act=-1; all=true; render(); inp.focus(); } else box.hidden=true; });
+  box.addEventListener('mousedown',e=>{ const it=e.target.closest('[data-i]'); if(!it) return; e.preventDefault(); pick(+it.dataset.i); });
+  inp.addEventListener('blur',()=>setTimeout(()=>{ box.hidden=true; },150));
+}
+document.querySelectorAll('input[list]').forEach(enhanceCombo);
+$('au_mv_in').addEventListener('combopick',addReq);
+
+
+</script>
