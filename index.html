@@ -1626,8 +1626,8 @@ const DAPI_IMG=n=>`https://digi-api.com/images/digimon/w/${encodeURIComponent(n.
 const _dapiCache=new Map(); let _dapiApiOk=true;
 function dapiCandidates(n){ const base=[]; const add=x=>{ if(x&&!base.includes(x)) base.push(x); };
   add(DAPI_NAME[n]); add(n); (DX_ALIAS[n]||[]).forEach(add); const sp=spFind(n); if(sp&&sp.base) add(DAPI_NAME[sp.base]||sp.base);
-  // spelling variants DAPI file names sometimes use: "HolyAngemon" -> "Holyangemon", "Holy Angemon"
-  const out=[]; base.forEach(b=>{ [b, b[0]+b.slice(1).toLowerCase(), b.replace(/([a-z])([A-Z])/g,'$1 $2')].forEach(v=>{ if(!out.includes(v)) out.push(v); }); });
+  // DAPI writes names as separate words ("Holy Angemon", "Gran Kuwagamon" -> Holy_Angemon.png), so try that first
+  const out=[]; base.forEach(b=>{ [b.replace(/([a-z])([A-Z])/g,'$1 $2'), b, b[0]+b.slice(1).toLowerCase()].forEach(v=>{ if(!out.includes(v)) out.push(v); }); });
   return out; }
 async function dapiImage(n){
   if(_dapiCache.has(n)) return _dapiCache.get(n);
