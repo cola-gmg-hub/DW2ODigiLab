@@ -409,6 +409,12 @@ a{color:var(--accent-ink)}
 /* brand: VT323 for a clean "2", pixel face for the rest */
 .brand-t b{font-family:var(--num);font-size:27px;font-weight:400;letter-spacing:.04em;line-height:.9}
 .brand-t b .b2{font-family:var(--pix);font-size:19px;font-weight:700;letter-spacing:.03em}
+
+.dxname small.dxmv{display:block;font-size:11.5px;font-weight:500;color:var(--muted);white-space:normal}
+.mvtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mvtag{font:700 11px var(--body);padding:1px 7px;border-radius:3px;background:var(--sub);border:1px solid var(--sub-bd);color:var(--fg)}
+.mvtag.t-poison{border-color:#9B6BE0}.mvtag.t-confuse{border-color:#E07BC4}.mvtag.t-stun,.mvtag.t-paralyze{border-color:#E8C33A}
+.mvtag.t-seal{border-color:#8A93B8}.mvtag.t-buff{border-color:var(--good)}.mvtag.t-debuff{border-color:var(--bad)}.mvtag.t-heal,.mvtag.t-cure{border-color:#5FE1FF}
 </style>
 
 <header class="app">
@@ -492,6 +498,8 @@ a{color:var(--accent-ink)}
         <input id="dx_q" type="search" placeholder="Search Digimon or move" autocomplete="off" aria-label="Search Digimon">
         <div class="seg dxseg" id="dx_stage" role="group" aria-label="Stage"><button data-v="all" aria-pressed="true">All</button><button data-v="0" aria-pressed="false">Rookie</button><button data-v="1" aria-pressed="false">Champion</button><button data-v="2" aria-pressed="false">Ultimate</button><button data-v="3" aria-pressed="false">Mega</button></div>
         <div class="dxsel"><select id="dx_spec" aria-label="Element"><option value="">Any element</option></select><select id="dx_type" aria-label="Type"><option value="">Any type</option></select></div>
+        <div class="dxsel"><select id="dx_kind" aria-label="Move kind"><option value="">Any move kind</option><option>Attack</option><option>Counter</option><option>Interrupt</option><option>Assist</option></select>
+          <select id="dx_eff" aria-label="Move effect"><option value="">Any move effect</option><option value="poison">Poison</option><option value="confuse">Confuse</option><option value="stun">Stun</option><option value="paralyze">Paralyze</option><option value="seal">Seal</option><option value="buff">Buff</option><option value="debuff">Debuff</option><option value="heal">Heal</option><option value="cure">Cure</option></select></div>
         <small id="dx_n" class="hint" style="margin-top:2px"></small>
       </div>
       <div id="dx_list" class="dexitems" role="listbox" aria-label="Digimon"></div>
@@ -620,6 +628,7 @@ const MV_RAW=[["Megiddo Flame",3,[191],90,95,"Attack","Fire"],["Der Blitz",3,[19
 const MV_ALIAS={"BlackPearl Shot":"Black Pearl Shot","Blue Blaster":"Pyro Blaster","Safety Sphere":"Safety Spell","Destabilizer Ray":"Destablizer Ray","Re-Initialize":"Re-Initilize"};
 const SP_TS="050205000000040205051110151215131215252422252525232222202020241505050501000100050505050002050505050500050512151310131110151212111512151213121010151312151412112425242424242422202023202022252420252324222424252222240503050203050505020305050505000012111214121310131315141011131515142223202524242320232324222420242325242024020505050005020504051513121313101312152422242324242022242415152324";
 const MV_TGT=["All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","All Enemies","All Allies","One Enemy","Self","One Enemy","One Ally","One Ally","One Ally","Self","One Ally","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Ally","All","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","Random Enemy","All Allies","One Enemy","One Ally","One Enemy","One Enemy","One Ally","One Enemy","All Enemies","All Enemies","Random Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","All Enemies","All Enemies","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All Enemies","One Ally","All Allies","One Ally","Self","One Enemy","All Enemies","One Enemy","One Enemy","Random Enemy","One Enemy","All Enemies","One Enemy","One Enemy","All","One Enemy","One Enemy","One Enemy","One Enemy","All Allies","One Enemy","One Ally","One Enemy","One Enemy","All","One Enemy","All Enemies","One Enemy","All Enemies","One Ally","Self","One Enemy","One Enemy","All Enemies","Self","One Enemy","All Enemies","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","All Enemies","All Enemies","One Ally","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","Random Enemy","One Ally","Random Enemy","One Enemy","All Enemies","All Enemies","One Enemy","One Enemy","Random Enemy","One Ally","One Ally","One Enemy","One Enemy","All Enemies","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All Allies","One Enemy","All Enemies","One Enemy","Self","One Enemy","One Enemy","All Enemies","One Ally","One Enemy","All Enemies","Self","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Ally","One Enemy","Random Enemy","One Enemy","One Enemy","One Enemy","One Enemy","Random Enemy","One Enemy","All Enemies","All Enemies","All Enemies","One Enemy","One Enemy","All Enemies","One Enemy","All Enemies","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","One Enemy","All","One Enemy","One Enemy","All Enemies","One Enemy","One Enemy","One Ally","One Enemy","One Enemy","One Enemy","All Allies","One Ally"];
+const MV_TAGS=["","","","","","","cure","","buff","","cure","cure","cure","buff","buff","","","","","","buff","","","","","poison","confuse","","","seal","debuff","poison,confuse,stun","heal","","","buff","","buff","poison","","buff","","debuff","","","debuff","","","","","","","paralyze","confuse","","debuff","","","","","","","","","","","","","","","heal","heal","poison","","","","","","","","","","debuff","","","","","heal","","cure","","","debuff","","","","","buff","buff","","","","buff","","","","","","","","","","","buff","","","heal","","","","debuff","","","buff","","poison","","","","","seal","confuse","cure","","","","poison","poison","","seal","","debuff","","","","","","cure","debuff","","","","","","","poison","","","buff","","debuff","","","","heal","","","","confuse","","","","","","","confuse","stun","stun","stun","","","","","","","stun","","debuff","","","","paralyze","","","","","","","","","stun","debuff","","","","","","buff","","","","cure","buff"];
 const SP_ALIAS={"NiseDrimogemon":"N-Drimogemon","DarkTyrannomon":"D-Tyrannomon","ExTyrannomon":"Extyrannomon","MetalSeadramon":"M-Seadramon","PrinceMamemon":"P-Mamemon","Dragomon":"Dragmon","MasterTyrannomon":"M-Tyrannomon","MetalGarurumon":"M-Garurumon","MegaKabuterimon":"M-Kabuterimon","HerculesKabuterimon":"H-Kabuterimon","Imperialdramon":"I-dramon","Vermilimon":"Vermillimon","Piedmon":"Pierrotmon","SkullMammothmon":"S-Mammothmon","SakuyamonMM":"Sakuyamon MM"};
 </script>
 <script>
@@ -861,7 +870,7 @@ function growSp(s,stopStage){
 }
 
 /* ---------- MOVES (move list + learn/inherit rules from the DW2 Online Tools data) ---------- */
-const MOVES=MV_RAW.map(([n,st,by,mp,pw,kind,spc],i)=>({n,st,by:new Set(by.map(i=>SPECIES[i].n)),mp,pw,kind,spc,tgt:MV_TGT[i]}));
+const MOVES=MV_RAW.map(([n,st,by,mp,pw,kind,spc],i)=>({n,st,by:new Set(by.map(i=>SPECIES[i].n)),mp,pw,kind,spc,tgt:MV_TGT[i],tags:(MV_TAGS[i]||'').split(',').filter(Boolean)}));
 const MV_IDX={}; MOVES.forEach((m,i)=>{ MV_IDX[spNorm(m.n)]=i; });
 for(const k in MV_ALIAS){ const a=spNorm(k),b=spNorm(MV_ALIAS[k]);
   if(MV_IDX[a]!=null&&MV_IDX[b]==null) MV_IDX[b]=MV_IDX[a]; else if(MV_IDX[b]!=null&&MV_IDX[a]==null) MV_IDX[a]=MV_IDX[b]; }
@@ -1581,13 +1590,16 @@ let DX_SEL=null;
 const DX_ALIAS={}; for(const k in SP_ALIAS){ const t=spFind(SP_ALIAS[k]); if(t&&spNorm(k)!==spNorm(t.n)) (DX_ALIAS[t.n]=DX_ALIAS[t.n]||[]).push(k); }
 FUSIONS.forEach(f=>f.alias.forEach(a=>(DX_ALIAS[f.to]=DX_ALIAS[f.to]||[]).push(a)));
 function dexList(){
-  const q=spNorm($('dx_q').value), st=segValue($('dx_stage')), el=$('dx_spec').value, ty=$('dx_type').value;
+  const q=spNorm($('dx_q').value), st=segValue($('dx_stage')), el=$('dx_spec').value, ty=$('dx_type').value, mk=$('dx_kind').value, me=$('dx_eff').value;
   const mvHit=q?new Set(MOVES.filter(m=>spNorm(m.n).includes(q)).flatMap(m=>[...m.by])):new Set();
-  const list=SPECIES.filter(s=>s.st!=null&&(st==='all'||s.st===+st)&&(!el||s.spec===el)&&(ty===''||s.ty===+ty)&&(!q||spNorm(s.n).includes(q)||(DX_ALIAS[s.n]||[]).some(a=>spNorm(a).includes(q))||mvHit.has(s.n)))
+  // move kind / effect filter: Digimon that learn at least one matching move (which one is shown in the list)
+  const mvF=(mk||me)?MOVES.filter(m=>(!mk||m.kind===mk)&&(!me||m.tags.includes(me))):null;
+  const viaMove={}; if(mvF) mvF.forEach(m=>m.by.forEach(n=>{ (viaMove[n]=viaMove[n]||[]).push(m.n); }));
+  const list=SPECIES.filter(s=>s.st!=null&&(st==='all'||s.st===+st)&&(!el||s.spec===el)&&(ty===''||s.ty===+ty)&&(!q||spNorm(s.n).includes(q)||(DX_ALIAS[s.n]||[]).some(a=>spNorm(a).includes(q))||mvHit.has(s.n))&&(!mvF||viaMove[s.n]))
     .sort((a,b)=>a.st-b.st||a.n.localeCompare(b.n));
   $('dx_n').textContent=`${list.length} Digimon`;
   $('dx_list').innerHTML=list.map(s=>`<button type="button" class="dexitem${s.n===DX_SEL?' on':''}" role="option" aria-selected="${s.n===DX_SEL}" data-n="${esc(s.n)}">
-    ${pxIcon(s.spec||'None',EL_COL[s.spec]||'#9AA0B5')}<span class="dxname">${esc(s.n)}</span><span class="dxst stage${s.st}">${STAGES[s.st]}</span></button>`).join('')||'<p class="hint" style="padding:12px">No Digimon match.</p>';
+    ${pxIcon(s.spec||'None',EL_COL[s.spec]||'#9AA0B5')}<span class="dxname">${esc(s.n)}${mvF&&viaMove[s.n]?`<small class="dxmv">${viaMove[s.n].map(esc).join(', ')}</small>`:''}</span><span class="dxst stage${s.st}">${STAGES[s.st]}</span></button>`).join('')||'<p class="hint" style="padding:12px">No Digimon match.</p>';
 }
 function gradeBox(k,g,late){ return `<div class="grade g${g}"><span>${k}</span><b>${g}</b>${late&&late!==g?`<small>${late} from Lv42</small>`:''}</div>`; }
 function dexCard(n){
@@ -1614,7 +1626,7 @@ function dexCard(n){
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
         <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41, and gets +10 quality on level-ups.':''}</p></section>
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
-      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small></div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
+      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
   dexList();
 }
@@ -1637,7 +1649,7 @@ function dexChart(){
   $('dx_spec').innerHTML+=SPECS.map(e=>`<option value="${e}">${e==='None'?'No element':e}</option>`).join('');
   $('dx_type').innerHTML+=TYPES.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
   wireSeg($('dx_stage'),()=>dexList());
-  ['dx_q','dx_spec','dx_type'].forEach(id=>$(id).addEventListener('input',dexList));
+  ['dx_q','dx_spec','dx_type','dx_kind','dx_eff'].forEach(id=>$(id).addEventListener('input',dexList));
   $('dx_list').addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(!b) return; dexCard(b.dataset.n);
     if(matchMedia('(max-width:960px)').matches) $('dx_card').scrollIntoView({behavior:'smooth',block:'start'}); });
   $('dx_card').addEventListener('click',e=>{ const a=e.target.closest('[data-dx]'); if(!a) return; e.preventDefault(); dexCard(a.dataset.dx); $('dx_card').scrollIntoView({behavior:'smooth',block:'nearest'}); });
