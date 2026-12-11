@@ -1621,11 +1621,14 @@ const DAPI_NAME={Pierrotmon:'Piemon','C-Pierrotmon':'Piemon',Myotismon:'Vamdemon
   SnowGoburimon:'SnowGoburimon',Goburimon:'Goburimon',Floramon:'Floramon',Penguinmon:'Penmon',Crabmon:'Ganimon',Otamamon:'Otamamon',Betamon:'Betamon',
   Kunemon:'Kunemon',Dokunemon:'Dokunemon',ClearAgumon:'ClearAgumon',Piddomon:'Piddomon',Akatorimon:'Akatorimon',Kokatorimon:'Kokatorimon',Gekomon:'Gekomon',
   Apemon:'Apemon',Flymon:'Flymon',Raremon:'Raremon',Tankmon:'Tankmon',J_Mojyamon:'Mojyamon',Mojyamon:'Mojyamon','J-Mojyamon':'Mojyamon',MetalMamemon:'MetalMamemon',
-  Leomon:'Leomon',Ikkakumon:'Ikkakumon',Zudomon:'Zudomon',Gesomon:'Gesomon',MarineAngemon:'MarineAngemon',SaberLeomon:'SaberLeomon',GranKuwagamon:'GranKuwagamon'};
+  Leomon:'Leomon',Ikkakumon:'Ikkakumon',Zudomon:'Zudomon',Gesomon:'Gesomon',MarineAngemon:'MarineAngemon',SaberLeomon:'SaberLeomon',GranKuwagamon:'GrandisKuwagamon'};
 const DAPI_IMG=n=>`https://digi-api.com/images/digimon/w/${encodeURIComponent(n.replace(/ /g,'_'))}.png`;
 const _dapiCache=new Map(); let _dapiApiOk=true;
-function dapiCandidates(n){ const out=[]; const add=x=>{ if(x&&!out.includes(x)) out.push(x); };
-  add(DAPI_NAME[n]); add(n); (DX_ALIAS[n]||[]).forEach(add); const sp=spFind(n); if(sp&&sp.base) add(DAPI_NAME[sp.base]||sp.base); return out; }
+function dapiCandidates(n){ const base=[]; const add=x=>{ if(x&&!base.includes(x)) base.push(x); };
+  add(DAPI_NAME[n]); add(n); (DX_ALIAS[n]||[]).forEach(add); const sp=spFind(n); if(sp&&sp.base) add(DAPI_NAME[sp.base]||sp.base);
+  // spelling variants DAPI file names sometimes use: "HolyAngemon" -> "Holyangemon", "Holy Angemon"
+  const out=[]; base.forEach(b=>{ [b, b[0]+b.slice(1).toLowerCase(), b.replace(/([a-z])([A-Z])/g,'$1 $2')].forEach(v=>{ if(!out.includes(v)) out.push(v); }); });
+  return out; }
 async function dapiImage(n){
   if(_dapiCache.has(n)) return _dapiCache.get(n);
   const cands=dapiCandidates(n); let url=null;
@@ -1633,7 +1636,12 @@ async function dapiImage(n){
       const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),5000);
       const r=await fetch(`https://digi-api.com/api/v1/digimon/${encodeURIComponent(c)}`,{signal:ctl.signal}); clearTimeout(t);
       if(!r.ok) continue; const j=await r.json(); const h=j&&j.images&&j.images[0]&&j.images[0].href; if(h){ url=h; break; }
-    }catch(e){ _dapiApiOk=false; break; } } }
+    }catch(e){ _dapiApiOk=false; break; } }
+    // not found by exact name: search DAPI's list for a name that matches when spaces / case are ignored
+    if(!url&&_dapiApiOk){ for(const c of cands.slice(0,3)){ try{
+        const r=await fetch(`https://digi-api.com/api/v1/digimon?name=${encodeURIComponent(c)}&pageSize=40`); if(!r.ok) continue;
+        const j=await r.json(), hit=(j.content||[]).find(x=>spNorm(x.name)===spNorm(c)); if(hit&&hit.image){ url=hit.image; break; }
+      }catch(e){ break; } } } }
   const list=url?[url]:cands.map(DAPI_IMG);
   _dapiCache.set(n,list); return list;
 }
