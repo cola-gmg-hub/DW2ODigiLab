@@ -416,10 +416,6 @@ a{color:var(--accent-ink)}
 .mvtag.t-poison{border-color:#9B6BE0}.mvtag.t-confuse{border-color:#E07BC4}.mvtag.t-stun,.mvtag.t-paralyze{border-color:#E8C33A}
 .mvtag.t-seal{border-color:#8A93B8}.mvtag.t-buff{border-color:var(--good)}.mvtag.t-debuff{border-color:var(--bad)}.mvtag.t-heal,.mvtag.t-cure{border-color:#5FE1FF}
 
-.dexhead{display:flex;gap:20px;align-items:center}
-.dexpic{flex:none;width:124px;height:124px;padding:8px;background:var(--field);border:2px solid var(--win-bd);border-radius:4px;box-shadow:inset 0 0 0 2px var(--win-in),3px 3px 0 var(--hard);display:grid;place-items:center}
-.dexpic img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-@media (max-width:640px){.dexpic{width:88px;height:88px}}
 </style>
 
 <header class="app">
@@ -616,7 +612,7 @@ a{color:var(--accent-ink)}
 
 
 
-<footer class="foot">Digimon pictures load live from DAPI (digi-api.com) and are not stored here. Digimon © Bandai.<br>Growth tables and EXP checked against the game. DNA results, digivolutions, growth grades and moves come from the community DW2 Online Tools (DW2OGuides). Not affiliated with Bandai or the DW2 Online team.</footer>
+<footer class="foot">Growth tables and EXP checked against the game. DNA results, digivolutions, growth grades and moves come from the community DW2 Online Tools (DW2OGuides). Not affiliated with Bandai or the DW2 Online team.</footer>
 
 </div></main>
 
@@ -1608,52 +1604,6 @@ function dexList(){
 }
 function gradeBox(k,g,late){ return `<div class="grade g${g}"><span>${k}</span><b>${g}</b>${late&&late!==g?`<small>${late} from Lv42</small>`:''}</div>`; }
 
-// ----- Digimon pictures from DAPI (digi-api.com), loaded live, never stored -----
-// DAPI uses Wikimon (Japanese) names, so try the game name, its other names, then a known Japanese name.
-const DAPI_NAME={Pierrotmon:'Piemon','C-Pierrotmon':'Piemon',Myotismon:'Vamdemon',VenomMyotismon:'VenomVamdemon',Omnimon:'Omegamon',OmnimonZwart:'Omegamon Zwart',
-  MagnaAngemon:'HolyAngemon',Gatomon:'Tailmon',BlackGatomon:'BlackTailmon',Biyomon:'Piyomon',Lillymon:'Lilimon',Phoenixmon:'Hououmon',Veemon:'V-mon',ExVeemon:'XV-mon',
-  Veedramon:'V-dramon',AeroVeedramon:'AeroV-dramon',Sukamon:'Scumon',DemiDevimon:'PicoDevimon',Machinedramon:'Mugendramon',ChaosLord:'Mugendramon',Puppetmon:'Pinochimon',
-  Centarumon:'Centalmon',Mammothmon:'Mammon','S-Mammothmon':'SkullMammon',Gryphonmon:'Griffomon',Magnadramon:'Holydramon','M-Seadramon':'MetalSeadramon','C-Seadramon':'MetalSeadramon',
-  'M-Garurumon':'MetalGarurumon','H-Kabuterimon':'HerculesKabuterimon','M-Kabuterimon':'AtlurKabuterimon (Red)','M-Tyrannomon':'MetalTyrannomon','C-WarGreymon':'WarGreymon',
-  Wizardmon:'Wizarmon',Mushroomon:'Mushmon',Cherrymon:'Jyureimon',Ogremon:'Fugamon',Deramon:'Delumon',Piximon:'Piccolomon',ShogunGekomon:'TonosamaGekomon',
-  Syakomon:'Shakomon',Octomon:'Octmon',Dragmon:'Dagomon',Pumpkinmon:'Pumpmon','P-Mamemon':'PrinceMamemon',Raidramon:'Lighdramon',Kyubimon:'Kyubimon',
-  Monochromon:'Monochromon',Frigimon:'Yukidarumon',Garurumon:'Garurumon',Gabumon:'Gabumon',ToyAgumon:'ToyAgumon',Tapirmon:'Bakumon',Gizamon:'Gizamon',
-  SnowGoburimon:'SnowGoburimon',Goburimon:'Goburimon',Floramon:'Floramon',Penguinmon:'Penmon',Crabmon:'Ganimon',Otamamon:'Otamamon',Betamon:'Betamon',
-  Kunemon:'Kunemon',Dokunemon:'Dokunemon',ClearAgumon:'ClearAgumon',Piddomon:'Piddomon',Akatorimon:'Akatorimon',Kokatorimon:'Kokatorimon',Gekomon:'Gekomon',
-  Apemon:'Apemon',Flymon:'Flymon',Raremon:'Raremon',Tankmon:'Tankmon',J_Mojyamon:'Mojyamon',Mojyamon:'Mojyamon','J-Mojyamon':'Mojyamon',MetalMamemon:'MetalMamemon',
-  Leomon:'Leomon',Ikkakumon:'Ikkakumon',Zudomon:'Zudomon',Gesomon:'Gesomon',MarineAngemon:'MarineAngemon',SaberLeomon:'SaberLeomon',GranKuwagamon:'GranKuwagamon'};
-const DAPI_IMG=n=>`https://digi-api.com/images/digimon/w/${encodeURIComponent(n.replace(/ /g,'_'))}.png`;
-const _dapiCache=new Map(); let _dapiApiOk=true;
-function dapiCandidates(n){ const base=[]; const add=x=>{ if(x&&!base.includes(x)) base.push(x); };
-  add(DAPI_NAME[n]); add(n); (DX_ALIAS[n]||[]).forEach(add); const sp=spFind(n); if(sp&&sp.base) add(DAPI_NAME[sp.base]||sp.base);
-  // DAPI writes names as separate words ("Holy Angemon", "Gran Kuwagamon" -> Holy_Angemon.png), so try that first
-  const out=[]; base.forEach(b=>{ [b.replace(/([a-z])([A-Z])/g,'$1 $2'), b, b[0]+b.slice(1).toLowerCase()].forEach(v=>{ if(!out.includes(v)) out.push(v); }); });
-  return out; }
-async function dapiImage(n){
-  if(_dapiCache.has(n)) return _dapiCache.get(n);
-  const cands=dapiCandidates(n); let url=null;
-  if(_dapiApiOk){ for(const c of cands){ try{
-      const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),5000);
-      const r=await fetch(`https://digi-api.com/api/v1/digimon/${encodeURIComponent(c)}`,{signal:ctl.signal}); clearTimeout(t);
-      if(!r.ok) continue; const j=await r.json(); const h=j&&j.images&&j.images[0]&&j.images[0].href; if(h){ url=h; break; }
-    }catch(e){ _dapiApiOk=false; break; } }
-    // not found by exact name: search DAPI's list for a name that matches when spaces / case are ignored
-    if(!url&&_dapiApiOk){ for(const c of cands.slice(0,3)){ try{
-        const r=await fetch(`https://digi-api.com/api/v1/digimon?name=${encodeURIComponent(c)}&pageSize=40`); if(!r.ok) continue;
-        const j=await r.json(), hit=(j.content||[]).find(x=>spNorm(x.name)===spNorm(c)); if(hit&&hit.image){ url=hit.image; break; }
-      }catch(e){ break; } } } }
-  const list=url?[url]:cands.map(DAPI_IMG);
-  _dapiCache.set(n,list); return list;
-}
-async function dexPicture(n){
-  const box=$('dx_pic'); if(!box) return; box.hidden=true; box.innerHTML='';
-  const list=await dapiImage(n); if(DX_SEL!==spFind(n)?.n) return;
-  let i=0; const img=new Image(); img.alt=`${n} artwork`; img.referrerPolicy='no-referrer'; img.decoding='async';
-  img.onload=()=>{ console.info('[Digi-Lab] picture for',n,'from',img.src); if(DX_SEL!==spFind(n)?.n) return; box.innerHTML=''; box.appendChild(img); box.hidden=false; };
-  img.onerror=()=>{ i++; if(i<list.length) img.src=list[i]; else console.info('[Digi-Lab] no picture for',n,'- tried',list.join(' , '),'- API lookup',_dapiApiOk?'worked':'blocked'); };
-  img.src=list[0];
-}
-
 function dexCard(n){
   const s=spFind(n); if(!s){ $('dx_card').innerHTML=''; return; }
   DX_SEL=s.n;
@@ -1670,7 +1620,6 @@ function dexCard(n){
   const have=ROSTER.filter(d=>spOfRoster(d)===s.n).length;
   $('dx_card').innerHTML=`<article class="card dexcard">
     <header class="dexhead" style="--c:${EL_COL[s.spec]||'#9AA0B5'}">
-      <div class="dexpic" id="dx_pic" hidden></div>
       <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
     </header>
     <div class="dexgrid">
@@ -1681,7 +1630,7 @@ function dexCard(n){
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
       <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
-  dexList(); dexPicture(s.n);
+  dexList();
 }
 function dexChart(){
   // element wheel
