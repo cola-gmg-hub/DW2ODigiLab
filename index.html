@@ -474,7 +474,13 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .btcol{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:5px}
 .bttier{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(5,minmax(0,1fr));gap:3px;font-size:11.5px;align-items:center;padding:2px 4px;border-radius:3px}
 .bttier.hit{outline:2px solid var(--accent)}
-.bttier span{text-align:center;padding:3px 0;border-radius:3px;background:color-mix(in srgb,var(--accent) calc(var(--k)*18%),transparent);font-variant-numeric:tabular-nums}
+.bttier span{text-align:center;padding:3px 0;border-radius:3px;font-variant-numeric:tabular-nums;font-weight:600}
+/* tier shading: pale for T5 up to full yellow for T1; dark text on the bright ones so it stays readable in dark mode */
+.bttier .tk1{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.bttier .tk2{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.bttier .tk3{background:color-mix(in srgb,var(--accent) 55%,#fff 20%);color:#141B3A}
+.bttier .tk4{background:color-mix(in srgb,var(--accent) 80%,#fff 10%);color:#141B3A}
+.bttier .tk5{background:var(--accent);color:#141B3A;font-weight:700}
 .bttier b{font-weight:600}
 .bttier.head span{background:none;color:var(--muted);font-weight:700}
 /* DNA Explorer */
@@ -2136,7 +2142,7 @@ function btListInit(){
       return {n, t:r?`${(+r[1]).toLocaleString()}–${(+r[2]).toLocaleString()}`:/^\d+$/.test(val)?(+val).toLocaleString():val, x:r?+r[2]:/^\d+$/.test(val)?+val:(/^[A-C]$/.test(val)?'CBA'.indexOf(val)+1:0), col}; });
     const mx=Math.max(...disp.map(d=>d.x))||1, bars=disp.some(d=>d.t!=='');
     const rows=disp.map(d=>`<div class="btrow"><span>${esc(d.n)}</span>${bars?`<div class="btb"><i style="width:${Math.max(6,d.x/mx*100)}%"></i></div><em>${esc(d.t)}${d.col?`<i class="btcol" style="background:${BT_COL[d.col]}" title="${d.col}"></i>`:''}</em>`:'<span></span><span></span>'}</div>`).join('');
-    const mods=p.m.length?`<div class="lab" style="margin-top:12px">Possible mods</div><div class="bttier head"><b></b>${BT_TIERS.map(t=>`<span>${t}</span>`).join('')}</div>`+p.m.map(([n,v])=>`<div class="bttier" data-m="${esc(n)}"><b>${esc(n)}</b>${v.map((x,k)=>`<span style="--k:${k+1}">${esc(x)}</span>`).join('')}</div>`).join(''):'<p class="hint">These parts have no mods.</p>';
+    const mods=p.m.length?`<div class="lab" style="margin-top:12px">Possible mods</div><div class="bttier head"><b></b>${BT_TIERS.map(t=>`<span>${t}</span>`).join('')}</div>`+p.m.map(([n,v])=>`<div class="bttier" data-m="${esc(n)}"><b>${esc(n)}</b>${v.map((x,k)=>`<span class="tk${k+1}">${esc(x)}</span>`).join('')}</div>`).join(''):'<p class="hint">These parts have no mods.</p>';
     return `<article class="btcard" data-id="${p.id}"><h3>${esc(p.n)}</h3><div class="lab">${esc(BT_STAT[p.id]||p.h)}</div>${rows}${mods}</article>`; }).join('')
     +`<p class="hint" style="grid-column:1/-1">In the planner, engine and battery levels 2–4 are spaced evenly between these ranges' two ends, so they're estimates.</p>`;
 }
