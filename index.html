@@ -422,6 +422,13 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .mvtag.t-poison{border-color:#9B6BE0}.mvtag.t-confuse{border-color:#E07BC4}.mvtag.t-stun,.mvtag.t-paralyze{border-color:#E8C33A}
 .mvtag.t-seal{border-color:#8A93B8}.mvtag.t-buff{border-color:var(--good)}.mvtag.t-debuff{border-color:var(--bad)}.mvtag.t-heal,.mvtag.t-cure{border-color:#5FE1FF}
 
+/* stage chips on pick lists */
+.combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
+.combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
+.combo-st button[aria-pressed="true"],.stchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.combo-st button:hover,.stchips button:hover{color:var(--fg)}
+.stchips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;width:100%}
+.stchips[hidden]{display:none}
 /* DNA Explorer */
 .exgrid{display:grid;gap:20px}
 .exfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -1130,7 +1137,7 @@ function rosterOptions(ok){
   const order=['Party','Carried','Storage'];
   const keys=Object.keys(groups).sort((a,b)=>(order.indexOf(a)+1||9)-(order.indexOf(b)+1||9));
   return keys.map(g=>`<optgroup label="${esc(g)} (${groups[g].length})">`+
-    groups[g].map(([d,i])=>`<option value="${i}"${ok&&!ok(d)?' disabled':''}>${esc(rosterLabel(d,i))}</option>`).join('')+'</optgroup>').join('');
+    groups[g].map(([d,i])=>`<option value="${i}" data-st="${d.stage??''}"${ok&&!ok(d)?' disabled':''}>${esc(rosterLabel(d,i))}</option>`).join('')+'</optgroup>').join('');
 }
 
 const setv=(id,v)=>{ if(v!==undefined&&v!==null) $(id).value=v; };
@@ -1141,11 +1148,28 @@ const IMPORT_TARGETS={
   b:{ok:d=>d.stage>=1, why:'a DNA parent must be Champion or higher', fill:d=>{ setv('b_stage',d.stage); setv('b_level',d.level); fillStats('b_',d); setv('b_sp',spOfRoster(d)||d.species||''); setv('b_dp',d.dp||0); }},
 };
 
+// stage chips above a roster <select>: hide Digimon of other stages
+function stageChipsFor(sel){
+  if(sel._chips) return sel._chips; const bar=document.createElement('div'); bar.className='stchips'; bar.setAttribute('role','group'); bar.setAttribute('aria-label','Filter by stage');
+  sel.parentNode.insertBefore(bar,sel); sel._chips=bar; sel._st='';
+  bar.addEventListener('click',e=>{ const b=e.target.closest('[data-st]'); if(!b) return; sel._st=b.dataset.st; applyStageChips(sel); });
+  return bar;
+}
+function applyStageChips(sel){
+  const bar=stageChipsFor(sel), have=new Set([...sel.querySelectorAll('option[data-st]:not([disabled])')].map(o=>o.dataset.st).filter(v=>v!==''));
+  const sts=[0,1,2,3].filter(i=>have.has(String(i)));
+  if(sel._st!==''&&!have.has(sel._st)) sel._st='';
+  bar.hidden=sts.length<2;
+  bar.innerHTML=['',...sts].map(i=>`<button type="button" data-st="${i}" aria-pressed="${String(i)===sel._st}">${i===''?'All':STAGES[i]}</button>`).join('');
+  sel.querySelectorAll('option[data-st]').forEach(o=>{ o.hidden=sel._st!==''&&o.dataset.st!==sel._st; });
+  sel.querySelectorAll('optgroup').forEach(g=>{ g.hidden=![...g.children].some(o=>!o.hidden); });
+  const cur=sel.selectedOptions[0]; if(cur&&cur.hidden) sel.value='';
+}
 function refreshImportPickers(){
   document.querySelectorAll('.imp[data-imp]').forEach(box=>{
     const t=IMPORT_TARGETS[box.dataset.imp], sel=box.querySelector('.imp-sel');
     sel.innerHTML=`<option value="">${ROSTER.length?`Pick from pasted list (${ROSTER.length})…`:'Paste an export first →'}</option>`+rosterOptions(t.ok);
-    sel.disabled=!ROSTER.length;
+    sel.disabled=!ROSTER.length; applyStageChips(sel);
     box.querySelector('.imp-clear').hidden=!ROSTER.length;
   });
   renderAutoInputs();
@@ -1198,6 +1222,7 @@ function renderAutoInputs(){
   const sel=$('au_main'), keep=sel.value;
   const fromStart=$('au_role')&&segValue($('au_role'))==='start';
   sel.innerHTML=`<option value="">${fromStart?'Pick your starting Digimon':'None (just build the result)'}</option>`+rosterOptions(d=>d.stage!==null&&(fromStart||d.stage>=1));
+  applyStageChips(sel);
   if(keep!==''&&ROSTER[+keep]) sel.value=keep;
   // move suggestions: every known move + any skill seen in the list
   const names=new Set(MOVES.map(m=>m.n)); ROSTER.forEach(d=>(d.skills||[]).forEach(x=>names.add(mvCanon(x))));
@@ -2005,11 +2030,16 @@ function enhanceCombo(inp){
   inp.style.paddingRight='24px';
   const btn=document.createElement('button'); btn.type='button'; btn.className='combo-btn'; btn.tabIndex=-1; btn.textContent='▼'; wrap.appendChild(btn);
   const box=document.createElement('div'); box.className='combo-list'; box.hidden=true; wrap.appendChild(box);
-  let items=[], act=-1, all=false;
+  let items=[], act=-1, all=false, stF='';
   const render=()=>{
     const dl=document.getElementById(dlId), q=all?'':inp.value.trim().toLowerCase();
-    items=[...(dl?dl.options:[])].map(o=>({v:o.value,l:o.label||o.textContent||''})).filter(o=>!q||o.v.toLowerCase().includes(q)||o.l.toLowerCase().includes(q)).slice(0,400);
-    box.innerHTML=items.map((o,i)=>`<div class="combo-it${i===act?' on':''}" data-i="${i}"><b>${esc(o.v)}</b><small>${esc(o.l)}</small></div>`).join('')||'<div class="combo-it"><small>No match</small></div>';
+    const opts=[...(dl?dl.options:[])].map(o=>({v:o.value,l:o.label||o.textContent||''}));
+    // stage chips when the list's labels are stages (species lists)
+    const stages=STAGES.filter(st=>opts.some(o=>o.l===st)), isSp=opts.length&&opts.every(o=>STAGES.includes(o.l));
+    if(stF&&!stages.includes(stF)) stF='';
+    items=opts.filter(o=>(!stF||o.l===stF)&&(!q||o.v.toLowerCase().includes(q)||o.l.toLowerCase().includes(q))).slice(0,400);
+    box.innerHTML=(isSp&&stages.length>1?`<div class="combo-st">${['',...stages].map(st=>`<button type="button" data-st="${st}" aria-pressed="${st===stF}">${st||'All'}</button>`).join('')}</div>`:'')+
+      (items.map((o,i)=>`<div class="combo-it${i===act?' on':''}" data-i="${i}"><b>${esc(o.v)}</b><small>${esc(o.l)}</small></div>`).join('')||'<div class="combo-it"><small>No match</small></div>');
     box.hidden=false;
     const on=box.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest'});
   };
@@ -2024,6 +2054,7 @@ function enhanceCombo(inp){
     else if(e.key==='Escape'||e.key==='Tab') box.hidden=true;
   },true);
   btn.addEventListener('mousedown',e=>{ e.preventDefault(); if(box.hidden){ act=-1; all=true; render(); inp.focus(); } else box.hidden=true; });
+  box.addEventListener('mousedown',e=>{ const c=e.target.closest('[data-st]'); if(c){ e.preventDefault(); stF=c.dataset.st; act=-1; box.scrollTop=0; render(); return; } });
   box.addEventListener('mousedown',e=>{ const it=e.target.closest('[data-i]'); if(!it) return; e.preventDefault(); pick(+it.dataset.i); });
   inp.addEventListener('blur',()=>setTimeout(()=>{ box.hidden=true; },150));
 }
