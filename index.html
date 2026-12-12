@@ -429,6 +429,54 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .combo-st button:hover,.stchips button:hover{color:var(--fg)}
 .stchips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;width:100%}
 .stchips[hidden]{display:none}
+/* Digi-Beetle */
+.btwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin-bottom:20px}
+@media (max-width:980px){.btwrap{grid-template-columns:1fr}}
+.bttot{position:sticky;top:84px}
+@media (max-width:980px){.bttot{position:static}}
+.btbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.btbar input{flex:1;min-width:160px;font:500 14px var(--body);background:var(--field,var(--panel-2));border:2px solid var(--field-bd,var(--line));color:var(--fg);border-radius:4px;padding:8px 10px}
+.btslot{border-top:1px solid var(--line);padding:12px 0}
+.btslot:first-child{border-top:0}
+.bthead{display:grid;grid-template-columns:110px minmax(0,1fr) 140px;gap:8px;align-items:center}
+.bthead b{font-size:14px}
+.btslot select,.btmod select,.btmod input{font:500 13.5px var(--body);background:var(--field,var(--panel-2));border:2px solid var(--field-bd,var(--line));color:var(--fg);border-radius:4px;padding:6px 8px;min-width:0;width:100%}
+.btbase{grid-column:2/-1;font-size:13px;color:var(--muted)}
+.btbase .est{color:var(--warn,#c98a00)}
+.btmods{display:grid;gap:6px;margin:8px 0 0 118px}
+.btmod{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px;gap:6px;align-items:center}
+.btmod small{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-2px}
+@media (max-width:560px){.bthead{grid-template-columns:1fr 1fr}.bthead b{grid-column:1/-1}.btmods{margin-left:0}.btmod{grid-template-columns:1fr 1fr}.btmod select[data-k=m]{grid-column:1/-1}}
+.btextra{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.btextra label{display:inline-flex;gap:6px;align-items:center;margin:4px 14px 4px 0;font-size:13.5px}
+.lab{color:var(--muted);font-size:12.5px;font-weight:700;margin:0 0 6px}
+.bttot h2{margin-bottom:10px}
+.btstat{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.btstat span:last-child{font-family:var(--num);font-size:19px;line-height:1;text-align:right}
+.btstat small{display:block;font:500 11.5px var(--body);color:var(--muted)}
+.bth3{margin:18px 0 6px}
+.btmt{font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.btmt b{font-weight:600}.btmt span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.btsv{display:flex;gap:6px;align-items:center;padding:5px 0;font-size:13.5px}
+.btsv b{flex:1;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+.btsv button{font:600 12px var(--body);background:none;border:1px solid var(--line);color:var(--muted);border-radius:3px;padding:2px 7px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btchip{font:600 12.5px var(--body);padding:4px 10px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--fg);border-radius:3px;cursor:pointer}
+.btchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.btchip.off{opacity:.4}
+.btgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px;align-items:start}
+.btcard{border:1px solid var(--line);border-radius:4px;padding:14px;background:var(--panel-2)}
+.btcard.hide{display:none}
+.btcard h3{margin:0 0 6px}
+.btrow{display:grid;grid-template-columns:minmax(96px,1.1fr) 1.2fr auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+.btrow .btb{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.btrow .btb i{display:block;height:100%;background:var(--accent)}
+.btrow em{font-style:normal;font-family:var(--num);font-size:16px;text-align:right;white-space:nowrap}
+.btcol{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:5px}
+.bttier{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(5,minmax(0,1fr));gap:3px;font-size:11.5px;align-items:center;padding:2px 4px;border-radius:3px}
+.bttier.hit{outline:2px solid var(--accent)}
+.bttier span{text-align:center;padding:3px 0;border-radius:3px;background:color-mix(in srgb,var(--accent) calc(var(--k)*18%),transparent);font-variant-numeric:tabular-nums}
+.bttier b{font-weight:600}
+.bttier.head span{background:none;color:var(--muted);font-weight:700}
 /* DNA Explorer */
 .exgrid{display:grid;gap:20px}
 .exfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -463,6 +511,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
       <button class="tab" role="tab" data-tab="dna" aria-selected="false">DNA Breed</button>
       <button class="tab" role="tab" data-tab="ex" aria-selected="false">DNA Explorer</button>
       <button class="tab" role="tab" data-tab="dex" aria-selected="false">Digidex</button>
+      <button class="tab" role="tab" data-tab="bt" aria-selected="false">Digi-Beetle</button>
     </nav>
     <button class="iconbtn" id="themeBtn" type="button" title="Switch light / dark" aria-label="Switch light or dark theme"><svg viewBox="0 0 8 8" width="18" height="18" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="2" y="0" width="3" height="1"/><rect x="1" y="1" width="2" height="1"/><rect x="0" y="2" width="2" height="4"/><rect x="1" y="6" width="2" height="1"/><rect x="2" y="7" width="4" height="1"/><rect x="5" y="6" width="2" height="1"/><rect x="6" y="5" width="2" height="1"/></svg></button>
   </div>
@@ -614,6 +663,37 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
     </div>
   </div>
 </section>
+<section data-panel="bt" hidden>
+  <div class="pagehead"><h1>Digi-Beetle</h1><p>Plan a Beetle build: pick a part for each slot and the mods it rolled, then see your totals. Below, every part's base stat and the mods it can roll. Patch 1.6.4 data; Glitched parts aren't included yet.</p></div>
+  <div class="btwrap">
+    <div class="card btplan">
+      <h2>Build planner</h2>
+      <p class="sub">Basic parts hold no mods, Common hold 2, Rare hold 4. The same mod on different parts adds up. Leave a mod's value empty to count its whole tier range.</p>
+      <div class="btbar">
+        <input id="bt_name" type="text" placeholder="Build name" aria-label="Build name" autocomplete="off">
+        <button type="button" class="btn" id="bt_save">Save build</button>
+        <button type="button" class="imp-btn" id="bt_new">Clear build</button>
+      </div>
+      <div id="bt_slots"></div>
+      <div class="btextra"><div class="lab">Other parts (no mods)</div><div id="bt_extra"></div></div>
+    </div>
+    <aside class="card bttot" aria-live="polite">
+      <h2>Totals</h2>
+      <div id="bt_totals"></div>
+      <h3 class="bth3">Saved builds</h3>
+      <div id="bt_saved"></div>
+    </aside>
+  </div>
+  <div class="card btlist">
+    <h2>Parts and mods</h2>
+    <p class="sub">Pick one or more mods to show only the parts that can roll all of them. Tier ranges go from T5 (weakest) to T1 (strongest).</p>
+    <div class="chips" id="bt_chips"></div>
+    <p id="bt_status" class="xsum" aria-live="polite"></p>
+    <div class="btgrid" id="bt_grid"></div>
+  </div>
+</section>
+
+
 
 <!-- ============ AUTO PLAN ============ -->
 <section data-panel="auto">
@@ -1041,6 +1121,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   if(name==='auto') renderAutoInputs();
   if(name==='dex'&&DX_SEL) dexCard(DX_SEL);
   if(name==='ex') exInit();
+  if(name==='bt') btInit();
 }));
 
 // segments
@@ -1912,6 +1993,180 @@ function goEx(tool,n){
   if(tool==='part'){ set('ex_pa',n); set('ex_pq',''); exPartners(); }
   if(tool==='path'){ set('ex_to',n); if(!$('ex_from').value) $('ex_from').focus(); else exPath(); }
   $({make:'ex_make_card',part:'ex_part_card',path:'ex_path_card'}[tool]).scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- DIGI-BEETLE ---------- */
+// parts and mod tiers from the community Digi Beetle parts guide (Patch 1.6.4). Tier ranges are listed T5 → T1.
+const BT_PARTS=(()=>{
+const s=t=>t.split(' ');
+const BR=['Break Resist',s('10-19% 20-29% 30-39% 40-49% 50-60%')],
+MF=['Material Find',s('2-3% 4-5% 6-7% 8-9% 10-12%')],RF=['Rare Find',MF[1]],
+LF=['Loot Find',s('2-3% 4-5% 6-7% 8-9% 10-12%')],
+BIG=v=>[v,s('5-9% 10-14% 15-19% 20-29% 30-40%')],
+DT=['Damage Taken',s('3-5% 6-9% 10-13% 14-19% 20-26%')],
+DT2=['Damage Taken',s('2% 3% 4-5% 6-7% 8-10%')],
+FS=s('5-7% 8-11% 12-15% 16-19% 20-24%'),
+SW=['Sweeper Reveal',s('3-5% 6-8% 9-11% 12-14% 15-18%')],
+LV=v=>[v,s('1 1 1 1 1')],
+DFH=['Damage Floor Harm',s('5-9% 10-14% 15-19% 20-24% 25-30%')],
+GJC=['Gift Join Chance',s('2% 3% 4% 5% 6%')],
+M_BITS=['Bits +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_EXP=['EXP +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_CHIP=['Stat chip find +%',s('2-3% 4-5% 6-8% 9-11% 12-15%')],
+M_TOY=['Toy find +%',s('2-3% 4-5% 6-8% 9-11% 12-15%')],
+M_DTOY=['Duplicate toy drops %',s('2% 3% 4-5% 6-7% 8-10%')],
+M_DCHIP=['Duplicate stat chip drops %',s('2% 3% 4% 5% 6-8%')],
+M_DMAT=['Duplicate material drops %',s('2% 3% 4-5% 6-7% 8-10%')],
+M_LCHEST=['Lucky chest %',s('2% 3% 4% 5% 6-8%')],
+M_CCHEST=['Coloured chest odds +%',s('4-7% 8-12% 13-18% 19-24% 25-30%')],
+M_CBITS=['Chest bits +%',s('2-4% 5-7% 8-10% 11-14% 15-20%')],
+M_FRAG=['Fragment find +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_DLV=['Domain level up chance %',s('2-3% 4-5% 6-7% 8-9% 10-12%')],
+M_THREAT=['Threat rewards +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_DITEM=['Domain item find +%',s('2% 3% 4% 5% 6-8%')],
+M_PRAR=['Part rarity +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_DRAR=['Domain item rarity +%',s('2% 3% 4-5% 6-7% 8-10%')],
+M_GLITCH=['Glitched duplicate %',s('1% 2% 2% 3% 4-5%')],
+M_GKEEP=['Gift keeper chance %',s('2% 3% 4-5% 6-7% 8-10%')],
+M_GACC=['Gift accept chance %',s('2% 3% 4-5% 6-7% 8-10%')],
+M_TWIN=['Twin Roll chance %',s('1% 2% 3% 4% 5%')],
+M_REPAIR=['Self repair chance %',s('2-3% 4-6% 7-9% 10-12% 13-15%')],
+M_FHEAL=['Floor heal %',s('1% 2% 3% 4% 5%')];
+const P=[
+{id:'body',n:'Body',e:'🛡️',h:'Base HP',i:[['Steel Body','0'],['Titan Body','400'],['AdmantBody','800']],m:[BR,DT,LF,BIG('Max HP'),M_BITS,M_EXP,M_THREAT,M_DITEM,M_GLITCH,M_FHEAL]},
+{id:'engine',n:'Engine',e:'⚙️',h:'Base HP',i:[['Wolf EG 1–5','800-1200'],['Lion EG 1–5','1200-1600'],['Tiger EG 1–5','1600-2000'],['Pegasus EG 1–5','2000-2400'],['Griffin EG 1–5','2400-2800'],['Wyvern EG 1–5','2800-3200'],['Dragon EG 1–5','3200-3600'],['Giant EG 1–5','3600-4000'],['Mammoth EG 1–5','4000-4400'],['Maximus EG','4800']],m:[BR,DFH,DT,BIG('Max HP'),M_EXP,M_THREAT,M_REPAIR,M_FHEAL]},
+{id:'ram',n:'RAM',e:'🧠',h:'Digimon slots',i:[['Ant RAM','4'],['Wasp RAM','5'],['Spider RAM','6'],['Mantis RAM','7'],['Hornet RAM','8'],['Beetle RAM','12']],m:[BR,GJC,MF,RF,['Reserve EXP',s('2-3% 4-5% 6-8% 9-11% 12-15%')],M_EXP,M_TOY,M_GKEEP,M_GACC,M_TWIN]},
+{id:'battery',n:'Battery',e:'🔋',h:'EP',i:[['Crab BAT 1–5','190-310'],['Turtle BAT 1–5','340-450'],['Shark BAT 1–5','470-700'],['Orca BAT 1–5','750-950'],['Whale BAT','1000']],m:[BR,['EP Refill per Floor',s('1% 2% 3% 4-5% 6-8%')],['Free Step Chance',FS],BIG('Max EP'),M_BITS,M_LCHEST,M_CCHEST,M_REPAIR,M_FHEAL]},
+{id:'box',n:'Box',e:'📦',h:'Item slots',i:[['Dodo BOX','8'],['Crow BOX','10'],['Crane BOX','12'],['Stork BOX','14'],['Hawk BOX','16'],['Eagle BOX','20']],m:[['Bag Slots',s('2 4 4 6 8')],BR,['EP Pack Effect',BR[1]],MF,M_DMAT,M_LCHEST,M_CCHEST,M_DLV,M_REPAIR]},
+{id:'tires',n:'Tires',e:'🛞',h:'Acid floor level',i:[['Ring TIRES','1/Yellow'],['Chain TIRES','2/Green'],['Plate TIRES','3/Blue'],['Aero TIRES','4/Purple'],['Gravi TIRES','5/Red']],m:[BR,['Damage Floor Dodge',s('5-9% 10-14% 15-19% 20-24% 25-30%')],['Damage Floor Harm',s('10-19% 20-29% 30-39% 40-44% 45-50%')],['Free Step Chance',s('2-3% 4% 5% 6-7% 8-10%')],LV('Tires Level'),M_LCHEST,M_CBITS,M_REPAIR,M_FHEAL]},
+{id:'arm',n:'Arm',e:'🦾',h:'Mines level',i:[['Shovel ARM','1/Yellow'],['Drill ARM','2/Green'],['Jet ARM','3/Blue'],['Laser ARM','4/Purple'],['Magnum ARM','5/Red']],m:[BR,DT2,GJC,LF,MF,LV('Mine Disarm Lv.'),M_CHIP,M_DTOY,M_DLV]},
+{id:'hand',n:'Hand',e:'🖐️',h:'Chest trap level',i:[['Mech HAND','1'],['Magnet HAND','2'],['Fantom HAND','3'],['Super HAND','4'],['Ultra HAND','5']],m:[BR,['Chest Disarm Chance',FS],DT2,GJC,LV('Hand Lv.'),RF,M_DCHIP,M_LCHEST,M_CCHEST,M_CBITS,M_DRAR]},
+{id:'zcannon',n:'Z Cannon',e:'💥',h:'Z-Bomb level',i:[['ZCannon-1','C'],['ZCannon-2','B'],['ZCannon-3','A']],m:[BR,LF,MF,M_BITS,M_CHIP,M_FRAG,M_THREAT,M_DITEM,M_PRAR]},
+{id:'rcannon',n:'R Cannon',e:'☄️',h:'RayBomb level',i:[['RCannon-1','C'],['RCannon-2','B'],['RCannon-3','A']],m:[BR,LF,MF,M_EXP,M_TOY,M_DCHIP,M_DLV,M_DRAR]},
+{id:'mine',n:'Mine sensor',e:'📡',h:'Mine sensor level',i:[1,2,3,4,5].map(n=>['MineSWEEP'+n,n+'/'+['Yellow','Green','Blue','Purple','Red'][n-1]]),m:[BR,['Damage Floor Dodge',MF[1]],RF,SW,M_THREAT,M_DITEM,M_PRAR,M_GLITCH,M_REPAIR]},
+{id:'bug',n:'Bug sensor',e:'🪲',h:'Bug sensor level',i:[1,2,3,4,5].map(n=>['BugSWEEP'+n,n+'/'+['Yellow','Green','Blue','Purple','Red'][n-1]]),m:[BR,['Loot Find',MF[1]],MF,SW,M_DTOY,M_DCHIP,M_DMAT,M_FRAG,M_PRAR]},
+{id:'shooter',n:'Shooter Gun',e:'🎯',h:'Part',i:[['Shooter Gun','']],m:[BR,DT2,GJC,MF,M_BITS,M_TOY,M_GKEEP,M_GACC,M_TWIN]},
+{id:'radar',n:'Radar & more',e:'📶',h:'Parts (no mods)',i:[['MissileGun',''],['BugZapper',''],['DMTransfer',''],['Radar',''],['PowerRadar',''],['Map Radar','']],m:[]}
+];
+return P; })();
+const BT_COL={Yellow:'#f2c230',Green:'#3fae5a',Blue:'#3b82f6',Purple:'#9b5de5',Red:'#e5484d'};
+const BT_TIERS=['T5','T4','T3','T2','T1'];
+const BT_RAR=[['Basic',0],['Common',2],['Rare',4]];
+const BT_STAT={body:'HP',engine:'HP',ram:'Digimon slots',battery:'EP',box:'Item slots',tires:'Acid floor level',arm:'Mine level',hand:'Chest trap level',zcannon:'Z-Bomb level',rcannon:'RayBomb level',mine:'Mine sensor level',bug:'Bug sensor level'};
+const BT_LVMOD={'Tires Level':'tires','Mine Disarm Lv.':'arm','Hand Lv.':'hand'};
+// each part type's items; "Wolf EG 1–5: 800-1200" becomes Wolf EG1..5 with levels 2-4 spaced evenly (estimates)
+BT_PARTS.forEach(p=>{
+  p.items=[];
+  p.i.forEach(([n,v])=>{
+    const m=n.match(/^(.*?)\s*1–5$/), r=String(v).match(/^(\d+)-(\d+)$/);
+    if(m&&r){ const lo=+r[1], hi=+r[2]; for(let k=1;k<=5;k++) p.items.push({n:m[1].replace(/\s+$/,'')+k, v:Math.round(lo+(hi-lo)*(k-1)/4), est:k>1&&k<5}); return; }
+    const [val,col]=String(v).split('/');
+    p.items.push({n, v:/^\d+$/.test(val)?+val:val, col});
+  });
+});
+const BT_MODPARTS=BT_PARTS.filter(p=>p.m.length&&p.id!=='radar');
+const btPart=id=>BT_PARTS.find(p=>p.id===id);
+// "10-19%" -> {lo:10,hi:19,pct:true}; "2" -> {lo:2,hi:2}
+function btRange(t){ const m=String(t).match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?(%?)$/); return m?{lo:+m[1],hi:+(m[2]||m[1]),pct:!!m[3]}:{lo:0,hi:0,pct:false}; }
+const btFmt=(x,pct)=>(Math.round(x*10)/10).toLocaleString()+(pct?'%':'');
+let BT=null;
+function btBlank(){ const slots={}; BT_MODPARTS.forEach(p=>{ slots[p.id]={part:-1,rar:0,mods:[]}; }); return {name:'',slots,extra:{}}; }
+function btLoad(){ try{ BT=JSON.parse(localStorage.getItem('dw2beetle_cur')); }catch(e){} if(!BT||!BT.slots) BT=btBlank(); BT_MODPARTS.forEach(p=>{ if(!BT.slots[p.id]) BT.slots[p.id]={part:-1,rar:0,mods:[]}; }); BT.extra=BT.extra||{}; }
+function btStore(){ try{ localStorage.setItem('dw2beetle_cur',JSON.stringify(BT)); }catch(e){} }
+function btSavedList(){ try{ return JSON.parse(localStorage.getItem('dw2beetle_saved'))||[]; }catch(e){ return []; } }
+function btSlotsHtml(){
+  return BT_MODPARTS.map(p=>{
+    const s=BT.slots[p.id], it=s.part>=0?p.items[s.part]:null, n=BT_RAR[s.rar][1];
+    while(s.mods.length<n) s.mods.push({m:'',t:0,v:''}); s.mods.length=n;
+    const used=new Set(s.mods.map(x=>x.m).filter(Boolean));
+    const base=it&&it.v!==''?`${BT_STAT[p.id]||p.h}: <b>${typeof it.v==='number'?it.v.toLocaleString():esc(it.v)}</b>${it.col?`<i class="btcol" style="background:${BT_COL[it.col]}" title="${it.col}"></i>`:''}${it.est?' <span class="est" title="Levels 2–4 are spaced evenly between the guide\'s two ends">(estimate)</span>':''}`:'';
+    return `<div class="btslot" data-p="${p.id}"><div class="bthead"><b>${esc(p.n)}</b>
+      <select data-k="part" aria-label="${esc(p.n)} part"><option value="-1">None</option>${p.items.map((x,i)=>`<option value="${i}"${i===s.part?' selected':''}>${esc(x.n)}</option>`).join('')}</select>
+      <select data-k="rar" aria-label="${esc(p.n)} rarity"${s.part<0?' disabled':''}>${BT_RAR.map(([r,c],i)=>`<option value="${i}"${i===s.rar?' selected':''}>${r} · ${c} mods</option>`).join('')}</select>
+      ${base?`<div class="btbase">${base}</div>`:''}</div>
+      ${s.part>=0&&n?`<div class="btmods">${s.mods.map((x,mi)=>{ const def=p.m.find(d=>d[0]===x.m), rg=def?btRange(def[1][x.t]):null;
+        return `<div class="btmod" data-mi="${mi}"><select data-k="m" aria-label="Mod ${mi+1}"><option value="">Mod ${mi+1}: none</option>${p.m.map(d=>`<option value="${esc(d[0])}"${d[0]===x.m?' selected':''}${used.has(d[0])&&d[0]!==x.m?' disabled':''}>${esc(d[0])}</option>`).join('')}</select>
+          <select data-k="t" aria-label="Tier"${def?'':' disabled'}>${BT_TIERS.map((t,i)=>`<option value="${i}"${i===x.t?' selected':''}>${t}</option>`).join('')}</select>
+          <input data-k="v" type="number" step="0.1" min="0" inputmode="decimal" aria-label="Rolled value" value="${esc(x.v)}" placeholder="${rg?(rg.lo===rg.hi?btFmt(rg.lo):btFmt(rg.lo)+'–'+btFmt(rg.hi))+(rg.pct?' %':''):'value'}"${def?'':' disabled'}>
+          ${def&&x.v!==''&&(+x.v<rg.lo||+x.v>rg.hi)?`<small>Outside the ${BT_TIERS[x.t]} range (${esc(def[1][x.t])}).</small>`:''}</div>`; }).join('')}</div>`:''}</div>`;
+  }).join('');
+}
+function btTotals(){
+  const sum={}, add=(name,lo,hi,pct,exact)=>{ const o=sum[name]=sum[name]||{lo:0,hi:0,pct,n:0,exact:true}; o.lo+=lo; o.hi+=hi; o.n++; if(!exact) o.exact=false; };
+  const base={}, lv={};
+  BT_MODPARTS.forEach(p=>{ const s=BT.slots[p.id]; if(s.part<0) return; const it=p.items[s.part];
+    base[p.id]=it;
+    s.mods.forEach(x=>{ const def=p.m.find(d=>d[0]===x.m); if(!def) return; const rg=btRange(def[1][x.t]);
+      if(x.v!==''&&!isNaN(+x.v)) add(x.m,+x.v,+x.v,rg.pct,true); else add(x.m,rg.lo,rg.hi,rg.pct,rg.lo===rg.hi); }); });
+  const rng=(lo,hi,pct)=>lo===hi?btFmt(lo,pct):`${btFmt(lo,pct)}–${btFmt(hi,pct)}`;
+  const num=id=>base[id]&&typeof base[id].v==='number'?base[id].v:0;
+  const pctOf=(v,name)=>{ const o=sum[name]; return o?[v*(1+o.lo/100),v*(1+o.hi/100)]:[v,v]; };
+  const hp=num('body')+num('engine'), [hpLo,hpHi]=pctOf(hp,'Max HP'), ep=num('battery'), [epLo,epHi]=pctOf(ep,'Max EP');
+  const bag=sum['Bag Slots'];
+  const lvl=(id,mod)=>{ if(!base[id]) return '—'; const v=base[id].v, o=mod&&sum[mod]; return typeof v==='number'?(o?rng(v+o.lo,v+o.hi):String(v)):esc(v); };
+  const est=['engine','battery'].some(id=>base[id]&&base[id].est);
+  const row=(l,v,sub)=>`<div class="btstat"><span>${l}${sub?`<small>${sub}</small>`:''}</span><span>${v}</span></div>`;
+  let h=row('HP',hp?rng(Math.round(hpLo),Math.round(hpHi)):'—',hp?`Body ${num('body').toLocaleString()} + Engine ${num('engine').toLocaleString()}${sum['Max HP']?` and +${rng(sum['Max HP'].lo,sum['Max HP'].hi,true)} Max HP`:''}`:'')
+    +row('EP',ep?rng(Math.round(epLo),Math.round(epHi)):'—',sum['Max EP']&&ep?`+${rng(sum['Max EP'].lo,sum['Max EP'].hi,true)} Max EP`:'')
+    +row('Digimon slots',base.ram?base.ram.v:'—')
+    +row('Item slots',base.box?(bag?rng(base.box.v+bag.lo,base.box.v+bag.hi):base.box.v):'—',bag?`Box ${base.box?base.box.v:0} + ${rng(bag.lo,bag.hi)} Bag Slots`:'')
+    +row('Acid floor (Tires)',lvl('tires','Tires Level'))+row('Mines (Arm)',lvl('arm','Mine Disarm Lv.'))+row('Chest traps (Hand)',lvl('hand','Hand Lv.'))
+    +row('Mine sensor',lvl('mine'))+row('Bug sensor',lvl('bug'))+row('Z-Bomb',lvl('zcannon'))+row('RayBomb',lvl('rcannon'));
+  const ex=Object.keys(BT.extra).filter(k=>BT.extra[k]);
+  if(ex.length) h+=`<p class="hint" style="margin-top:8px">Also fitted: ${ex.map(esc).join(', ')}.</p>`;
+  if(est) h+=`<p class="hint">Engine or battery levels 2–4 are estimates.</p>`;
+  const mods=Object.keys(sum).filter(k=>!['Max HP','Max EP','Bag Slots'].includes(k)&&!BT_LVMOD[k]).sort();
+  h+=`<h3 class="bth3">Mod totals</h3>`+(mods.length?mods.map(k=>{ const o=sum[k]; return `<div class="btmt"><b>${esc(k)}${o.n>1?` <small class="muted">×${o.n} parts</small>`:''}</b><span>${o.lo===o.hi?'':'' }${rng(o.lo,o.hi,o.pct)}</span></div>`; }).join(''):'<p class="hint">No mods yet. Pick a Common or Rare part, then its mods.</p>');
+  $('bt_totals').innerHTML=h;
+}
+function btSavedHtml(){
+  const L=btSavedList();
+  $('bt_saved').innerHTML=L.length?L.map((b,i)=>`<div class="btsv"><b data-load="${i}" title="Load this build">${esc(b.name||'Build '+(i+1))}</b><button type="button" data-del="${i}">Delete</button></div>`).join(''):'<p class="hint">No saved builds yet.</p>';
+}
+function btRender(){ $('bt_slots').innerHTML=btSlotsHtml(); $('bt_name').value=BT.name||''; btTotals(); btStore();
+  const R=btPart('radar'); $('bt_extra').innerHTML=R.items.map(x=>`<label><input type="checkbox" data-x="${esc(x.n)}"${BT.extra[x.n]?' checked':''}> ${esc(x.n)}</label>`).join(''); }
+// parts list + mod finder
+const BT_SEL=new Set();
+function btListInit(){
+  const names=[...new Set(BT_PARTS.flatMap(p=>p.m.map(x=>x[0])))].sort();
+  $('bt_chips').innerHTML=names.map(n=>`<button type="button" class="btchip" aria-pressed="false" data-m="${esc(n)}">${esc(n)}</button>`).join('');
+  $('bt_grid').innerHTML=BT_PARTS.map(p=>{
+    // the guide's own rows (level series stay as one row, e.g. Wolf EG 1–5: 800–1,200)
+    const disp=p.i.map(([n,v])=>{ const [val,col]=String(v).split('/'), r=val.match(/^(\d+)-(\d+)$/);
+      return {n, t:r?`${(+r[1]).toLocaleString()}–${(+r[2]).toLocaleString()}`:/^\d+$/.test(val)?(+val).toLocaleString():val, x:r?+r[2]:/^\d+$/.test(val)?+val:(/^[A-C]$/.test(val)?'CBA'.indexOf(val)+1:0), col}; });
+    const mx=Math.max(...disp.map(d=>d.x))||1, bars=disp.some(d=>d.t!=='');
+    const rows=disp.map(d=>`<div class="btrow"><span>${esc(d.n)}</span>${bars?`<div class="btb"><i style="width:${Math.max(6,d.x/mx*100)}%"></i></div><em>${esc(d.t)}${d.col?`<i class="btcol" style="background:${BT_COL[d.col]}" title="${d.col}"></i>`:''}</em>`:'<span></span><span></span>'}</div>`).join('');
+    const mods=p.m.length?`<div class="lab" style="margin-top:12px">Possible mods</div><div class="bttier head"><b></b>${BT_TIERS.map(t=>`<span>${t}</span>`).join('')}</div>`+p.m.map(([n,v])=>`<div class="bttier" data-m="${esc(n)}"><b>${esc(n)}</b>${v.map((x,k)=>`<span style="--k:${k+1}">${esc(x)}</span>`).join('')}</div>`).join(''):'<p class="hint">These parts have no mods.</p>';
+    return `<article class="btcard" data-id="${p.id}"><h3>${esc(p.n)}</h3><div class="lab">${esc(BT_STAT[p.id]||p.h)}</div>${rows}${mods}</article>`; }).join('')
+    +`<p class="hint" style="grid-column:1/-1">In the planner, engine and battery levels 2–4 are spaced evenly between these ranges' two ends, so they're estimates.</p>`;
+}
+function btFilter(){
+  const sel=[...BT_SEL], any=sel.length>0, sets=[]; let n=0;
+  document.querySelectorAll('#bt_grid .btcard').forEach(c=>{ const ms=new Set([...c.querySelectorAll('.bttier[data-m]')].map(x=>x.dataset.m)); const ok=!any||sel.every(m=>ms.has(m));
+    if(any&&ok){ n++; sets.push(ms); } c.classList.toggle('hide',any&&!ok); c.querySelectorAll('.bttier[data-m]').forEach(x=>x.classList.toggle('hit',BT_SEL.has(x.dataset.m))); });
+  document.querySelectorAll('#bt_chips .btchip').forEach(c=>{ const m=c.dataset.m, on=BT_SEL.has(m); c.setAttribute('aria-pressed',on); c.classList.toggle('off',any&&!on&&!sets.some(s=>s.has(m))); });
+  $('bt_status').innerHTML=any?`${sel.length===1?`${esc(sel[0])} can roll on <b>${n}</b> of ${BT_MODPARTS.length} part types.`:`<b>${n}</b> of ${BT_MODPARTS.length} part types can roll all of: ${sel.map(esc).join(' + ')}.`} <button type="button" class="imp-btn" id="bt_clr">Clear</button>`:'';
+  const c=$('bt_clr'); if(c) c.onclick=()=>{ BT_SEL.clear(); btFilter(); };
+}
+let BT_READY=false;
+function btInit(){
+  if(BT_READY) return; BT_READY=true; btLoad(); btListInit(); btRender(); btSavedHtml();
+  $('bt_slots').addEventListener('change',e=>{ const el=e.target, slot=el.closest('[data-p]'); if(!slot) return; const s=BT.slots[slot.dataset.p], k=el.dataset.k;
+    if(k==='part'){ s.part=+el.value; if(s.part<0){ s.rar=0; s.mods=[]; } }
+    else if(k==='rar') s.rar=+el.value;
+    else { const x=s.mods[+el.closest('[data-mi]').dataset.mi]; if(k==='m'){ x.m=el.value; x.v=''; } if(k==='t'){ x.t=+el.value; x.v=''; } if(k==='v'){ x.v=el.value; } }
+    btRender(); });
+  $('bt_slots').addEventListener('input',e=>{ if(e.target.dataset.k!=='v') return; const slot=e.target.closest('[data-p]'); BT.slots[slot.dataset.p].mods[+e.target.closest('[data-mi]').dataset.mi].v=e.target.value; btTotals(); btStore(); });
+  $('bt_extra').addEventListener('change',e=>{ const x=e.target.dataset.x; if(!x) return; BT.extra[x]=e.target.checked; btTotals(); btStore(); });
+  $('bt_name').addEventListener('input',e=>{ BT.name=e.target.value; btStore(); });
+  $('bt_new').addEventListener('click',()=>{ BT=btBlank(); btRender(); });
+  $('bt_save').addEventListener('click',()=>{ const L=btSavedList(), nm=(BT.name||'').trim()||'Build '+(L.length+1); BT.name=nm;
+    const i=L.findIndex(b=>b.name===nm); const copy=JSON.parse(JSON.stringify(BT)); if(i>=0) L[i]=copy; else L.push(copy);
+    try{ localStorage.setItem('dw2beetle_saved',JSON.stringify(L)); }catch(e){} $('bt_name').value=nm; btStore(); btSavedHtml(); });
+  $('bt_saved').addEventListener('click',e=>{ const L=btSavedList(), ld=e.target.closest('[data-load]'), dl=e.target.closest('[data-del]');
+    if(ld){ BT=JSON.parse(JSON.stringify(L[+ld.dataset.load])); BT_MODPARTS.forEach(p=>{ if(!BT.slots[p.id]) BT.slots[p.id]={part:-1,rar:0,mods:[]}; }); btRender(); }
+    if(dl){ L.splice(+dl.dataset.del,1); try{ localStorage.setItem('dw2beetle_saved',JSON.stringify(L)); }catch(e){} btSavedHtml(); } });
+  $('bt_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; if(BT_SEL.has(m)) BT_SEL.delete(m); else BT_SEL.add(m); btFilter(); });
 }
 
 /* ---------- DIGIDEX ---------- */
