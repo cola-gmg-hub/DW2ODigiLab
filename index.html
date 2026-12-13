@@ -635,6 +635,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
       <div class="exfilt">
         <select id="ex_path_dp" aria-label="Partner DP"><option value="low">Partner DP lower than yours (+1 DP per DNA)</option><option value="any">Partner DP can be higher (jump DP)</option></select>
         <select id="ex_path_p" aria-label="Partners"><option value="any">Partners: any Digimon</option><option value="nomega">Partners: no Mega</option><option value="rec">Partners: recruitable only</option><option value="own">Partners: only my list</option></select>
+        <label class="exchk"><input type="checkbox" id="ex_path_nodead" checked> Avoid Ultimates with no Mega form</label>
         <button type="button" class="btn" id="ex_path_go" style="margin-left:auto">Find path</button>
       </div>
       <div id="ex_path_out"></div>
@@ -747,6 +748,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
           <label class="check"><input type="checkbox" id="au_nomega"> Skip Megas in my list <small>Megas made along the route are fine</small></label>
           <label class="check"><input type="checkbox" id="au_nosaved" checked> Skip Digimon used in saved routes</label>
           <label class="check"><input type="checkbox" id="au_keepq" checked> Always pass on the higher quality at every DNA</label>
+          <label class="check"><input type="checkbox" id="au_nodead" checked> Avoid Ultimates with no Mega form <small>Your line never becomes one, so it keeps its Mega moves</small></label>
         </div>
       </div>
       <details class="group fold">
@@ -1030,6 +1032,8 @@ FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
 })();
 // Armageddemon: from Lv42 on, the next 10 level-ups grow ATK/DEF like Lv38-41 (patch notes)
 const AD_LATE_BOOST={Armageddemon:[42,51]};
+// an Ultimate that can't digivolve into any Mega (a dead end for Mega moves)
+function spDeadUlt(n){ const x=spFind(n); return !!x&&x.st===2&&!x.fuse&&!(x.e||[]).some(([t])=>SPECIES[t]&&SPECIES[t].st===3); }
 function spFusionOf(n){ const s=spFind(n); return s&&s.fuse?s.fuse:null; }
 function spGrades(n){ const s=spFind(n); return s&&s.g?{n:s.n,g:s.g}:null; }
 // growth class after Lv41 (fusions drop back to the base Digimon's grades)
@@ -1490,6 +1494,7 @@ function autoSearch(groups,o){
   const lineSps=st=>{ const l=st.line, a=[l.sp]; (l.evos||[]).forEach(e=>{ a.push(e.from); }); return a.filter(Boolean); };
   const isGood=st=>!GOOD||lineSps(st).some(n=>GOOD.has(n));
   const maxRec=o.maxRec||0;
+  const DEAD=o.noDead?(n=>spDeadUlt(n)&&!(tgt&&n===tgt.n)):(()=>false);
   const DIST=o.startGi!=null&&tgt?spDistTo(tgt,groups,maxSteps):null;
   const mk=(line,used,steps,exp,start,path,rec)=>({line,used,steps,exp,start,path,rec:rec||0,total:tot5(line)});
   const lvlKey=st=>Math.min(st.line.maxLevel,target);
@@ -1547,7 +1552,7 @@ function autoSearch(groups,o){
     if(res.level>cap){ if(pre.level>cap) return; res=growL(pre,null,cap); }
     const fb=spBreed(M,res); if(!fb) return;
     if(fb.quality!==M.quality) return;                 // safety: never accept a route that loses your main's quality
-    const fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok) return;
+    const fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok||DEAD(ok.sp)) return;
     const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
     sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
   };
@@ -1574,6 +1579,7 @@ function autoSearch(groups,o){
         }
         const born=spBreed(A,P); if(!born) continue;
         const grown=growL(born,null,null);
+        if(DEAD(grown.sp)) continue;                    // line would be stuck at an Ultimate with no Mega form
         const used=st.used.slice(); const id=g.ids[used[gi]]; used[gi]++;
         const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel);
         next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,born,grown,prev:A,pg:P,capA:A!==st.line,capP:P!==g.grown}]),nrec));
@@ -1775,14 +1781,14 @@ $('au_run').addEventListener('click',()=>{
         SPECIES.filter(x=>x.st>=1).forEach(x=>{ const dp=M.dp+1, r=spDnaResult(M.sp,x.n,dp); if(r){ const end=spPathFrom(r,dp).slice(-1)[0]; made.set(end,(made.get(end)||0)+1); } });
         const top=[...made.entries()].sort((a,b)=>b[1]-a[1]).map(([n])=>esc(n));
         res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
-    const R=autoSearch(groups,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,startGi});
+    const R=autoSearch(groups,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,startGi});
     let RR=R, recGroups=null;
     if(!R.fast&&$('au_rec_on').checked){
       const stages=[...($('au_rec_low').checked?[0,1]:[]),...($('au_rec_ult').checked?[2]:[]),...($('au_rec_mega').checked?[3]:[])];
       if(stages.length){
         recGroups=recruitGroups(stages,cl(numv('au_rec_q',50),0,100));
         const all=groups.concat(recGroups), mr=cl(numv('au_rec_max',2),1,4);
-        RR=autoSearch(all,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,maxRec:mr,startGi});
+        RR=autoSearch(all,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,maxRec:mr,startGi});
         if(RR.fast){
           const diag=diagnose(groups,{mainIdx,maxQ,noMega:$('au_nomega').checked,places,tgt,reserved});
           const pick=RR[mode==='all'?'bal':mode]||RR.fast;
@@ -1929,7 +1935,7 @@ function exPath(){
   if(mode==='rec') parts=parts.filter(n=>!NO_RECRUIT.test(spNorm(n)));
   if(mode==='own') parts=parts.filter(exOwn);
   if(!parts.length){ out.innerHTML='<p class="hint">No partners left with this setting.</p>'; return; }
-  const jump=$('ex_path_dp').value==='any';
+  const jump=$('ex_path_dp').value==='any', noDead=$('ex_path_nodead').checked;
   // fast DNA lookup for the search
   const swMap={}; SP_DPSW.forEach(x=>{ (swMap[x.f.toLowerCase()]=swMap[x.f.toLowerCase()]||[]).push(x); });
   const baseC=new Map(), dna=(a,b,dp)=>{ const k=a+'|'+b; let n=baseC.get(k); if(n===undefined){ n=spDnaResult(a,b,null); baseC.set(k,n); } if(!n) return null;
@@ -1949,7 +1955,7 @@ function exPath(){
     for(const d of dpNext(st.dp)){
     for(const p of parts){ const c=dna(st.n,p,d); if(!c) continue;
       const path=spPathFrom(c,d);
-      for(let i=0;i<path.length;i++){ const kk=key(path[i],d), nv={from:k,n:path[i],dp:d,partner:p,born:c,via:i,path,jump:d>st.dp+1,depth:st.depth+1,sum:st.sum+d}, old=prev.get(kk);
+      for(let i=0;i<path.length;i++){ if(noDead&&path[i]!==goal&&spDeadUlt(path[i])) continue; const kk=key(path[i],d), nv={from:k,n:path[i],dp:d,partner:p,born:c,via:i,path,jump:d>st.dp+1,depth:st.depth+1,sum:st.sum+d}, old=prev.get(kk);
         if(old){ if(old.depth===nv.depth&&nv.sum<old.sum) prev.set(kk,nv); continue; }
         prev.set(kk,nv); q.push(kk);
         if(path[i]===goal&&(!found||better(nv,prev.get(found)))){ found=kk; fdepth=nv.depth; } } } }
