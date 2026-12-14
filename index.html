@@ -484,6 +484,20 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
 small.good{color:var(--good)}
+.dnast{width:100%;max-width:520px;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.dnast th,.dnast td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.dnast td{font-family:var(--num);font-size:16px;line-height:1}
+.dnast thead th{color:var(--muted);font-weight:700;font-size:11.5px}
+.dnast tbody th{text-align:left;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.dnast th small{color:var(--muted);font-weight:500}
+.dnast .tt{font-weight:800}
+.dnast td.tt{border-left:1px solid var(--line)}
+.dnast tr.birth th,.dnast tr.birth td{color:var(--muted)}
+.dnast tr.max th,.dnast tr.max td{font-weight:800;border-bottom:0}
+.fbox .dnast{font-size:11.5px;table-layout:fixed}.fbox .dnast td{font-size:14px}
+.fbox .dnast th,.fbox .dnast td{padding:3px 3px}
+.fbox .dnast tbody th{width:31%;max-width:none}
+.fbox .dnast thead th:first-child{width:31%}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -1756,7 +1770,7 @@ function routeSteps(r,groups,main,party){
     if(ev===0.5){ prepList.forEach(s=>{ const q=s.q, b=q.born, Pa=q.a.P, Pb=q.b.P;
         h+=`<div class="planrow prep"><span class="pidx">P${s.pk}</span><div class="pbody" style="display:block"><span class="dnatag">Prep P${s.pk}</span> ${s.use==='your line'?'Make the Digimon your line starts from':`Make a stronger partner for ${s.use}`}: ${unitLong(q.a.id)} as ${spTag(Pa.sp,Pa.stage)} (Lv${Pa.level}, Q${Pa.quality}) + ${unitLong(q.b.id)} as ${spTag(Pb.sp,Pb.stage)} (Lv${Pb.level}, Q${Pb.quality}).
           The child is ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span>, max level <b>${b.maxLevel}</b>, Q${b.quality}, DP ${b.dp}. Level it to Lv${s.P.level}${s.P.evos.length?`, digivolving ${evoText(s.P)}`:''}, then use it ${s.use==='your line'?'as your line':'in '+s.use}.
-          <div class="stats-line">Stats at birth ${statStr(b)} → after levelling ${statStr(s.P)}</div></div></div>`; }); continue; }
+          ${dnaStatTable(Pa,Pb,b,s.P,esc(UD(q.a.id).name||'Parent A'),esc(UD(q.b.id).name||'Parent B'))}</div></div>`; }); continue; }
     if(ev>n) break;
     const s=steps[ev-1], A=s.A, P=s.P, b=s.born;
     const hi=Math.max(A.level,P.level), lo=Math.min(A.level,P.level);
@@ -1773,7 +1787,7 @@ function routeSteps(r,groups,main,party){
     }
     h+=`<div class="planrow"><span class="pidx">${s.k}</span><div class="pbody" style="display:block"><span class="dnatag">DNA ${s.k}</span> Your line ${spTag(A.sp,A.stage)} (Lv${A.level}, ${qStr(A)}, DP ${A.dp}) + ${s.p.prep?`<b>prepared partner P${s.pk}</b>`:unitLong(s.p.id)} as ${spTag(P.sp,P.stage)} (Lv${P.level}).
       The child is ${art} ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span> at Lv${b.level}, DP ${b.dp}, max level ${hi} + ${lo}÷5 = <b>${b.maxLevel}</b>, ${qStr(b)} from ${qFrom}${b.qb?' (+10 from the fusion line)':''}.
-      ${notes}<div class="stats-line">Stats at birth ${statStr(b)} → after levelling ${statStr(s.G)}</div></div></div>`;
+      ${notes}${dnaStatTable(A,P,b,s.G,'Your line',s.p.prep?`Prep P${s.pk}`:esc(UD(s.p.id).name||'Partner'))}</div></div>`;
   }
   if(main&&r.fin){
     const M=main.grown, fb=r.fin.born, fg=r.fin.grown, R=r.res;
@@ -1783,7 +1797,7 @@ function routeSteps(r,groups,main,party){
       <b style="color:var(--good)">Q${fb.quality} kept from your main</b> (${M.level>R.level?'it is the higher-level parent':'same level, higher quality'}).
       Then raise it to Lv${fg.level}${fg.evos.length?`, digivolving ${evoText(fg)}`:''}${fg.stopped?' <b>and stop digivolving there</b>':''}.
       ${REQ.length?`<div style="font-size:12px">Inherits ${fb.H&REQ_ALL?mvList(fb.H&REQ_ALL):'nothing required'}; ends knowing ${fg.K&REQ_ALL?mvList(fg.K&REQ_ALL):'none of the required moves'}.</div>`:''}
-      <div class="stats-line">Stats at birth ${statStr(fb)} → at max ${statStr(fg)}</div></div></div>`;
+      ${dnaStatTable(R,M,fb,fg,'Your line','Your main')}</div></div>`;
   } else {
     // closing row: what the line ends up as
     const F=r.line;
@@ -1795,6 +1809,13 @@ function routeSteps(r,groups,main,party){
   return h;
 }
 // ----- tree view: your line down the middle, each DNA partner branching in from the side -----
+// stat table for one DNA: both parents as they go in, the child at birth, and the child after levelling
+function dnaStatTable(A,B,born,G,la,lb){
+  const f=flo, row=(l,g,cls)=>{ const x=f(g); return `<tr${cls?` class="${cls}"`:''}><th>${l}</th><td>${x.hp}</td><td>${x.mp}</td><td>${x.atk}</td><td>${x.def}</td><td>${x.spd}</td><td class="tt">${x.hp+x.mp+x.atk+x.def+x.spd}</td></tr>`; };
+  return `<table class="dnast"><thead><tr><th></th><th>HP</th><th>MP</th><th>ATK</th><th>DEF</th><th>SPD</th><th class="tt">Total</th></tr></thead><tbody>`+
+    row(`${la||'Parent A'} <small>Lv${A.level}</small>`,A)+row(`${lb||'Parent B'} <small>Lv${B.level}</small>`,B)+
+    row(`Child at birth <small>Lv${born.level}</small>`,born,'birth')+row(`Child at <small>Lv${G.level}${G.level===G.maxLevel?' (max)':''}</small>`,G,'max')+`</tbody></table>`;
+}
 function routeTree(r,groups,main,party){
   const {steps,jobs,n,S0,prepList,sq}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party||9), PH=ses.phases;
   const evo=g=>g.evos&&g.evos.length?` → ${g.evos.map(e=>{ const x=spFind(e.to); return spTag(e.to,x?x.st:0); }).join(' → ')}${g.stopped?' <small class="good">(stop here)</small>':''}`:'';
@@ -1808,14 +1829,14 @@ function routeTree(r,groups,main,party){
     ses[pi].forEach(list=>rows.push({par:false,html:[sess(list)]}));
     const ev=pi+1<PH.length?PH[pi+1]:n+1;
     if(ev===0.5){ rows.push({par:prepList.length>1,html:prepList.map(s=>`<div class="fbox fdna fprep"><div class="fhead">Prep P${s.pk} <span class="muted">→ ${s.use==='your line'?'your line':'partner for '+s.use}</span></div>`+
-        par(unitName(s.q.a.id),s.q.a.P)+'<div class="fplus">+</div>'+par(unitName(s.q.b.id),s.q.b.P)+kid(s.q.born)+`</div>`)}); continue; }
+        par(unitName(s.q.a.id),s.q.a.P)+'<div class="fplus">+</div>'+par(unitName(s.q.b.id),s.q.b.P)+kid(s.q.born)+dnaStatTable(s.q.a.P,s.q.b.P,s.q.born,s.P,esc(UD(s.q.a.id).name||'Parent A'),esc(UD(s.q.b.id).name||'Parent B'))+`</div>`)}); continue; }
     if(ev>n) break;
     const st=steps[ev-1];
     rows.push({par:false,html:[`<div class="fbox fdna"><div class="fhead">DNA ${st.k}</div>`+par('Your line',st.A,` · DP ${st.A.dp}`)+'<div class="fplus">+</div>'+
-      par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P)+kid(st.born)+`</div>`]});
+      par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P)+kid(st.born)+dnaStatTable(st.A,st.P,st.born,st.G,'Your line',st.p.prep?`Prep P${st.pk}`:esc(UD(st.p.id).name||'Partner'))+`</div>`]});
   }
   if(main&&r.fin){ const M=main.grown, fb=r.fin.born;
-    rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+`</div>`]}); }
+    rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+dnaStatTable(r.res,M,fb,r.fin.grown,'Your line','Your main')+`</div>`]}); }
   const F=main&&r.fin?r.fin.grown:r.line, Fb=main&&r.fin?r.fin.born:(steps.length?steps[steps.length-1].born:S0);
   rows.push({par:false,html:[`<div class="fbox fend"><div class="fhead">Result</div><div class="fitem">${spTag(F.sp,F.stage)} <span class="muted">${STAGES[F.stage]}</span>${F!==Fb&&Fb.sp!==F.sp?` <span class="muted">(level to ${F.level}${F.stopped?', stop digivolving at the target':''})</span>`:''}</div><div class="fitem muted">Max Lv <b>${F.maxLevel}</b> · ${qStr(F)} · DP ${F.dp}</div><div class="tstat">${statStr(F)}</div></div>`]});
   return `<div class="rtree flow">`+rows.map((rw,i)=>(i?`<div class="fline${rw.par||rows[i-1].par?' fsplit':''}"></div>`:'')+`<div class="frow${rw.par?' fpar-row':''}">${rw.html.join('')}</div>`).join('')+`</div>`;
