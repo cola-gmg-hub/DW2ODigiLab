@@ -1784,6 +1784,13 @@ function routeSteps(r,groups,main,party){
       Then raise it to Lv${fg.level}${fg.evos.length?`, digivolving ${evoText(fg)}`:''}${fg.stopped?' <b>and stop digivolving there</b>':''}.
       ${REQ.length?`<div style="font-size:12px">Inherits ${fb.H&REQ_ALL?mvList(fb.H&REQ_ALL):'nothing required'}; ends knowing ${fg.K&REQ_ALL?mvList(fg.K&REQ_ALL):'none of the required moves'}.</div>`:''}
       <div class="stats-line">Stats at birth ${statStr(fb)} → at max ${statStr(fg)}</div></div></div>`;
+  } else {
+    // closing row: what the line ends up as
+    const F=r.line;
+    h+=`<div class="planrow final"><span class="pidx" aria-label="Result">★</span><div class="pbody" style="display:block">
+      <b>Result:</b> ${spTag(F.sp,F.stage)} <span class="muted">(${STAGES[F.stage]})</span> at Lv${F.level}, max level <b>${F.maxLevel}</b>, ${qStr(F)}, DP ${F.dp}${F.stopped?'. <b>Stop digivolving at the target.</b>':'.'}
+      ${REQ.length?`<div style="font-size:12px">Knows ${F.K&REQ_ALL?mvList(F.K&REQ_ALL):'none of the required moves'}.</div>`:''}
+      <div class="stats-line">Final stats ${statStr(F)} · total ${tot5(F)}</div></div></div>`;
   }
   return h;
 }
