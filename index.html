@@ -422,6 +422,33 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .mvtag.t-poison{border-color:#9B6BE0}.mvtag.t-confuse{border-color:#E07BC4}.mvtag.t-stun,.mvtag.t-paralyze{border-color:#E8C33A}
 .mvtag.t-seal{border-color:#8A93B8}.mvtag.t-buff{border-color:var(--good)}.mvtag.t-debuff{border-color:var(--bad)}.mvtag.t-heal,.mvtag.t-cure{border-color:#5FE1FF}
 
+/* route tree view */
+.au-route .rtree{display:none}
+.au-route.tree-on .rtree{display:block}
+.au-route.tree-on .timeline{display:none}
+.rtree{margin-top:16px;--sp:22px}
+.tnode{position:relative;border:2px solid var(--win-bd,var(--line));border-radius:4px;background:var(--panel-2);padding:10px 12px;font-size:13.5px}
+.tline{border-color:var(--accent)}
+.tend{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.ttag{position:absolute;top:-10px;left:10px;font:700 11px var(--pix,var(--body));background:var(--accent);color:var(--ink);padding:1px 7px;border-radius:3px}
+.tsp{font-size:15px;margin-top:2px}
+.tevo{font-size:13.5px}
+.tevo small{color:var(--good)}
+.tmeta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.tstat{font-family:var(--num);font-size:16px;color:var(--muted);margin-top:2px}
+.twho{font-size:12.5px}
+.tdna{position:relative;padding:14px 0 14px 64px}
+.tdna::before{content:"";position:absolute;left:var(--sp);top:0;bottom:0;border-left:3px solid var(--accent)}
+.tdna::after{content:"";position:absolute;left:calc(var(--sp) - 6px);bottom:-2px;border:7.5px solid transparent;border-top:9px solid var(--accent);border-bottom:0}
+.tstep{position:absolute;left:calc(var(--sp) + 10px);top:50%;transform:translateY(-50%);font:700 11px var(--pix,var(--body));color:var(--accent);writing-mode:vertical-rl;rotate:180deg;white-space:nowrap}
+.tfod{border-style:dashed}
+.tfod::before{content:"";position:absolute;right:100%;top:50%;width:calc(64px - var(--sp) - 3px);border-top:2px dashed var(--muted)}
+.tplus{position:absolute;left:-12px;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:var(--panel-2);border:2px solid var(--muted);display:grid;place-items:center;font:800 13px/1 var(--body);color:var(--fg)}
+.trec{border-color:var(--spd)}
+.tmain{border-color:var(--good)}
+.tfinal::before,.tfinal::after{border-color:var(--good) transparent transparent;}
+.tfinal::before{border-left-color:var(--good)}
+@media (max-width:560px){.tdna{padding-left:46px}.rtree{--sp:14px}.tfod::before{width:calc(46px - var(--sp) - 3px)}}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -1677,6 +1704,25 @@ function routeSteps(r,groups,main,party){
   }
   return h;
 }
+// ----- tree view: your line down the middle, each DNA partner branching in from the side -----
+function routeTree(r,groups,main){
+  const {steps,S0}=routeModel(r,groups,main), sd=UD(r.start.id);
+  const evo=(g)=>g.evos&&g.evos.length?` <span class="tevo">→ ${g.evos.map(e=>spTag(e.to,STAGES.indexOf(STAGES[spFind(e.to)?spFind(e.to).st:0]))).join(' → ')}${g.stopped?' <small>(stop here)</small>':''}</span>`:'';
+  const meta=(from,g,extra)=>`<div class="tmeta">Lv ${from}${g.level>from?` → <b>${g.level}</b>`:''} · max ${g.maxLevel} · ${qStr(g)} · DP ${g.dp}${extra||''}</div>`;
+  const who=id=>`<div class="twho">${unitName(id)}${id<0?'':` <span class="muted">${esc(UD(id).place||'')}</span>`}</div>`;
+  let h=`<div class="rtree">`;
+  h+=`<div class="tnode tline"><span class="ttag">Start</span>${who(r.start.id)}<div class="tsp">${spTag(sd.species?spOfRoster(sd)||S0.sp:S0.sp,sd.stage)}${S0.evos.length?evo(S0):''}</div>${meta(sd.level,S0)}</div>`;
+  steps.forEach(st=>{
+    const P=st.P, b=st.born, G=st.G;
+    h+=`<div class="tdna"><span class="tstep">DNA ${st.k}</span><div class="tnode tfod${st.p.id<0?' trec':''}"><span class="tplus">+</span>${who(st.p.id)}<div class="tsp">${spTag(P.sp,P.stage)}</div>${meta(st.d.level,P)}</div></div>`;
+    h+=`<div class="tnode tline"><span class="ttag">Child ${st.k}</span><div class="tsp">${spTag(b.sp,b.stage)} <span class="muted">${STAGES[b.stage]}</span>${evo(G)}</div>${meta(b.level,G)}<div class="tstat">${statStr(G)}</div></div>`;
+  });
+  if(main&&r.fin){ const M=main.grown, fb=r.fin.born, fg=r.fin.grown;
+    h+=`<div class="tdna tfinal"><span class="tstep">Final</span><div class="tnode tfod tmain"><span class="tplus">+</span>${who(main.idx)}<div class="tsp">${spTag(M.sp,M.stage)} <span class="muted">your main</span></div>${meta(ROSTER[main.idx].level,M)}</div></div>`;
+    h+=`<div class="tnode tline tend"><span class="ttag">Result</span><div class="tsp">${spTag(fb.sp,fb.stage)} <span class="muted">${STAGES[fb.stage]}</span>${evo(fg)}</div>${meta(fb.level,fg)}<div class="tstat">${statStr(fg)}</div></div>`;
+  } else if(steps.length) h=h.replace(/(<div class="tnode tline)(?![\s\S]*<div class="tnode tline)/,'$1 tend');
+  return h+`</div>`;
+}
 function fodderChecklist(r,groups,main){
   if(!REQ.length) return '';
   const {steps,S0}=routeModel(r,groups,main), rows=[];
@@ -1725,6 +1771,12 @@ $('au_res').addEventListener('click',e=>{
     used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>`#${i+1} ${ROSTER[i].name}`),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name)});
   saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
 });
+// Steps / Tree switch on every route card (also on saved routes); the choice is remembered
+let RVIEW='steps'; try{ RVIEW=localStorage.getItem('dw2rview')||'steps'; }catch(e){}
+function applyRView(root){ (root||document).querySelectorAll('.au-route').forEach(c=>{ c.classList.toggle('tree-on',RVIEW==='tree');
+  c.querySelectorAll('.rview button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===RVIEW))); }); }
+document.addEventListener('click',e=>{ const b=e.target.closest('.rview button'); if(!b) return; RVIEW=b.dataset.v; try{ localStorage.setItem('dw2rview',RVIEW); }catch(x){} applyRView(); });
+new MutationObserver(()=>applyRView()).observe(document.body,{childList:true,subtree:true});
 renderSaved();
 function routeCard(r,title,color,groups,main,party){
   const id='au_t_'+Math.random().toString(36).slice(2);
@@ -1733,10 +1785,10 @@ function routeCard(r,title,color,groups,main,party){
   ROUTE_META[id]={title,ids:[r.start.id,...r.path.map(p=>p.id)],main:main?main.idx:null,
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps} DNA${main?' + final':''} · total ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
-    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px">${title}<button type="button" class="imp-btn au-save" data-k="${id}" style="margin-left:auto">Save route</button></h2>
+    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">Save route</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps}</b> DNA${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${r.path.length+1}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>Total <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
-    <div class="timeline">${routeSteps(r,groups,main,party)}</div>${fodderChecklist(r,groups,main)}</div>`;
+    <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main)}${fodderChecklist(r,groups,main)}</div>`;
   return {html,fill:()=>statTiles($(id),flo(F),null)};
 }
 
