@@ -826,6 +826,7 @@ small.good{color:var(--good)}
           <label class="check"><input type="checkbox" id="au_nosaved" checked> Skip Digimon used in saved routes</label>
           <label class="check"><input type="checkbox" id="au_keepq" checked> Always pass on the higher quality at every DNA</label>
           <label class="check"><input type="checkbox" id="au_prep" checked> Strongest may prepare partners <small>Breeds two of your Digimon into a stronger partner first, using more Digimon and party slots for higher stats. Not used for Fastest, or when moves are required.</small></label>
+          <label class="check"><input type="checkbox" id="au_noweak" checked> Never make the line weaker <small>Balanced and Strongest: every DNA's child, at its new max, must have at least the ATK+DEF+SPD your line had before it (or both parents, for the final DNA)</small></label>
           <label class="check"><input type="checkbox" id="au_nodead" checked> Avoid Ultimates with no Mega form <small>Your line never becomes one, so it keeps its Mega moves</small></label>
         </div>
       </div>
@@ -1667,6 +1668,7 @@ function autoSearch(groups,o){
     const fb=spBreed(M,res); if(!fb) return;
     if(fb.quality!==M.quality) return;                 // safety: never accept a route that loses your main's quality
     const fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok||DEAD(ok.sp)) return;
+    if(o.noWeaker&&tot5(ok)<Math.max(tot5(st.line),tot5(main.grown))) return;
     const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
     sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
   };
@@ -1699,7 +1701,8 @@ function autoSearch(groups,o){
         }
         const born=spBreed(A,P); if(!born) continue;
         const grown=growL(born,null,null);
-        if(DEAD(grown.sp)) continue;                    // line would be stuck at an Ultimate with no Mega form
+        if(DEAD(grown.sp)) continue;
+        if(o.noWeaker&&tot5(grown)<tot5(st.line)) continue;      // the child must not end weaker than the line was                    // line would be stuck at an Ultimate with no Mega form
         const used=st.used.slice(); let id, prep=null;
         if(g.prep){ const [x,y]=g.prep; const ia=groups[x.gi].ids[used[x.gi]++], ib=groups[y.gi].ids[used[y.gi]++]; id=ia; prep={a:{gi:x.gi,id:ia,P:x.P},b:{gi:y.gi,id:ib,P:y.P},born:g.pre}; }
         else { id=g.ids[used[gi]]; used[gi]++; }
@@ -1725,6 +1728,12 @@ function autoSearch(groups,o){
 // With ATK+DEF+SPD scoring, also search with all-5-stat scoring and keep whichever Strongest / Balanced
 // ends with the higher ATK+DEF+SPD (the beam keeps different partial routes under each score).
 function searchBoth(base,rec,o,mode,usePrep){
+  if(o.noWeaker&&mode!=='fast'){ const R=searchBoth1(base,rec,o,mode,usePrep);
+    if(R.fast){ if(mode==='all'){ const F=searchBoth1(base,rec,{...o,noWeaker:false},'fast',false); if(F.fast){ F.fast.G=F.fast.G||F.best.G; R.fast=F.fast; } } return R; }
+    const R0=searchBoth1(base,rec,{...o,noWeaker:false},mode,usePrep); R0.weakerFallback=true; return R0; }
+  return searchBoth1(base,rec,o,mode,usePrep);
+}
+function searchBoth1(base,rec,o,mode,usePrep){
   const build=()=>base.concat(usePrep?prepGroups(base,{keepQ:o.keepQ,top:50}):[],rec||[]);
   const tag=(R,G)=>{ [R.fast,R.strong,R.bal,R.best].forEach(r=>{ if(r) r.G=G; }); return R; };
   const g1=build(), R=tag(autoSearch(g1,o),g1); R.nPrep=g1.length-base.length-(rec?rec.length:0);
@@ -1984,7 +1993,7 @@ $('au_run').addEventListener('click',()=>{
         res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
     // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
     const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
-    const sOpt={target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,startGi};
+    const sOpt={target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
     const R=searchBoth(groups,null,sOpt,mode,usePrep), groupsP=R.best&&R.best.G||groups;
     let RR=R, recGroups=null;
     if(!R.fast&&$('au_rec_on').checked){
@@ -2025,6 +2034,8 @@ $('au_run').addEventListener('click',()=>{
     let why=`Found ${R.count.toLocaleString()} routes that reach the finish line. <b>Fastest</b>: ${R.fast.dnas} DNA. `+
       (R.bal!==R.fast?`<b>Balanced</b> (up to ${extra} extra DNA): ${R.bal.dnas} DNA for ${cmp(R.fast,R.bal)} over the fastest. `:`<b>Balanced</b> is the same as the fastest (extra DNA within ${extra} didn't help). `)+
       (R.strong!==R.bal?`<b>Strongest</b>: ${R.strong.dnas} DNA for ${cmp(R.fast,R.strong)} over the fastest.`:`<b>Strongest</b> is the same as balanced.`);
+    if(R.weakerFallback) why+=` <b>No route reaches the finish line without making your line weaker at some DNA, so these routes may have a weaker child somewhere.</b>`;
+    else if(sOpt.noWeaker&&mode!=='fast') why+=` Every DNA in Balanced and Strongest gives a child at least as strong (ATK+DEF+SPD) as your line before it.`;
     if(usePrep) why+=` ${R.nPrep} prepared partners were tried (two of your Digimon bred into one stronger partner first).`;
     why+=` Each DNA adds 1 DP (higher parent's DP + 1). DP decides some DNA results and which Digimon it digivolves into.`;
     if(fromMain) why+=` Every route starts from ${unitName(mainIdx)}.`;
