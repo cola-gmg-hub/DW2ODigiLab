@@ -451,6 +451,11 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .tfinal::before,.tfinal::after{border-color:var(--good) transparent transparent;}
 .tfinal::before{border-left-color:var(--good)}
 @media (max-width:560px){.tdna{padding-left:46px}.rtree{--sp:14px}.tfod::before{width:calc(46px - var(--sp) - 3px)}}
+.planrow.prep .pidx{background:var(--spd);color:var(--ink);font-size:11px}
+.tprep{border-color:var(--atk)}
+.tsub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.tmini{flex:1;min-width:150px;border:1px solid var(--line);border-radius:3px;padding:5px 8px;font-size:12.5px;background:color-mix(in srgb,var(--panel-2) 70%,transparent)}
+.tmplus{font-weight:800;color:var(--muted)}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -777,6 +782,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
           <label class="check"><input type="checkbox" id="au_nomega"> Skip Megas in my list <small>Megas made along the route are fine</small></label>
           <label class="check"><input type="checkbox" id="au_nosaved" checked> Skip Digimon used in saved routes</label>
           <label class="check"><input type="checkbox" id="au_keepq" checked> Always pass on the higher quality at every DNA</label>
+          <label class="check"><input type="checkbox" id="au_prep" checked> Strongest may prepare partners <small>Breeds two of your Digimon into a stronger partner first, using more Digimon and party slots for higher stats. Not used for Fastest, or when moves are required.</small></label>
           <label class="check"><input type="checkbox" id="au_nodead" checked> Avoid Ultimates with no Mega form <small>Your line never becomes one, so it keeps its Mega moves</small></label>
         </div>
       </div>
@@ -1453,6 +1459,29 @@ function autoPool(o){
   return {groups,info};
 }
 
+// prepared partners: the child of two of your Digimon, grown to its max, used as one DNA partner.
+// Only kept when it beats both parents or reaches a species none of your Digimon is; best ones only.
+function prepGroups(groups,o){
+  const base=groups.map((g,gi)=>({g,gi})).filter(x=>!x.g.virt&&!x.g.start&&x.g.grown.stage>=1);
+  const poolSp=new Set(groups.flatMap(g=>[g.grown.sp,...(g.grown.evos||[]).map(e=>e.from)]).filter(Boolean));
+  const cands=[], t0=performance.now();
+  for(let i=0;i<base.length;i++) for(let j=i;j<base.length;j++){
+    const a=base[i], b=base[j]; if(i===j&&a.g.ids.length<2) continue;
+    let A=a.g.grown, Bg=b.g.grown;
+    if(o.keepQ){ if(A.quality>Bg.quality&&Bg.level>A.level){ if(b.g.pre.level>A.level) continue; Bg=growL(b.g.pre,null,A.level); }
+      else if(Bg.quality>A.quality&&A.level>Bg.level){ if(a.g.pre.level>Bg.level) continue; A=growL(a.g.pre,null,Bg.level); } }
+    const born=spBreed(A,Bg); if(!born||born.stage<1&&born.maxLevel<11) continue;
+    const grown=growL(born,null,null); if(grown.stage<1) continue;
+    const t=tot5(grown), newSp=grown.sp&&!poolSp.has(grown.sp);
+    if(t<=Math.max(tot5(a.g.grown),tot5(b.g.grown))&&!newSp) continue;
+    cands.push({prep:[{gi:a.gi,P:A},{gi:b.gi,P:Bg}],ids:[-1],pre:born,grown,t,
+      exp:expCost(a.g.pre.level,A.level)+expCost(b.g.pre.level,Bg.level)+expCost(born.level,born.maxLevel)});
+  }
+  cands.sort((x,y)=>y.t-x.t);
+  const keep=new Set(cands.slice(0,o.top||50)), bySp=new Map();
+  cands.forEach(c=>{ const k=c.grown.sp||'?'; if(!bySp.has(k)) bySp.set(k,c); }); bySp.forEach(c=>keep.add(c));
+  return [...keep];
+}
 // species a DNA child becomes as it levels (no growth needed): [born, evolve1, ...]
 const _pathCache=new Map();
 function spPathFrom(n,dp){ const k=n+'|'+dp; if(_pathCache.has(k)) return _pathCache.get(k);
@@ -1585,7 +1614,7 @@ function autoSearch(groups,o){
     const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
     sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
   };
-  let beam=groups.map((g,gi)=>{ if(o.startGi!=null&&gi!==o.startGi) return null; if((g.virt?1:0)>maxRec) return null; const used=new Uint16Array(G); used[gi]=1; return mk(g.grown,used,0,g.exp,{gi,id:g.ids[0]},[],g.virt?1:0); }).filter(Boolean);
+  let beam=groups.map((g,gi)=>{ if(g.prep) return null; if(o.startGi!=null&&gi!==o.startGi) return null; if((g.virt?1:0)>maxRec) return null; const used=new Uint16Array(G); used[gi]=1; return mk(g.grown,used,0,g.exp,{gi,id:g.ids[0]},[],g.virt?1:0); }).filter(Boolean);
   const pCache=new Map();
   beam=dedupe(beam); beam.forEach(check); beam=prune(beam);
   for(let step=1;step<=maxSteps;step++){
@@ -1593,7 +1622,9 @@ function autoSearch(groups,o){
     for(const st of beam){
       const lastP=st.path.length?st.path[st.path.length-1]:null, Apre=lastP?lastP.born:groups[st.start.gi].pre, aCache=new Map();
       for(let gi=0;gi<G;gi++){
-        const g=groups[gi]; if(st.used[gi]>=g.ids.length) continue;
+        const g=groups[gi];
+        if(g.prep){ const [x,y]=g.prep; if(x.gi===y.gi?st.used[x.gi]+2>groups[x.gi].ids.length:(st.used[x.gi]>=groups[x.gi].ids.length||st.used[y.gi]>=groups[y.gi].ids.length)) continue; }
+        else if(st.used[gi]>=g.ids.length) continue;
         const nrec=st.rec+(g.virt?1:0); if(nrec>maxRec) continue;
         let A=st.line, P=g.grown;
         if(o.keepQ){
@@ -1609,22 +1640,25 @@ function autoSearch(groups,o){
         const born=spBreed(A,P); if(!born) continue;
         const grown=growL(born,null,null);
         if(DEAD(grown.sp)) continue;                    // line would be stuck at an Ultimate with no Mega form
-        const used=st.used.slice(); const id=g.ids[used[gi]]; used[gi]++;
-        const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel);
-        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,born,grown,prev:A,pg:P,capA:A!==st.line,capP:P!==g.grown}]),nrec));
+        const used=st.used.slice(); let id, prep=null;
+        if(g.prep){ const [x,y]=g.prep; const ia=groups[x.gi].ids[used[x.gi]++], ib=groups[y.gi].ids[used[y.gi]++]; id=ia; prep={a:{gi:x.gi,id:ia,P:x.P},b:{gi:y.gi,id:ib,P:y.P},born:g.pre}; }
+        else { id=g.ids[used[gi]]; used[gi]++; }
+        const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel)+(g.prep?g.exp-expCost(g.pre.level,g.grown.level):0);
+        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,prep,born,grown,prev:A,pg:P,capA:A!==st.line,capP:P!==g.grown}]),nrec));
       }
     }
     if(!next.length) break;
     const un=dedupe(next); un.forEach(check); beam=prune(un);
   }
   let fast=null,strong=null;
-  const better=(a,b)=>a.total>b.total||(a.total===b.total&&(a.steps<b.steps||(a.steps===b.steps&&a.exp<b.exp)));
+  sols.forEach(x=>{ x.preps=x.path.filter(p=>p.prep).length; x.dnas=x.steps+x.preps; });
+  const better=(a,b)=>a.total>b.total||(a.total===b.total&&(a.dnas<b.dnas||(a.dnas===b.dnas&&a.exp<b.exp)));
   if(sols.length){ const mr=Math.min(...sols.map(x=>x.rec||0)); for(let i=sols.length-1;i>=0;i--) if((sols[i].rec||0)>mr) sols.splice(i,1); }   // fewest recruits first
   for(const s of sols){
-    if(!fast||s.steps<fast.steps||(s.steps===fast.steps&&better(s,fast))) fast=s;
+    if(!fast||s.dnas<fast.dnas||(s.dnas===fast.dnas&&better(s,fast))) fast=s;
     if(!strong||better(s,strong)) strong=s;
   }
-  let bal=null; if(fast) for(const s of sols) if(s.steps<=fast.steps+o.extra&&(!bal||better(s,bal))) bal=s;
+  let bal=null; if(fast) for(const s of sols) if(s.dnas<=fast.dnas+o.extra&&(!bal||better(s,bal))) bal=s;
   return {fast,strong,bal,best,count:sols.length};
 }
 
@@ -1632,32 +1666,40 @@ function autoSearch(groups,o){
 function routeModel(r,groups,main){
   const n=r.path.length, sd=UD(r.start.id), sg=groups[r.start.gi];
   const lineAt=k=>k<n?r.path[k].prev:(main?r.res:r.line);       // line as used in DNA k+1 (or at the end)
-  const steps=r.path.map((p,k)=>({k:k+1,p,A:p.prev,P:p.pg||groups[p.gi].grown,d:UD(p.id),pre:groups[p.gi].pre,born:p.born,G:lineAt(k+1)}));
+  let pn=0;
+  const steps=r.path.map((p,k)=>({k:k+1,p,A:p.prev,P:p.pg||groups[p.gi].grown,d:p.prep?{level:p.prep.born.level}:UD(p.id),pre:groups[p.gi].pre,born:p.born,G:lineAt(k+1),pk:p.prep?++pn:0}));
   const jobs=[];
+  // prepared partners: level both parents, prep DNA (event 0.5, before DNA 1), then level the prepared child
+  steps.forEach(s=>{ if(!s.p.prep) return; const q=s.p.prep;
+    [q.a,q.b].forEach(x=>{ const d=ROSTER[x.id], pre=groups[x.gi].pre; if(x.P.level>d.level||x.P.evos.length) jobs.push({who:unitName(x.id),tag:`parent for prep P${s.pk}`,from:d.level,g:x.P,pre,avail:0,need:0.5}); }); });
   const S0=lineAt(0);
   if(S0.level>sd.level||S0.evos.length) jobs.push({who:`${unitName(r.start.id)}`,tag:'start',from:sd.level,g:S0,pre:sg.pre,avail:0,need:n?1:n+1});
   steps.forEach(s=>{
-    if(s.P.level>s.d.level||s.P.evos.length) jobs.push({who:unitName(s.p.id),tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0,need:s.k});
+    if(s.p.prep) jobs.push({who:`Prepared partner P${s.pk}`,tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0.5,need:s.k});
+    else if(s.P.level>s.d.level||s.P.evos.length) jobs.push({who:unitName(s.p.id),tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0,need:s.k});
     jobs.push({who:`DNA ${s.k} child`,tag:'your line',from:s.born.level,g:s.G,pre:s.born,avail:s.k,need:s.k+1,line:true});
   });
   if(main&&main.grown.level>ROSTER[main.idx].level) jobs.push({who:`${unitName(main.idx)} <span class="muted">(your main)</span>`,tag:'final DNA',from:ROSTER[main.idx].level,g:main.grown,pre:main.pre,avail:0,need:n+1});
-  return {steps,jobs,n,S0};
+  return {steps,jobs,n,S0,preps:pn};
 }
 // sessions[j] = levelling done after DNA j (j=0: before any DNA); a job must be done before DNA `need`
 function scheduleSessions(jobs,n,party){
   const todo=jobs.slice().sort((a,b)=>a.need-b.need||a.avail-b.avail), out=[];
-  for(let j=0;j<=n;j++){
+  const hasPrep=jobs.some(x=>x.need===0.5||x.avail===0.5);
+  const phases=[0,...(hasPrep?[0.5]:[]),...Array.from({length:n},(_,i)=>i+1)];
+  for(let pi=0;pi<phases.length;pi++){
+    const j=phases[pi], ev=pi+1<phases.length?phases[pi+1]:n+1;
     const avail=todo.filter(x=>!x.done&&x.avail<=j);
-    const must=avail.filter(x=>x.need===j+1);
-    const rest=avail.filter(x=>x.need>j+1);
+    const must=avail.filter(x=>x.need===ev);
+    const rest=avail.filter(x=>x.need>ev);
     const groupsJ=[];
     for(let i=0;i<must.length;i+=party) groupsJ.push(must.slice(i,i+party));
-    if(!groupsJ.length&&rest.length&&j===0) groupsJ.push([]);
+    if(!groupsJ.length&&rest.length&&j===0&&!hasPrep) groupsJ.push([]);
     if(groupsJ.length){ const last=groupsJ[groupsJ.length-1]; while(last.length<party&&rest.length) last.push(rest.shift()); }
     groupsJ.forEach(gj=>gj.forEach(x=>x.done=true));
     out.push(groupsJ.filter(gj=>gj.length));
   }
-  return out;
+  out.phases=phases; return out;
 }
 function sessionHtml(list,idx,party){
   return `<div class="planrow session"><span class="pidx" aria-label="Levelling session">↑</span>
@@ -1670,14 +1712,19 @@ function sessionHtml(list,idx,party){
         (learned?`, learns ${mvList(learned)}`:'')+`</div>`; }).join('')+`</div></div></div>`;
 }
 function routeSteps(r,groups,main,party){
-  const {steps,jobs,n,S0}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party);
+  const {steps,jobs,n,S0}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party), PH=ses.phases;
   let h=`<div class="planrow start"><span class="pidx">0</span><div class="pbody" style="display:block">Your line starts as ${unitLong(r.start.id)}.`+
     (REQ.length&&S0.K?` It knows ${mvList(S0.K&REQ_ALL)}.`:'')+`</div></div>`;
   let sn=0;
-  for(let j=0;j<=n;j++){
-    ses[j].forEach(list=>{ sn++; h+=sessionHtml(list,sn,party); });
-    if(j===n) break;
-    const s=steps[j], A=s.A, P=s.P, b=s.born;
+  for(let pi=0;pi<PH.length;pi++){
+    ses[pi].forEach(list=>{ sn++; h+=sessionHtml(list,sn,party); });
+    const ev=pi+1<PH.length?PH[pi+1]:n+1;
+    if(ev===0.5){ steps.filter(s=>s.p.prep).forEach(s=>{ const q=s.p.prep, b=q.born, Pa=q.a.P, Pb=q.b.P;
+        h+=`<div class="planrow prep"><span class="pidx">P${s.pk}</span><div class="pbody" style="display:block"><span class="dnatag">Prep P${s.pk}</span> Make a stronger partner for DNA ${s.k}: ${unitLong(q.a.id)} as ${spTag(Pa.sp,Pa.stage)} (Lv${Pa.level}, Q${Pa.quality}) + ${unitLong(q.b.id)} as ${spTag(Pb.sp,Pb.stage)} (Lv${Pb.level}, Q${Pb.quality}).
+          The child is ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span>, max level <b>${b.maxLevel}</b>, Q${b.quality}, DP ${b.dp}. Level it to Lv${s.P.level}${s.P.evos.length?`, digivolving ${evoText(s.P)}`:''}, then use it in DNA ${s.k}.
+          <div class="stats-line">Stats at birth ${statStr(b)} → after levelling ${statStr(s.P)}</div></div></div>`; }); continue; }
+    if(ev>n) break;
+    const s=steps[ev-1], A=s.A, P=s.P, b=s.born;
     const hi=Math.max(A.level,P.level), lo=Math.min(A.level,P.level);
     const qFrom=A.level>P.level?'your line (higher level)':P.level>A.level?`${unitName(s.p.id)} (higher level)`:'the higher-quality parent (same level)';
     const art=/^[AEIOU]/i.test(b.sp||STAGES[b.stage])?'an':'a';
@@ -1690,7 +1737,7 @@ function routeSteps(r,groups,main,party){
       if(b.H&REQ_ALL) notes+=`<div style="font-size:12px">The child inherits ${mvList(b.H&REQ_ALL)}${(s.G.K&b.H&REQ_ALL)===(b.H&REQ_ALL)?' and learns '+(popc(b.H&REQ_ALL)>1?'them':'it')+' while levelling':''}${s.G.H&REQ_ALL?`; <span class="warnrow">${mvList(s.G.H&REQ_ALL)} not learned yet at Lv${s.G.level}</span>`:''}.</div>`;
       if(b.lost&REQ_ALL) notes+=`<div style="font-size:12px;color:var(--bad)">Loses ${mvList(b.lost&REQ_ALL)} (still on a parent's to-learn list).</div>`;
     }
-    h+=`<div class="planrow"><span class="pidx">${s.k}</span><div class="pbody" style="display:block"><span class="dnatag">DNA ${s.k}</span> Your line ${spTag(A.sp,A.stage)} (Lv${A.level}, ${qStr(A)}, DP ${A.dp}) + ${unitLong(s.p.id)} as ${spTag(P.sp,P.stage)} (Lv${P.level}).
+    h+=`<div class="planrow"><span class="pidx">${s.k}</span><div class="pbody" style="display:block"><span class="dnatag">DNA ${s.k}</span> Your line ${spTag(A.sp,A.stage)} (Lv${A.level}, ${qStr(A)}, DP ${A.dp}) + ${s.p.prep?`<b>prepared partner P${s.pk}</b>`:unitLong(s.p.id)} as ${spTag(P.sp,P.stage)} (Lv${P.level}).
       The child is ${art} ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span> at Lv${b.level}, DP ${b.dp}, max level ${hi} + ${lo}÷5 = <b>${b.maxLevel}</b>, ${qStr(b)} from ${qFrom}${b.qb?' (+10 from the fusion line)':''}.
       ${notes}<div class="stats-line">Stats at birth ${statStr(b)} → after levelling ${statStr(s.G)}</div></div></div>`;
   }
@@ -1716,7 +1763,9 @@ function routeTree(r,groups,main){
   h+=`<div class="tnode tline"><span class="ttag">Start</span>${who(r.start.id)}<div class="tsp">${spTag(sd.species?spOfRoster(sd)||S0.sp:S0.sp,sd.stage)}${S0.evos.length?evo(S0):''}</div>${meta(sd.level,S0)}</div>`;
   steps.forEach(st=>{
     const P=st.P, b=st.born, G=st.G;
-    h+=`<div class="tdna"><span class="tstep">DNA ${st.k}</span><div class="tnode tfod${st.p.id<0?' trec':''}"><span class="tplus">+</span>${who(st.p.id)}<div class="tsp">${spTag(P.sp,P.stage)}</div>${meta(st.d.level,P)}</div></div>`;
+    const q=st.p.prep;
+    h+=`<div class="tdna"><span class="tstep">DNA ${st.k}</span><div class="tnode tfod${st.p.id<0?' trec':''}${q?' tprep':''}"><span class="tplus">+</span>${q?`<div class="twho"><b>Prepared partner P${st.pk}</b></div>`:who(st.p.id)}<div class="tsp">${q?`${spTag(q.born.sp,q.born.stage)} <span class="muted">${STAGES[q.born.stage]}</span>${evo(P)}`:spTag(P.sp,P.stage)}</div>${meta(st.d.level,P)}`+
+      (q?`<div class="tsub">${[q.a,q.b].map(x=>`<div class="tmini">${who(x.id)}<div>${spTag(x.P.sp,x.P.stage)} <span class="muted">Lv ${x.P.level} · Q${x.P.quality}</span></div></div>`).join('<span class="tmplus">+</span>')}</div>`:'')+`</div></div>`;
     h+=`<div class="tnode tline"><span class="ttag">Child ${st.k}</span><div class="tsp">${spTag(b.sp,b.stage)} <span class="muted">${STAGES[b.stage]}</span>${evo(G)}</div>${meta(b.level,G)}<div class="tstat">${statStr(G)}</div></div>`;
   });
   if(main&&r.fin){ const M=main.grown, fb=r.fin.born, fg=r.fin.grown;
@@ -1783,12 +1832,13 @@ renderSaved();
 function routeCard(r,title,color,groups,main,party){
   const id='au_t_'+Math.random().toString(36).slice(2);
   const F=main&&r.fin?r.fin.grown:r.line;
-  const {jobs,n}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party).reduce((a,x)=>a+x.length,0);
-  ROUTE_META[id]={title,ids:[r.start.id,...r.path.map(p=>p.id)],main:main?main.idx:null,
-    summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps} DNA${main?' + final':''} · total ${r.total}`};
+  const {jobs,n,preps}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party).reduce((a,x)=>a+x.length,0);
+  const uids=[r.start.id,...r.path.flatMap(p=>p.prep?[p.prep.a.id,p.prep.b.id]:[p.id])];
+  ROUTE_META[id]={title,ids:uids,main:main?main.idx:null,
+    summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps+preps} DNA${main?' + final':''} · total ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
     <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">Save route</button></h2>
-    <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps}</b> DNA${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${r.path.length+1}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>Total <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
+    <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>Total <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main)}${fodderChecklist(r,groups,main)}</div>`;
   return {html,fill:()=>statTiles($(id),flo(F),null)};
@@ -1835,13 +1885,17 @@ $('au_run').addEventListener('click',()=>{
         SPECIES.filter(x=>x.st>=1).forEach(x=>{ const dp=M.dp+1, r=spDnaResult(M.sp,x.n,dp); if(r){ const end=spPathFrom(r,dp).slice(-1)[0]; made.set(end,(made.get(end)||0)+1); } });
         const top=[...made.entries()].sort((a,b)=>b[1]-a[1]).map(([n])=>esc(n));
         res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
-    const R=autoSearch(groups,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,startGi});
+    // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
+    const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
+    const preps=usePrep?prepGroups(groups,{keepQ:$('au_keepq').checked,top:50}):[];
+    const groupsP=groups.concat(preps);
+    const R=autoSearch(groupsP,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,startGi});
     let RR=R, recGroups=null;
     if(!R.fast&&$('au_rec_on').checked){
       const stages=[...($('au_rec_low').checked?[0,1]:[]),...($('au_rec_ult').checked?[2]:[]),...($('au_rec_mega').checked?[3]:[])];
       if(stages.length){
         recGroups=recruitGroups(stages,cl(numv('au_rec_q',50),0,100));
-        const all=groups.concat(recGroups), mr=cl(numv('au_rec_max',2),1,4);
+        const all=groupsP.concat(recGroups), mr=cl(numv('au_rec_max',2),1,4);
         RR=autoSearch(all,{target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,maxRec:mr,startGi});
         if(RR.fast){
           const diag=diagnose(groups,{mainIdx,maxQ,noMega:$('au_nomega').checked,places,tgt,reserved});
@@ -1861,7 +1915,7 @@ $('au_run').addEventListener('click',()=>{
     if(!R.fast){
       const diag=diagnose(groups,{mainIdx,maxQ,noMega:$('au_nomega').checked,places,tgt,reserved});
       const recNote=$('au_rec_on').checked?`<div class="note">No recruits ${recGroups?`(up to ${cl(numv('au_rec_max',2),1,4)}, from the stages you allowed)`:'(no recruit stage is ticked)'} make it possible either.${$('au_rec_ult').checked&&$('au_rec_mega').checked?'':' Allowing Ultimate or Mega recruits may help.'}</div>`:'';
-      const c=routeCard(R.best,`No route found. Highest max level: Lv ${R.best.line.maxLevel}`,'var(--warn)',groups,null,cl(numv('au_party',9),1,9));
+      const c=routeCard(R.best,`No route found. Highest max level: Lv ${R.best.line.maxLevel}`,'var(--warn)',groupsP,null,cl(numv('au_party',9),1,9));
       res.innerHTML=`<div class="note">No route reaches the finish line within ${maxSteps} DNA steps with these Digimon. Try a higher step limit, a higher quality limit${fromMain&&target<=2?'':', a lower target level'}${tgt?', another target Digimon':''}${REQ.length?' or fewer required moves':''}${main?'. With your main picked, the result can only be levelled up to your main\'s level, which also limits how high the final max level can go':''}. The search keeps the best candidates at each step, so a route that needs a very specific pairing early on can be missed.</div>${recNote}${diag}<div style="margin-top:14px">${c.html}</div>`;
       c.fill(); return;
     }
@@ -1869,12 +1923,13 @@ $('au_run').addEventListener('click',()=>{
       all:[['Fastest',R.fast,'var(--accent)'],['Balanced (best)',R.bal,'var(--good)'],['Strongest',R.strong,'var(--atk)']]}[mode];
     const seen=new Map(); const shown=[];
     pickList.forEach(([t,r,c])=>{ if(seen.has(r)){ seen.get(r)[0]+=' = '+t; return; } const e=[t,r,c]; seen.set(r,e); shown.push(e); });
-    const party=cl(numv('au_party',9),1,9); const cards=shown.map(([t,r,c])=>routeCard(r,t,c,groups,main,party));
+    const party=cl(numv('au_party',9),1,9); const cards=shown.map(([t,r,c])=>routeCard(r,t,c,groupsP,main,party));
     const sg=v=>(v>=0?'+':'')+v, cmp=(a,b)=>{ const x=flo(main?a.fin.grown:a.line), y=flo(main?b.fin.grown:b.line);
       return `<b>${sg(b.total-a.total)}</b> total (HP ${sg(y.hp-x.hp)}, MP ${sg(y.mp-x.mp)}, ATK ${sg(y.atk-x.atk)}, DEF ${sg(y.def-x.def)}, SPD ${sg(y.spd-x.spd)})`; };
-    let why=`Found ${R.count.toLocaleString()} routes that reach the finish line. <b>Fastest</b>: ${R.fast.steps} DNA. `+
-      (R.bal!==R.fast?`<b>Balanced</b> (up to ${extra} extra DNA): ${R.bal.steps} DNA for ${cmp(R.fast,R.bal)} over the fastest. `:`<b>Balanced</b> is the same as the fastest (extra DNA within ${extra} didn't help). `)+
-      (R.strong!==R.bal?`<b>Strongest</b>: ${R.strong.steps} DNA for ${cmp(R.fast,R.strong)} over the fastest.`:`<b>Strongest</b> is the same as balanced.`);
+    let why=`Found ${R.count.toLocaleString()} routes that reach the finish line. <b>Fastest</b>: ${R.fast.dnas} DNA. `+
+      (R.bal!==R.fast?`<b>Balanced</b> (up to ${extra} extra DNA): ${R.bal.dnas} DNA for ${cmp(R.fast,R.bal)} over the fastest. `:`<b>Balanced</b> is the same as the fastest (extra DNA within ${extra} didn't help). `)+
+      (R.strong!==R.bal?`<b>Strongest</b>: ${R.strong.dnas} DNA for ${cmp(R.fast,R.strong)} over the fastest.`:`<b>Strongest</b> is the same as balanced.`);
+    if(usePrep) why+=` ${preps.length} prepared partners were tried (two of your Digimon bred into one stronger partner first).`;
     why+=` Each DNA adds 1 DP (higher parent's DP + 1). DP decides some DNA results and which Digimon it digivolves into.`;
     if(fromMain) why+=` Every route starts from ${unitName(mainIdx)}.`;
     if(main) why+=` Your main's <b>Q${main.grown.quality}</b> is kept in every route: the result is never levelled past Lv${main.grown.level}.`;
