@@ -425,6 +425,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 /* route tree view */
 .au-route .rtree{display:none}
 .au-route.tree-on .rtree{display:block}
+.au-route.tree-on .rtree.flow{display:flex}
 .au-route.tree-on .timeline{display:none}
 .rtree{margin-top:16px;--sp:22px}
 .tnode{position:relative;border:2px solid var(--win-bd,var(--line));border-radius:4px;background:var(--panel-2);padding:10px 12px;font-size:13.5px}
@@ -456,6 +457,33 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .tsub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .tmini{flex:1;min-width:150px;border:1px solid var(--line);border-radius:3px;padding:5px 8px;font-size:12.5px;background:color-mix(in srgb,var(--panel-2) 70%,transparent)}
 .tmplus{font-weight:800;color:var(--muted)}
+/* tree: session order */
+.flow{display:flex;flex-direction:column;align-items:center}
+.frow{display:flex;justify-content:center;gap:14px;width:100%;flex-wrap:wrap}
+.fpar-row{position:relative;padding-top:12px}
+.fpar-row::before{content:"";position:absolute;top:0;left:12%;right:12%;border-top:3px solid var(--accent)}
+.fpar-row>.fbox{position:relative}
+.fpar-row>.fbox::before{content:"";position:absolute;top:-12px;left:50%;height:12px;border-left:3px solid var(--accent)}
+.fline{width:3px;height:22px;background:var(--accent)}
+.fbox{border:2px solid var(--line);border-radius:4px;background:var(--panel-2);padding:10px 12px;font-size:13.5px;min-width:min(100%,260px);max-width:min(100%,560px);flex:1 1 260px}
+.frow:not(.fpar-row)>.fbox{flex:0 1 560px;width:100%}
+.fhead{font-weight:800;font-size:13.5px;margin-bottom:6px}
+.fses{border-color:var(--spd)}
+.fses .fhead{color:var(--spd)}
+.fdna{border-color:var(--accent)}
+.fdna .fhead{color:var(--accent)}
+.fprep{border-style:dashed;border-color:var(--atk)}
+.fprep .fhead{color:var(--atk)}
+.ffinal{border-color:var(--good)}.ffinal .fhead{color:var(--good)}
+.fend{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.fstart .fhead{color:var(--muted)}
+.fitem{font-size:13px;padding:2px 0}
+.fpar{font-size:12.5px;padding:4px 8px;border:1px solid var(--line);border-radius:3px}
+.fpar>div{font-size:13.5px}
+.fplus{text-align:center;font-weight:800;color:var(--muted);line-height:1.2}
+.fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
+.farr{color:var(--accent);font-weight:800}
+small.good{color:var(--good)}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -1614,7 +1642,11 @@ function autoSearch(groups,o){
     const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
     sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
   };
-  let beam=groups.map((g,gi)=>{ if(g.prep) return null; if(o.startGi!=null&&gi!==o.startGi) return null; if((g.virt?1:0)>maxRec) return null; const used=new Uint16Array(G); used[gi]=1; return mk(g.grown,used,0,g.exp,{gi,id:g.ids[0]},[],g.virt?1:0); }).filter(Boolean);
+  let beam=groups.map((g,gi)=>{
+    if(g.prep){ if(o.startGi!=null) return null; const [x,y]=g.prep; if(x.gi===y.gi&&groups[x.gi].ids.length<2) return null;
+      const used=new Uint16Array(G); const ia=groups[x.gi].ids[used[x.gi]++], ib=groups[y.gi].ids[used[y.gi]++];
+      return mk(g.grown,used,0,g.exp,{gi,id:ia,prep:{a:{gi:x.gi,id:ia,P:x.P},b:{gi:y.gi,id:ib,P:y.P},born:g.pre}},[],0); }
+    if(o.startGi!=null&&gi!==o.startGi) return null; if((g.virt?1:0)>maxRec) return null; const used=new Uint16Array(G); used[gi]=1; return mk(g.grown,used,0,g.exp,{gi,id:g.ids[0]},[],g.virt?1:0); }).filter(Boolean);
   const pCache=new Map();
   beam=dedupe(beam); beam.forEach(check); beam=prune(beam);
   for(let step=1;step<=maxSteps;step++){
@@ -1651,7 +1683,7 @@ function autoSearch(groups,o){
     const un=dedupe(next); un.forEach(check); beam=prune(un);
   }
   let fast=null,strong=null;
-  sols.forEach(x=>{ x.preps=x.path.filter(p=>p.prep).length; x.dnas=x.steps+x.preps; });
+  sols.forEach(x=>{ x.preps=x.path.filter(p=>p.prep).length+(x.start.prep?1:0); x.dnas=x.steps+x.preps; });
   const better=(a,b)=>a.total>b.total||(a.total===b.total&&(a.dnas<b.dnas||(a.dnas===b.dnas&&a.exp<b.exp)));
   if(sols.length){ const mr=Math.min(...sols.map(x=>x.rec||0)); for(let i=sols.length-1;i>=0;i--) if((sols[i].rec||0)>mr) sols.splice(i,1); }   // fewest recruits first
   for(const s of sols){
@@ -1664,23 +1696,25 @@ function autoSearch(groups,o){
 
 // ----- route timeline: levelling sessions (party of up to N) + DNA steps -----
 function routeModel(r,groups,main){
-  const n=r.path.length, sd=UD(r.start.id), sg=groups[r.start.gi];
+  const n=r.path.length, sq=r.start.prep, sd=sq?{level:sq.born.level,stage:sq.born.stage,species:sq.born.sp}:UD(r.start.id), sg=groups[r.start.gi];
   const lineAt=k=>k<n?r.path[k].prev:(main?r.res:r.line);       // line as used in DNA k+1 (or at the end)
-  let pn=0;
+  let pn=sq?1:0;
   const steps=r.path.map((p,k)=>({k:k+1,p,A:p.prev,P:p.pg||groups[p.gi].grown,d:p.prep?{level:p.prep.born.level}:UD(p.id),pre:groups[p.gi].pre,born:p.born,G:lineAt(k+1),pk:p.prep?++pn:0}));
   const jobs=[];
-  // prepared partners: level both parents, prep DNA (event 0.5, before DNA 1), then level the prepared child
-  steps.forEach(s=>{ if(!s.p.prep) return; const q=s.p.prep;
+  // prepared partners (and a prepared start): level both parents, prep DNAs (event 0.5, before DNA 1), then level the children
+  const prepList=[...(sq?[{pk:1,q:sq,use:'your line',P:lineAt(0)}]:[]),...steps.filter(s=>s.p.prep).map(s=>({pk:s.pk,q:s.p.prep,use:`DNA ${s.k}`,P:s.P}))];
+  prepList.forEach(s=>{ const q=s.q;
     [q.a,q.b].forEach(x=>{ const d=ROSTER[x.id], pre=groups[x.gi].pre; if(x.P.level>d.level||x.P.evos.length) jobs.push({who:unitName(x.id),tag:`parent for prep P${s.pk}`,from:d.level,g:x.P,pre,avail:0,need:0.5}); }); });
   const S0=lineAt(0);
-  if(S0.level>sd.level||S0.evos.length) jobs.push({who:`${unitName(r.start.id)}`,tag:'start',from:sd.level,g:S0,pre:sg.pre,avail:0,need:n?1:n+1});
+  if(sq) jobs.push({who:`Prepared start P1`,tag:'your line',from:sd.level,g:S0,pre:sg.pre,avail:0.5,need:n?1:n+1,line:true});
+  else if(S0.level>sd.level||S0.evos.length) jobs.push({who:`${unitName(r.start.id)}`,tag:'start',from:sd.level,g:S0,pre:sg.pre,avail:0,need:n?1:n+1});
   steps.forEach(s=>{
     if(s.p.prep) jobs.push({who:`Prepared partner P${s.pk}`,tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0.5,need:s.k});
     else if(s.P.level>s.d.level||s.P.evos.length) jobs.push({who:unitName(s.p.id),tag:`fodder for DNA ${s.k}`,from:s.d.level,g:s.P,pre:s.pre,avail:0,need:s.k});
     jobs.push({who:`DNA ${s.k} child`,tag:'your line',from:s.born.level,g:s.G,pre:s.born,avail:s.k,need:s.k+1,line:true});
   });
   if(main&&main.grown.level>ROSTER[main.idx].level) jobs.push({who:`${unitName(main.idx)} <span class="muted">(your main)</span>`,tag:'final DNA',from:ROSTER[main.idx].level,g:main.grown,pre:main.pre,avail:0,need:n+1});
-  return {steps,jobs,n,S0,preps:pn};
+  return {steps,jobs,n,S0,preps:pn,prepList,sq};
 }
 // sessions[j] = levelling done after DNA j (j=0: before any DNA); a job must be done before DNA `need`
 function scheduleSessions(jobs,n,party){
@@ -1712,16 +1746,16 @@ function sessionHtml(list,idx,party){
         (learned?`, learns ${mvList(learned)}`:'')+`</div>`; }).join('')+`</div></div></div>`;
 }
 function routeSteps(r,groups,main,party){
-  const {steps,jobs,n,S0}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party), PH=ses.phases;
-  let h=`<div class="planrow start"><span class="pidx">0</span><div class="pbody" style="display:block">Your line starts as ${unitLong(r.start.id)}.`+
+  const {steps,jobs,n,S0,prepList,sq}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party), PH=ses.phases;
+  let h=`<div class="planrow start"><span class="pidx">0</span><div class="pbody" style="display:block">Your line starts as ${sq?`the child of <b>prep P1</b> (${spTag(sq.born.sp,sq.born.stage)})`:unitLong(r.start.id)}.`+
     (REQ.length&&S0.K?` It knows ${mvList(S0.K&REQ_ALL)}.`:'')+`</div></div>`;
   let sn=0;
   for(let pi=0;pi<PH.length;pi++){
     ses[pi].forEach(list=>{ sn++; h+=sessionHtml(list,sn,party); });
     const ev=pi+1<PH.length?PH[pi+1]:n+1;
-    if(ev===0.5){ steps.filter(s=>s.p.prep).forEach(s=>{ const q=s.p.prep, b=q.born, Pa=q.a.P, Pb=q.b.P;
-        h+=`<div class="planrow prep"><span class="pidx">P${s.pk}</span><div class="pbody" style="display:block"><span class="dnatag">Prep P${s.pk}</span> Make a stronger partner for DNA ${s.k}: ${unitLong(q.a.id)} as ${spTag(Pa.sp,Pa.stage)} (Lv${Pa.level}, Q${Pa.quality}) + ${unitLong(q.b.id)} as ${spTag(Pb.sp,Pb.stage)} (Lv${Pb.level}, Q${Pb.quality}).
-          The child is ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span>, max level <b>${b.maxLevel}</b>, Q${b.quality}, DP ${b.dp}. Level it to Lv${s.P.level}${s.P.evos.length?`, digivolving ${evoText(s.P)}`:''}, then use it in DNA ${s.k}.
+    if(ev===0.5){ prepList.forEach(s=>{ const q=s.q, b=q.born, Pa=q.a.P, Pb=q.b.P;
+        h+=`<div class="planrow prep"><span class="pidx">P${s.pk}</span><div class="pbody" style="display:block"><span class="dnatag">Prep P${s.pk}</span> ${s.use==='your line'?'Make the Digimon your line starts from':`Make a stronger partner for ${s.use}`}: ${unitLong(q.a.id)} as ${spTag(Pa.sp,Pa.stage)} (Lv${Pa.level}, Q${Pa.quality}) + ${unitLong(q.b.id)} as ${spTag(Pb.sp,Pb.stage)} (Lv${Pb.level}, Q${Pb.quality}).
+          The child is ${spTag(b.sp,b.stage)} <span class="muted">(${STAGES[b.stage]})</span>, max level <b>${b.maxLevel}</b>, Q${b.quality}, DP ${b.dp}. Level it to Lv${s.P.level}${s.P.evos.length?`, digivolving ${evoText(s.P)}`:''}, then use it ${s.use==='your line'?'as your line':'in '+s.use}.
           <div class="stats-line">Stats at birth ${statStr(b)} → after levelling ${statStr(s.P)}</div></div></div>`; }); continue; }
     if(ev>n) break;
     const s=steps[ev-1], A=s.A, P=s.P, b=s.born;
@@ -1754,25 +1788,30 @@ function routeSteps(r,groups,main,party){
   return h;
 }
 // ----- tree view: your line down the middle, each DNA partner branching in from the side -----
-function routeTree(r,groups,main){
-  const {steps,S0}=routeModel(r,groups,main), sd=UD(r.start.id);
-  const evo=(g)=>g.evos&&g.evos.length?` <span class="tevo">→ ${g.evos.map(e=>spTag(e.to,STAGES.indexOf(STAGES[spFind(e.to)?spFind(e.to).st:0]))).join(' → ')}${g.stopped?' <small>(stop here)</small>':''}</span>`:'';
-  const meta=(from,g,extra)=>`<div class="tmeta">Lv ${from}${g.level>from?` → <b>${g.level}</b>`:''} · max ${g.maxLevel} · ${qStr(g)} · DP ${g.dp}${extra||''}</div>`;
-  const who=id=>`<div class="twho">${unitName(id)}${id<0?'':` <span class="muted">${esc(UD(id).place||'')}</span>`}</div>`;
-  let h=`<div class="rtree">`;
-  h+=`<div class="tnode tline"><span class="ttag">Start</span>${who(r.start.id)}<div class="tsp">${spTag(sd.species?spOfRoster(sd)||S0.sp:S0.sp,sd.stage)}${S0.evos.length?evo(S0):''}</div>${meta(sd.level,S0)}</div>`;
-  steps.forEach(st=>{
-    const P=st.P, b=st.born, G=st.G;
-    const q=st.p.prep;
-    h+=`<div class="tdna"><span class="tstep">DNA ${st.k}</span><div class="tnode tfod${st.p.id<0?' trec':''}${q?' tprep':''}"><span class="tplus">+</span>${q?`<div class="twho"><b>Prepared partner P${st.pk}</b></div>`:who(st.p.id)}<div class="tsp">${q?`${spTag(q.born.sp,q.born.stage)} <span class="muted">${STAGES[q.born.stage]}</span>${evo(P)}`:spTag(P.sp,P.stage)}</div>${meta(st.d.level,P)}`+
-      (q?`<div class="tsub">${[q.a,q.b].map(x=>`<div class="tmini">${who(x.id)}<div>${spTag(x.P.sp,x.P.stage)} <span class="muted">Lv ${x.P.level} · Q${x.P.quality}</span></div></div>`).join('<span class="tmplus">+</span>')}</div>`:'')+`</div></div>`;
-    h+=`<div class="tnode tline"><span class="ttag">Child ${st.k}</span><div class="tsp">${spTag(b.sp,b.stage)} <span class="muted">${STAGES[b.stage]}</span>${evo(G)}</div>${meta(b.level,G)}<div class="tstat">${statStr(G)}</div></div>`;
-  });
-  if(main&&r.fin){ const M=main.grown, fb=r.fin.born, fg=r.fin.grown;
-    h+=`<div class="tdna tfinal"><span class="tstep">Final</span><div class="tnode tfod tmain"><span class="tplus">+</span>${who(main.idx)}<div class="tsp">${spTag(M.sp,M.stage)} <span class="muted">your main</span></div>${meta(ROSTER[main.idx].level,M)}</div></div>`;
-    h+=`<div class="tnode tline tend"><span class="ttag">Result</span><div class="tsp">${spTag(fb.sp,fb.stage)} <span class="muted">${STAGES[fb.stage]}</span>${evo(fg)}</div>${meta(fb.level,fg)}<div class="tstat">${statStr(fg)}</div></div>`;
-  } else if(steps.length) h=h.replace(/(<div class="tnode tline)(?![\s\S]*<div class="tnode tline)/,'$1 tend');
-  return h+`</div>`;
+function routeTree(r,groups,main,party){
+  const {steps,jobs,n,S0,prepList,sq}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party||9), PH=ses.phases;
+  const evo=g=>g.evos&&g.evos.length?` → ${g.evos.map(e=>{ const x=spFind(e.to); return spTag(e.to,x?x.st:0); }).join(' → ')}${g.stopped?' <small class="good">(stop here)</small>':''}`:'';
+  const par=(label,g,extra)=>`<div class="fpar">${label}<div>${spTag(g.sp,g.stage)} <span class="muted">Lv${g.level} · ${qStr(g)}${extra||''}</span></div></div>`;
+  const kid=(b,G)=>`<div class="fkid"><span class="farr">↓</span> ${spTag(b.sp,b.stage)} <span class="muted">${STAGES[b.stage]} · max <b>${b.maxLevel}</b> · ${qStr(b)} · DP ${b.dp}</span></div>`;
+  const rows=[]; let sn=0;
+  const sess=list=>{ sn++; return `<div class="fbox fses"><div class="fhead">Levelling session ${sn} <span class="muted">· bring ${list.length} of ${party||9}</span></div>`+
+    list.map(x=>`<div class="fitem">${x.who}: Lv${x.from} → <b>${x.g.level}</b>${evo(x.g)}</div>`).join('')+`</div>`; };
+  if(!sq) rows.push({par:false,html:[`<div class="fbox fstart"><div class="fhead">Start</div><div class="fitem">${unitName(r.start.id)} · ${spTag(UD(r.start.id).species?spOfRoster(UD(r.start.id))||S0.sp:S0.sp,UD(r.start.id).stage)}</div></div>`]});
+  for(let pi=0;pi<PH.length;pi++){
+    ses[pi].forEach(list=>rows.push({par:false,html:[sess(list)]}));
+    const ev=pi+1<PH.length?PH[pi+1]:n+1;
+    if(ev===0.5){ rows.push({par:prepList.length>1,html:prepList.map(s=>`<div class="fbox fdna fprep"><div class="fhead">Prep P${s.pk} <span class="muted">→ ${s.use==='your line'?'your line':'partner for '+s.use}</span></div>`+
+        par(unitName(s.q.a.id),s.q.a.P)+'<div class="fplus">+</div>'+par(unitName(s.q.b.id),s.q.b.P)+kid(s.q.born)+`</div>`)}); continue; }
+    if(ev>n) break;
+    const st=steps[ev-1];
+    rows.push({par:false,html:[`<div class="fbox fdna"><div class="fhead">DNA ${st.k}</div>`+par('Your line',st.A,` · DP ${st.A.dp}`)+'<div class="fplus">+</div>'+
+      par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P)+kid(st.born)+`</div>`]});
+  }
+  if(main&&r.fin){ const M=main.grown, fb=r.fin.born;
+    rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+`</div>`]}); }
+  const F=main&&r.fin?r.fin.grown:r.line, Fb=main&&r.fin?r.fin.born:(steps.length?steps[steps.length-1].born:S0);
+  rows.push({par:false,html:[`<div class="fbox fend"><div class="fhead">Result</div><div class="fitem">${spTag(F.sp,F.stage)} <span class="muted">${STAGES[F.stage]}</span>${F!==Fb&&Fb.sp!==F.sp?` <span class="muted">(level to ${F.level}${F.stopped?', stop digivolving at the target':''})</span>`:''}</div><div class="fitem muted">Max Lv <b>${F.maxLevel}</b> · ${qStr(F)} · DP ${F.dp}</div><div class="tstat">${statStr(F)}</div></div>`]});
+  return `<div class="rtree flow">`+rows.map((rw,i)=>(i?`<div class="fline${rw.par||rows[i-1].par?' fsplit':''}"></div>`:'')+`<div class="frow${rw.par?' fpar-row':''}">${rw.html.join('')}</div>`).join('')+`</div>`;
 }
 function fodderChecklist(r,groups,main){
   if(!REQ.length) return '';
@@ -1833,14 +1872,14 @@ function routeCard(r,title,color,groups,main,party){
   const id='au_t_'+Math.random().toString(36).slice(2);
   const F=main&&r.fin?r.fin.grown:r.line;
   const {jobs,n,preps}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party).reduce((a,x)=>a+x.length,0);
-  const uids=[r.start.id,...r.path.flatMap(p=>p.prep?[p.prep.a.id,p.prep.b.id]:[p.id])];
+  const uids=[...(r.start.prep?[r.start.prep.a.id,r.start.prep.b.id]:[r.start.id]),...r.path.flatMap(p=>p.prep?[p.prep.a.id,p.prep.b.id]:[p.id])];
   ROUTE_META[id]={title,ids:uids,main:main?main.idx:null,
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps+preps} DNA${main?' + final':''} · total ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
     <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">Save route</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>Total <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
-    <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main)}${fodderChecklist(r,groups,main)}</div>`;
+    <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main,party)}${fodderChecklist(r,groups,main)}</div>`;
   return {html,fill:()=>statTiles($(id),flo(F),null)};
 }
 
