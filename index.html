@@ -822,6 +822,10 @@ small.good{color:var(--good)}
           <label class="check"><input type="checkbox" id="au_pl_carried" checked> Carried</label>
           <label class="check"><input type="checkbox" id="au_pl_storage" checked> Storage</label>
         </div>
+        <div class="f" style="margin-bottom:10px"><label for="au_ex_sel">Don't use these Digimon</label>
+          <select id="au_ex_sel" class="imp-sel" aria-label="Add a Digimon to the exclude list"></select>
+          <div id="au_ex_chips" class="chips"></div>
+          <small>Never used as fodder or prep parents. Cleared when you clear or replace your list.</small></div>
         <div class="checks col">
           <label class="check"><input type="checkbox" id="au_nomega"> Skip Megas in my list <small>Megas made along the route are fine</small></label>
           <label class="check"><input type="checkbox" id="au_nosaved" checked> Skip Digimon used in saved routes</label>
@@ -1310,6 +1314,10 @@ function parseExport(text){
 let ROSTER=[];
 try{ ROSTER=JSON.parse(localStorage.getItem('dw2roster')||'[]')||[]; }catch(e){ ROSTER=[]; }
 function saveRoster(){ try{ localStorage.setItem('dw2roster',JSON.stringify(ROSTER)); }catch(e){} }
+// Auto Plan exclude list: positions in your pasted list; cleared whenever the list is cleared or replaced
+let EXCL=new Set(); try{ EXCL=new Set(JSON.parse(localStorage.getItem('dw2excl')||'[]')); }catch(e){}
+function saveExcl(){ EXCL.forEach(i=>{ if(i>=ROSTER.length) EXCL.delete(i); }); try{ localStorage.setItem('dw2excl',JSON.stringify([...EXCL])); }catch(e){} }
+function clearExcl(){ EXCL.clear(); saveExcl(); }
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function rosterLabel(d,i){ return `#${i+1} ${d.name} · ${d.stageName||'?'} Lv${d.level}/${d.maxLevel} · Q${d.quality} · ${d.hp}/${d.mp}/${d.atk}/${d.def}/${d.spd}`; }
 function rosterOptions(ok){
@@ -1371,7 +1379,7 @@ function mountImport(box){
   const sel=box.querySelector('.imp-sel'), pane=box.querySelector('.imp-paste'), ta=box.querySelector('textarea');
   box.querySelector('.imp-toggle').addEventListener('click',()=>{ pane.hidden=!pane.hidden; if(!pane.hidden) ta.focus(); });
   sel.addEventListener('change',()=>{ const d=ROSTER[+sel.value]; if(sel.value!==''&&d) applyImport(box,d); });
-  box.querySelector('.imp-clear').addEventListener('click',()=>{ ROSTER=[]; saveRoster(); refreshImportPickers(); impMsg(box,'Pasted list cleared.'); });
+  box.querySelector('.imp-clear').addEventListener('click',()=>{ ROSTER=[]; saveRoster(); clearExcl(); refreshImportPickers(); impMsg(box,'Pasted list cleared.'); });
   box.querySelector('.imp-load').addEventListener('click',()=>{
     const list=parseExport(ta.value);
     if(!list.length){ impMsg(box,"Couldn't find any Digimon in that text — it needs Name / Stage / Level / HP / MP / Attack / Defense / Speed lines.",'err'); return; }
@@ -1382,7 +1390,7 @@ function mountImport(box){
       refreshImportPickers(); applyImport(box,d);
       sel.value=String(same<0?ROSTER.length-1:same);
     } else {
-      ROSTER=list; saveRoster(); refreshImportPickers();
+      ROSTER=list; saveRoster(); clearExcl(); refreshImportPickers();
       impMsg(box,`Read ${list.length} Digimon — pick one from the list. The list is now available in every section.`,'ok');
       sel.focus();
     }
@@ -1399,6 +1407,9 @@ function renderAutoInputs(){
   const dl=$('sp_list'); if(dl&&!dl.children.length) dl.innerHTML=SPECIES.filter(x=>x.st>=1).map(x=>`<option value="${esc(x.n)}">${STAGES[x.st]}</option>`).join('');
   const noSk=ROSTER.length&&!ROSTER.some(d=>Array.isArray(d.skills));
   c.innerHTML=ROSTER.length?`${ROSTER.length} Digimon`+(noSk?` <span class="warnrow">· paste again to load their moves</span>`:''):'No list yet';
+  { const xs=$('au_ex_sel');
+    if(xs){ xs.innerHTML=`<option value="">${ROSTER.length?'Add a Digimon…':'Paste your list first'}</option>`+rosterOptions(d=>!EXCL.has(ROSTER.indexOf(d))); xs.disabled=!ROSTER.length; applyStageChips(xs);
+      $('au_ex_chips').innerHTML=[...EXCL].filter(i=>ROSTER[i]).sort((a,b)=>a-b).map(i=>`<span class="pill" title="${esc(rosterLabel(ROSTER[i],i))}">#${i+1} ${esc(ROSTER[i].name)} <button type="button" data-unex="${i}" aria-label="Remove #${i+1} from the exclude list">×</button></span>`).join(''); } }
   const sel=$('au_main'), keep=sel.value;
   const fromStart=$('au_role')&&segValue($('au_role'))==='start';
   sel.innerHTML=`<option value="">${fromStart?'Pick your starting Digimon':'None (just build the result)'}</option>`+rosterOptions(d=>d.stage!==null&&(fromStart||d.stage>=1));
@@ -1444,12 +1455,14 @@ try{ if(localStorage.getItem('dw2role')==='start') $('au_role').querySelectorAll
 wireSeg($('au_role'),()=>{ auRoleUi(); renderAutoInputs(); }); auRoleUi();
 $('au_main').addEventListener('change',()=>{ const on=$('au_main').value!=='';
   $('au_sp_hint').textContent=on?'The final child (your main + result) must be this Digimon':'The result must be this Digimon'; });
-$('au_clear').addEventListener('click',()=>{ if(!ROSTER.length) return; ROSTER=[]; saveRoster(); refreshImportPickers(); const m=$('au_msg'); m.textContent='List cleared.'; m.className='imp-msg'; });
+$('au_ex_sel').addEventListener('change',e=>{ const v=e.target.value; if(v==='') return; EXCL.add(+v); saveExcl(); renderAutoInputs(); });
+$('au_ex_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-unex]'); if(!b) return; EXCL.delete(+b.dataset.unex); saveExcl(); renderAutoInputs(); });
+$('au_clear').addEventListener('click',()=>{ if(!ROSTER.length) return; ROSTER=[]; saveRoster(); clearExcl(); refreshImportPickers(); const m=$('au_msg'); m.textContent='List cleared.'; m.className='imp-msg'; });
 $('au_toggle').addEventListener('click',()=>{ const p=$('au_pane'); p.hidden=!p.hidden; if(!p.hidden)$('au_text').focus(); });
 $('au_load').addEventListener('click',()=>{
   const list=parseExport($('au_text').value), m=$('au_msg');
   if(!list.length){ m.textContent="Couldn't find any Digimon in that text."; m.className='imp-msg err'; return; }
-  if(list.length===1) ROSTER.push(list[0]); else ROSTER=list;
+  if(list.length===1) ROSTER.push(list[0]); else { ROSTER=list; clearExcl(); }
   saveRoster(); refreshImportPickers();
   m.textContent=list.length===1?`Added ${list[0].name} to the list.`:`Read ${list.length} Digimon.`; m.className='imp-msg ok';
   $('au_text').value=''; $('au_pane').hidden=true;
@@ -1504,6 +1517,7 @@ function autoPool(o){
   const info={excludedQ:0,excludedPlace:0,excludedStage:0,excludedMega:0,excludedSaved:0,used:0,noSpecies:0}; const map=new Map(), groups=[];
   ROSTER.forEach((d,i)=>{
     if(i===o.mainIdx) return;
+    if(EXCL.has(i)){ info.excludedUser=(info.excludedUser||0)+1; return; }
     if(o.reserved&&o.reserved.has(i)){ info.excludedSaved++; return; }
     if(d.quality>o.maxQ){ info.excludedQ++; return; }
     const pl=(d.place||'').toLowerCase(); if(o.places[pl]===false){ info.excludedPlace++; return; }
@@ -1578,7 +1592,7 @@ function diagnose(groups,o){
     REQ.forEach((r,i)=>{ const b=1<<i, have=groups.filter(g=>!g.virt&&((g.grown.K||0)&b)).reduce((a,g)=>a+g.ids.length,0);
       const holders=ROSTER.map((d,j)=>[d,j]).filter(([d])=>(d.skills||[]).some(x=>spNorm(mvCanon(x))===r.key));
       const why=holders.filter(([d,j])=>!groups.some(g=>!g.virt&&g.ids.includes(j))).map(([d,j])=>{
-        const rs=j===o.mainIdx?'your main':(o.reserved&&o.reserved.has(j))?'used in a saved route':d.quality>o.maxQ?`Q${d.quality} protected`:(o.noMega&&d.stage===3)?'Mega excluded':o.places[(d.place||'').toLowerCase()]===false?`${d.place} not used`:'excluded';
+        const rs=j===o.mainIdx?'your main':EXCL.has(j)?'on your exclude list':(o.reserved&&o.reserved.has(j))?'used in a saved route':d.quality>o.maxQ?`Q${d.quality} protected`:(o.noMega&&d.stage===3)?'Mega excluded':o.places[(d.place||'').toLowerCase()]===false?`${d.place} not used`:'excluded';
         return `#${j+1} ${esc(d.name)} (${rs})`; });
       const learners=[...r.by].map(n=>{ const x=spFind(n); return `${esc(n)}${x?' ('+STAGES[x.st]+')':''}`; });
       out.push(`<li><b>${esc(r.n)}</b>${r.known?` <span class="muted">(${STAGES[r.st]} move)</span>`:''}: ${have?`${have} usable Digimon know it`:'<span style="color:var(--bad)">none of the usable Digimon know it</span>'}`+
@@ -1985,7 +1999,7 @@ $('au_run').addEventListener('click',()=>{
       if(grown.stage<1){ $('au_sub').innerHTML=''; res.innerHTML='<div class="note">Your starting Digimon has to reach Champion before it can DNA. Raise its max level first.</div>'; return; }
       groups.push({ids:[mainIdx],pre,grown,exp:expCost(d.level,d.maxLevel),start:true}); startGi=groups.length-1; }
     const ex=[]; if(info.excludedQ) ex.push(`${info.excludedQ} protected (quality above ${maxQ})`);
-    if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`);
+    if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`); if(info.excludedUser) ex.push(`${info.excludedUser} on your exclude list`);
     if(info.excludedStage) ex.push(`${info.excludedStage} that can't reach Champion`);
     if(main||fromMain) ex.push(fromMain?'your starting Digimon':'your main');
     const goal=`${tgt?`<b>${esc(tgt.n)}</b>`:''}${fromMain&&target<=2?'':`${tgt?', ':''}max level <b>${target}</b>`}${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
