@@ -499,6 +499,7 @@ small.good{color:var(--good)}
 .fbox .dnast th,.fbox .dnast td{padding:3px 3px}
 .fbox .dnast tbody th{width:31%;max-width:none}
 .fbox .dnast thead th:first-child{width:31%}
+.mvnote{display:block;margin-top:2px;color:var(--fg)!important;opacity:.85;font-style:italic}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -1112,6 +1113,12 @@ FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
    [['Ultimate Flare',3,[SP_IDX[spNorm('Armageddemon')]],60,90,'Attack','Darkness'],'All Enemies','']]
    .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
 })();
+// short notes on what a move really does (player testing / original game), shown in the Digidex
+const MV_NOTE={
+  'Poison Wave':'One ally: its attacks can poison the foes they hit, and enemies that hit it get poisoned too (counter-poison). From player testing.',
+  'RottenRainballs':'One ally: its attacks can poison the foes they hit. Same as Poison Wave without the counter-poison, for less MP.',
+  'Fungus Cruncher':'Itself: enemies that hit it get poisoned.'
+};
 // Armageddemon: from Lv42 on, the next 10 level-ups grow ATK/DEF like Lv38-41 (patch notes)
 const AD_LATE_BOOST={Armageddemon:[42,51]};
 // an Ultimate that can't digivolve into any Mega (a dead end for Mega moves)
@@ -2475,7 +2482,7 @@ function dexCard(n){
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
         <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch?' New in the Dec 2026 patch.':''}</p></section>
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
-      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
+      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${MV_NOTE[m.n]?`<small class="mvnote">${esc(MV_NOTE[m.n])}</small>`:''}${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
   dexList();
 }
