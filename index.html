@@ -510,7 +510,7 @@ small.good{color:var(--good)}
 .tb-list #au_pane{flex-basis:100%}
 .tb-list .imp-msg{margin:0}
 .tb-lab{font-size:13px}
-.tb-main{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(240px,1.4fr) minmax(200px,1.2fr) 120px 110px;gap:12px 16px;align-items:start}
+.tb-main{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(240px,1.4fr) minmax(200px,1.2fr) 140px 140px;gap:12px 16px;align-items:start}
 .tb-main .f{margin:0!important}
 .tb-main .f select,.tb-main .f input{width:100%}
 @media (max-width:1180px){.tb-main{grid-template-columns:1fr 1fr 1fr}}
@@ -534,6 +534,42 @@ small.good{color:var(--good)}
 .opanel .checks.col{display:flex;flex-direction:column;gap:6px}
 .opanel .lab{color:var(--muted);font-size:12.5px;font-weight:700}
 .results{min-width:0}
+/* top bar: tidy pass */
+.tb-main .f,.opanel .f{display:flex;flex-direction:column}
+.tb-main .f>label,.opanel .f>label{order:0;min-height:22px;display:flex;align-items:flex-end;margin:0 0 6px;font-size:13px;font-weight:700;white-space:nowrap}
+.tb-main .f>select,.tb-main .f>input,.tb-main .f>.seg,.opanel .f>select,.opanel .f>input,.opanel .f>.seg{order:1}
+.tb-main .f>.stchips,.opanel .f>.stchips{order:2;margin:6px 0 0;width:auto}
+.tb-main .f>*,.opanel .f>*{order:3}
+.tb-main .f>small,.opanel .f>small{margin-top:5px;font-size:12px;line-height:1.4;color:var(--muted)}
+.tb-main input,.tb-main select,.tb-main .seg{min-height:44px;box-sizing:border-box}
+.tb-main .seg{display:flex}.tb-main .seg button{flex:1}
+.stchips button{padding:2px 8px;font-size:11.5px}
+.tb-more{padding-top:0!important;border-top:0!important}
+.tb-more[open]{padding:4px 18px 18px!important}
+.tb-more:not([open]){padding:0!important}
+.runbar.tb-run{justify-content:flex-start}
+.runbar.tb-run .moretoggle{margin-right:auto}
+.moretoggle{display:inline-flex;align-items:center;gap:8px;font:700 13.5px var(--body);background:none;border:2px solid var(--line);color:var(--fg);padding:9px 14px;border-radius:4px;cursor:pointer}
+.moretoggle::before{content:"▸";display:inline-block;transition:transform .15s}
+.moretoggle.open::before{transform:rotate(90deg)}
+.moretoggle.open{border-color:var(--accent)}
+.otabs{margin:2px 0 12px}
+.opanel{background:color-mix(in srgb,var(--field,#0b1440) 55%,transparent);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.ocols{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0}
+.ocols>*{padding:0 20px}
+.ocols>*:first-child{padding-left:0}
+.ocols>*:last-child{padding-right:0}
+.ocols>*+*{border-left:1px solid var(--line)}
+@media (max-width:900px){.ocols{grid-auto-flow:row;grid-template-columns:1fr;gap:14px}.ocols>*{padding:0!important;border:0!important}}
+.opanel .checks.col{gap:12px}
+.opanel .check{font-size:13.5px;font-weight:600}
+.opanel .check small{font-weight:400;color:var(--muted)!important}
+.opanel .lab{display:block;margin:14px 0 8px!important;font-size:13px!important;color:var(--fg)!important}
+.opanel .checks:not(.col){display:flex;gap:16px;flex-wrap:wrap}
+.opanel[data-op=rec] .fields.two{max-width:420px;margin-top:12px}
+.opanel[data-op=level] .ocols{grid-auto-columns:220px minmax(0,1fr)}
+@media (max-width:700px){.runbar.tb-run .moretoggle{margin:0 0 4px;justify-content:center}.tb-main .f>label,.opanel .f>label{white-space:normal}}
+.tb-main .f>label{overflow:hidden;text-overflow:ellipsis}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -842,11 +878,12 @@ small.good{color:var(--good)}
         <div class="f"><label for="au_steps">DNA steps up to</label><input id="au_steps" type="number" value="8" min="1" max="15"></div>
       </div>
       <div class="runbar tb-run">
+        <button type="button" class="moretoggle" id="au_more_btn" aria-controls="au_more" aria-expanded="false">More options <span class="count" id="au_more_n" hidden></span></button>
         <span class="seg" id="au_mode" role="group" aria-label="Route type"><button data-v="bal" aria-pressed="true">Balanced</button><button data-v="fast" aria-pressed="false">Fastest</button><button data-v="strong" aria-pressed="false">Strongest</button><button data-v="all" aria-pressed="false">Compare</button></span>
         <button class="btn" id="au_run" type="button">Find routes</button>
       </div>
       <details class="tb-more" id="au_more">
-        <summary>More options <span class="count" id="au_more_n" hidden></span></summary>
+        <summary hidden>More options</summary>
         <div class="otabs" role="tablist" aria-label="Option groups">
           <button type="button" role="tab" data-ot="fodder" aria-selected="true">Fodder</button>
           <button type="button" role="tab" data-ot="strong" aria-selected="false">Strongest</button>
@@ -1494,7 +1531,7 @@ function auRoleUi(){ const st=auRole()==='start';
   $('au_main_lbl').textContent=st?'Your starting Digimon':'Your main for the final DNA';
   $('au_main_hint').textContent=st?'Needed. Every route starts from it; its quality is kept whenever the higher-level rule allows.':'Optional. Never used as fodder, and its quality is always kept.';
   $('au_role_hint').textContent=st?'Starts from your main and picks a DNA partner at each step until the child becomes the target Digimon.':'Your other Digimon build a line, then the line does one final DNA with your main.';
-  $('au_target_lbl').textContent=st?'Max level at least (optional)':'Max level at least';
+  $('au_target_lbl').textContent=st?'Max level (optional)':'Max level at least';
   $('au_target').placeholder=st?'Any':'';
   $('au_sp').placeholder=st?'Needed, e.g. GranKuwagamon':'Any, e.g. GranKuwagamon';
   if(st&&$('au_target').value==='99') $('au_target').value='';
@@ -1512,8 +1549,10 @@ $('au_ex_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-u
   const show=k=>{ tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ot===k))); more.querySelectorAll('[data-op]').forEach(p=>p.hidden=p.dataset.op!==k); try{ localStorage.setItem('dw2otab',k); }catch(e){} };
   tabs.forEach(b=>b.addEventListener('click',()=>show(b.dataset.ot)));
   try{ const k=localStorage.getItem('dw2otab'); if(k&&more.querySelector(`[data-ot="${k}"]`)) show(k); }catch(e){}
-  try{ more.open=localStorage.getItem('dw2more')==='1'; }catch(e){}
-  more.addEventListener('toggle',()=>{ try{ localStorage.setItem('dw2more',more.open?'1':'0'); }catch(e){} });
+  const btn=$('au_more_btn'), sync=()=>{ btn.setAttribute('aria-expanded',String(more.open)); btn.classList.toggle('open',more.open); };
+  try{ more.open=localStorage.getItem('dw2more')==='1'; }catch(e){} sync();
+  btn.addEventListener('click',()=>{ more.open=!more.open; });
+  more.addEventListener('toggle',()=>{ sync(); try{ localStorage.setItem('dw2more',more.open?'1':'0'); }catch(e){} });
 })();
 function auChanged(){
   const more=$('au_more'); if(!more) return; const per={};
