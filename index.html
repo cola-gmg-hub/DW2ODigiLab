@@ -570,6 +570,13 @@ small.good{color:var(--good)}
 .opanel[data-op=level] .ocols{grid-auto-columns:220px minmax(0,1fr)}
 @media (max-width:700px){.runbar.tb-run .moretoggle{margin:0 0 4px;justify-content:center}.tb-main .f>label,.opanel .f>label{white-space:normal}}
 .tb-main .f>label{overflow:hidden;text-overflow:ellipsis}
+.tb-main.feed{grid-template-columns:minmax(210px,1fr) repeat(4,minmax(0,1fr))}
+.tb-main.feed>.f{order:9}
+.tb-main.feed>.f:nth-child(1){order:0}.tb-main.feed>.f:nth-child(2){order:1}.tb-main.feed>.f:nth-child(3){order:2}
+.tb-main.feed>#au_feed_f{order:3}.tb-main.feed>#au_sp2_f{order:4}
+@media (max-width:1180px){.tb-main.feed{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:700px){.tb-main.feed{grid-template-columns:1fr 1fr}}
+#au_role button{padding:6px 6px;font-size:12px;line-height:1.25;white-space:normal}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -868,12 +875,14 @@ small.good{color:var(--good)}
       </div>
       <div class="tb-main">
         <div class="f" style="margin-bottom:10px"><label>Your main is</label>
-          <span class="seg" id="au_role" role="group" aria-label="Role of your main"><button data-v="end" aria-pressed="true">Last partner</button><button data-v="start" aria-pressed="false">Starting point</button></span>
+          <span class="seg" id="au_role" role="group" aria-label="Role of your main"><button data-v="end" aria-pressed="true">Last partner</button><button data-v="start" aria-pressed="false">Starting point</button><button data-v="feed" aria-pressed="false">Start → feed</button></span>
           <small id="au_role_hint">Your other Digimon build a line, then the line does one final DNA with your main.</small></div>
         <div class="f"><label id="au_main_lbl" for="au_main">Your main for the final DNA</label>
           <select id="au_main" class="imp-sel"></select>
           <small id="au_main_hint">Optional. Never used as fodder, and its quality is always kept.</small></div>
-        <div class="f full"><label for="au_sp">Target Digimon</label><input id="au_sp" list="sp_list" placeholder="Any, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
+        <div class="f full"><label for="au_sp" id="au_sp_lbl">Target Digimon</label><input id="au_sp" list="sp_list" placeholder="Any, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
+        <div class="f" id="au_feed_f" hidden><label for="au_feed">Feed it into (C)</label><select id="au_feed" class="imp-sel"></select><small>Your main for the final DNA. Its quality is always kept.</small></div>
+        <div class="f" id="au_sp2_f" hidden><label for="au_sp2">Final child (optional)</label><input id="au_sp2" list="sp_list" placeholder="Any" autocomplete="off"><small>What B + C should become</small></div>
         <div class="f"><label id="au_target_lbl" for="au_target">Max level at least</label><input id="au_target" type="number" value="99" min="2" max="99"></div>
         <div class="f"><label for="au_steps">DNA steps up to</label><input id="au_steps" type="number" value="8" min="1" max="15"></div>
       </div>
@@ -1497,7 +1506,8 @@ function renderAutoInputs(){
     if(xs){ xs.innerHTML=`<option value="">${ROSTER.length?'Add a Digimon…':'Paste your list first'}</option>`+rosterOptions(d=>!EXCL.has(ROSTER.indexOf(d))); xs.disabled=!ROSTER.length; applyStageChips(xs);
       $('au_ex_chips').innerHTML=[...EXCL].filter(i=>ROSTER[i]).sort((a,b)=>a-b).map(i=>`<span class="pill" title="${esc(rosterLabel(ROSTER[i],i))}">#${i+1} ${esc(ROSTER[i].name)} <button type="button" data-unex="${i}" aria-label="Remove #${i+1} from the exclude list">×</button></span>`).join(''); } }
   const sel=$('au_main'), keep=sel.value;
-  const fromStart=$('au_role')&&segValue($('au_role'))==='start';
+  const fromStart=$('au_role')&&['start','feed'].includes(segValue($('au_role')));
+  { const fs=$('au_feed'); if(fs){ const kv=fs.value; fs.innerHTML=`<option value="">Pick your main (C)</option>`+rosterOptions(d=>d.stage!==null&&d.stage>=1); if([...fs.options].some(o=>o.value===kv)) fs.value=kv; applyStageChips(fs); } }
   sel.innerHTML=`<option value="">${fromStart?'Pick your starting Digimon':'None (just build the result)'}</option>`+rosterOptions(d=>d.stage!==null&&(fromStart||d.stage>=1));
   applyStageChips(sel);
   if(keep!==''&&ROSTER[+keep]) sel.value=keep;
@@ -1527,17 +1537,20 @@ if(SCORE_ALL) $('au_score').querySelectorAll('button').forEach(b=>b.setAttribute
 wireSeg($('au_score'),()=>{ SCORE_ALL=segValue($('au_score'))==='all'; try{ localStorage.setItem('dw2score',SCORE_ALL?'all':'adx'); }catch(e){} });
 // "Your main is": the last partner (final DNA) or the starting point (pick partners from it until it becomes the target)
 function auRole(){ return segValue($('au_role'))||'end'; }
-function auRoleUi(){ const st=auRole()==='start';
-  $('au_main_lbl').textContent=st?'Your starting Digimon':'Your main for the final DNA';
-  $('au_main_hint').textContent=st?'Needed. Every route starts from it; its quality is kept whenever the higher-level rule allows.':'Optional. Never used as fodder, and its quality is always kept.';
-  $('au_role_hint').textContent=st?'Starts from your main and picks a DNA partner at each step until the child becomes the target Digimon.':'Your other Digimon build a line, then the line does one final DNA with your main.';
-  $('au_target_lbl').textContent=st?'Max level (optional)':'Max level at least';
+function auRoleUi(){ const role=auRole(), fd=role==='feed', st=role==='start'||fd;
+  $('au_main_lbl').textContent=fd?'Starting Digimon (A)':st?'Your starting Digimon':'Your main for the final DNA';
+  $('au_main_hint').textContent=fd?'The line starts here.':st?'Needed. Every route starts from it; its quality is kept whenever the higher-level rule allows.':'Optional. Never used as fodder, and its quality is always kept.';
+  $('au_role_hint').textContent=fd?'Starts from A, turns it into B, then feeds B into your main C as the final DNA.':st?'Starts from your main and picks a DNA partner at each step until the child becomes the target Digimon.':'Your other Digimon build a line, then the line does one final DNA with your main.';
+  $('au_sp_lbl').textContent=fd?'Line must become (B)':'Target Digimon';
+  $('au_sp_hint').textContent=fd?'The fodder has to be this Digimon before the final DNA':'The result must be this Digimon';
+  $('au_feed_f').hidden=!fd; $('au_sp2_f').hidden=!fd; $('au_feed_f').parentNode.classList.toggle('feed',fd);
+  $('au_target_lbl').textContent=fd?'Final max level (opt.)':st?'Max level (optional)':'Max level at least';
   $('au_target').placeholder=st?'Any':'';
   $('au_sp').placeholder=st?'Needed, e.g. GranKuwagamon':'Any, e.g. GranKuwagamon';
   if(st&&$('au_target').value==='99') $('au_target').value='';
   if(!st&&$('au_target').value==='') $('au_target').value='99';
   try{ localStorage.setItem('dw2role',auRole()); }catch(e){} }
-try{ if(localStorage.getItem('dw2role')==='start') $('au_role').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='start'?'true':'false')); }catch(e){}
+try{ const r0=localStorage.getItem('dw2role'); if(r0==='start'||r0==='feed') $('au_role').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===r0?'true':'false')); }catch(e){}
 wireSeg($('au_role'),()=>{ auRoleUi(); renderAutoInputs(); }); auRoleUi();
 $('au_main').addEventListener('change',()=>{ const on=$('au_main').value!=='';
   $('au_sp_hint').textContent=on?'The final child (your main + result) must be this Digimon':'The result must be this Digimon'; });
@@ -1627,7 +1640,7 @@ function spBreed(A,B){
 function autoPool(o){
   const info={excludedQ:0,excludedPlace:0,excludedStage:0,excludedMega:0,excludedSaved:0,used:0,noSpecies:0}; const map=new Map(), groups=[];
   ROSTER.forEach((d,i)=>{
-    if(i===o.mainIdx) return;
+    if(i===o.mainIdx||(o.skip&&o.skip.has(i))) return;
     if(EXCL.has(i)){ info.excludedUser=(info.excludedUser||0)+1; return; }
     if(o.reserved&&o.reserved.has(i)){ info.excludedSaved++; return; }
     if(d.quality>o.maxQ){ info.excludedQ++; return; }
@@ -1739,7 +1752,14 @@ function autoSearch(groups,o){
   const isGood=st=>!GOOD||lineSps(st).some(n=>GOOD.has(n));
   const maxRec=o.maxRec||0;
   const DEAD=o.noDead?(n=>spDeadUlt(n)&&!(tgt&&n===tgt.n)):(()=>false);
-  const DIST=o.startGi!=null&&tgt?spDistTo(tgt,groups,maxSteps):null;
+  const DIST=o.startGi!=null&&(o.lineTgt||tgt)?spDistTo(o.lineTgt||tgt,groups,maxSteps):null;
+  // the line as species T (stopping its digivolving if needed), levelled no higher than cap
+  const meetsSp=(born,grown,T,cap)=>{
+    if(grown.sp===T.n&&(cap==null||grown.level<=cap)) return grown;
+    if(!born) return null;
+    if(T.fuse){ const alt=growL(born,null,cap,T.n); return alt.sp===T.n?alt:null; }
+    if(!(born.sp===T.n||grown.sp===T.n||(grown.evos||[]).some(e=>e.to===T.n))) return null;
+    const alt=growL(born,T.st,cap); if(alt.sp!==T.n) return null; if(alt.sp!==grown.sp) alt.stopped=true; return alt; };
   const mk=(line,used,steps,exp,start,path,rec)=>({line,used,steps,exp,start,path,rec:rec||0,total:tot5(line)});
   const lvlKey=st=>Math.min(st.line.maxLevel,target);
   const mvKey=st=>popc((st.line.K||0)&REQ_ALL)*2+popc((st.line.H||0)&REQ_ALL);
@@ -1796,11 +1816,12 @@ function autoSearch(groups,o){
       const dp=Math.max(M.dp,st.line.dp)+1; let nat=0; lineSps(st).forEach(n=>{ const r=spDnaResult(M.sp,n,dp); if(r) nat|=natBits(spPathFrom(r,dp)); });
       if(((have|nat)&REQ_ALL)!==REQ_ALL) return; } }
     let res=st.line;
-    if(res.level>cap){ if(pre.level>cap) return; res=growL(pre,null,cap); }
+    if(o.lineTgt){ res=meetsSp(pre,st.line,o.lineTgt,cap); if(!res) return; }
+    else if(res.level>cap){ if(pre.level>cap) return; res=growL(pre,null,cap); }
     const fb=spBreed(M,res); if(!fb) return;
     if(fb.quality!==M.quality) return;                 // safety: never accept a route that loses your main's quality
     const fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok||DEAD(ok.sp)) return;
-    if(o.noWeaker&&tot5(ok)<Math.max(tot5(st.line),tot5(main.grown))) return;
+    if(o.noWeaker&&tot5(ok)<Math.max(tot5(o.lineTgt?res:st.line),tot5(main.grown))) return;
     const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
     sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok},total:tot5(ok),exp});
   };
@@ -1962,7 +1983,7 @@ function routeSteps(r,groups,main,party){
   if(main&&r.fin){
     const M=main.grown, fb=r.fin.born, fg=r.fin.grown, R=r.res;
     h+=`<div class="planrow final"><span class="pidx" aria-label="Final DNA">★</span><div class="pbody" style="display:block">
-      <b>Final DNA:</b> your main ${unitLong(main.idx)} at Lv${M.level} + your line ${spTag(R.sp,R.stage)} (Lv${R.level}, Q${R.quality}).
+      <b>Final DNA:</b> your main ${unitLong(main.idx)} at Lv${M.level} + your line ${spTag(R.sp,R.stage)} (Lv${R.level}, Q${R.quality}).${R.stopped?` <b>Keep your line as ${esc(R.sp)}: stop it digivolving.</b>`:''}
       The child is ${spTag(fb.sp,fb.stage)} <span class="muted">(${STAGES[fb.stage]})</span>, DP ${fb.dp}, max level ${Math.max(M.level,R.level)} + ${Math.min(M.level,R.level)}÷5 = <b>${fb.maxLevel}</b>,
       <b style="color:var(--good)">Q${fb.quality} kept from your main</b> (${M.level>R.level?'it is the higher-level parent':'same level, higher quality'}).
       Then raise it to Lv${fg.level}${fg.evos.length?`, digivolving ${evoText(fg)}`:''}${fg.stopped?' <b>and stop digivolving there</b>':''}.
@@ -2085,26 +2106,36 @@ function routeCard(r,title,color,groups,main,party){
 $('au_run').addEventListener('click',()=>{
   const out=$('au_out'), res=$('au_res');
   if(!ROSTER.length){ alert2('Paste your Digimon export first.'); return; }
-  const role=auRole(), fromMain=role==='start';
+  const role=auRole(), feed=role==='feed', fromMain=role==='start'||feed;
   const target=cl(numv('au_target',fromMain?2:99),2,99), maxQ=cl(numv('au_q',94),0,100), maxSteps=cl(numv('au_steps',8),1,15), extra=cl(numv('au_extra',2),0,10);
-  const spIn=$('au_sp').value.trim(), tgt=spIn?spFind(spIn):null, mode=segValue($('au_mode'));
-  if(spIn&&!tgt){ alert2(`"${spIn}" isn't a Digimon I know. Pick one from the suggestions.`); return; }
+  const spIn=$('au_sp').value.trim(), spT=spIn?spFind(spIn):null, mode=segValue($('au_mode'));
+  if(spIn&&!spT){ alert2(`"${spIn}" isn't a Digimon I know. Pick one from the suggestions.`); return; }
+  // Start → feed: au_sp is what the line must become (B); au_sp2 is the optional final child
+  const sp2In=feed?$('au_sp2').value.trim():'', fin2=sp2In?spFind(sp2In):null;
+  if(sp2In&&!fin2){ alert2(`"${sp2In}" isn't a Digimon I know. Pick one from the suggestions.`); return; }
+  const lineTgt=feed?spT:null, tgt=feed?fin2:spT;
+  if(lineTgt&&lineTgt.st===0){ alert2('The line has to be at least a Champion to be DNA fodder.'); return; }
   if(tgt&&tgt.st===0){ alert2('A DNA child is always one stage below its parents, so the target has to be a Champion, Ultimate or Mega.'); return; }
   if(REQ_SEL.length&&!ROSTER.some(d=>Array.isArray(d.skills))){ alert2('Your saved list has no moves. Paste your export again first.'); return; }
   const mainIdx=$('au_main').value===''?-1:+$('au_main').value;
   if(fromMain&&mainIdx<0){ alert2('Pick your starting Digimon first.'); return; }
-  if(fromMain&&!tgt){ alert2('Pick the target Digimon. With your main as the starting point, the route ends when it becomes that Digimon.'); return; }
+  if(fromMain&&!feed&&!tgt){ alert2('Pick the target Digimon. With your main as the starting point, the route ends when it becomes that Digimon.'); return; }
+  const feedIdx=feed&&$('au_feed').value!==''?+$('au_feed').value:-1;
+  if(feed&&!lineTgt){ alert2('Pick what the line must become (B).'); return; }
+  if(feed&&feedIdx<0){ alert2('Pick the main to feed it into (C).'); return; }
+  if(feed&&feedIdx===mainIdx){ alert2('A and C have to be different Digimon.'); return; }
   const places={party:$('au_pl_party').checked,carried:$('au_pl_carried').checked,storage:$('au_pl_storage').checked};
   out.hidden=false; $('au_empty').hidden=true; $('au_sub').textContent='Calculating… this can take 10–20 seconds with a target, moves or a main, and up to a minute more if it has to look for recruits.'; res.innerHTML='';
   setTimeout(()=>{
     setReq(REQ_SEL);
     let main=null;
     if(mainIdx>=0&&!fromMain){ const d=ROSTER[mainIdx], pre=unitPre(d); main={idx:mainIdx,pre,grown:growL(pre,null,null),exp:expCost(d.level,d.maxLevel)}; }
+    if(feed){ const d=ROSTER[feedIdx], pre=unitPre(d); main={idx:feedIdx,pre,grown:growL(pre,null,null),exp:expCost(d.level,d.maxLevel)}; }
     if(main){ const ml=main.grown.level, top=Math.min(99,ml+Math.floor(ml/5));
       if(target>top){ $('au_sub').innerHTML=''; res.innerHTML=`<div class="note">With your main at Lv${ml}, the final child's max level can be at most ${ml} + ${ml}÷5 = <b>${top}</b>, because the result can't be levelled past your main without losing its quality. Set the target max level to ${top} or lower, or level up your main's max level first.</div>`; return; } }
     const reserved=$('au_nosaved').checked?savedReserved():null;
     if(reserved&&mainIdx>=0&&reserved.has(mainIdx)) alert2('Heads up: your main is already used in a saved route.');
-    const {groups,info}=autoPool({maxQ,places,mainIdx,noMega:$('au_nomega').checked,reserved});
+    const {groups,info}=autoPool({maxQ,places,mainIdx,skip:feed?new Set([feedIdx]):null,noMega:$('au_nomega').checked,reserved});
     let startGi=null;
     if(fromMain){ const d=ROSTER[mainIdx], pre=unitPre(d), grown=growL(pre,null,null);
       if(grown.stage<1){ $('au_sub').innerHTML=''; res.innerHTML='<div class="note">Your starting Digimon has to reach Champion before it can DNA. Raise its max level first.</div>'; return; }
@@ -2112,9 +2143,9 @@ $('au_run').addEventListener('click',()=>{
     const ex=[]; if(info.excludedQ) ex.push(`${info.excludedQ} protected (quality above ${maxQ})`);
     if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`); if(info.excludedUser) ex.push(`${info.excludedUser} on your exclude list`);
     if(info.excludedStage) ex.push(`${info.excludedStage} that can't reach Champion`);
-    if(main||fromMain) ex.push(fromMain?'your starting Digimon':'your main');
+    if(main||fromMain) ex.push(feed?'A and C':fromMain?'your starting Digimon':'your main');
     const goal=`${tgt?`<b>${esc(tgt.n)}</b>`:''}${fromMain&&target<=2?'':`${tgt?', ':''}max level <b>${target}</b>`}${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
-    $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${fromMain?`starting from ${unitName(mainIdx)}, the line becomes `:''}${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}. Each Digimon grows with its own growth grades; expected values.`+
+    $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${feed?`starting from ${unitName(mainIdx)}, the line becomes <b>${esc(lineTgt.n)}</b>, then is fed into ${unitName(feedIdx)}${tgt||target>2?'; the final child is '+goal:''}.`:`${fromMain?`starting from ${unitName(mainIdx)}, the line becomes `:''}${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}.`} Each Digimon grows with its own growth grades; expected values.`+
       (info.noSpecies?` <span class="warnrow">${info.noSpecies} Digimon have an unknown species, so they use Middle growth and their DNA result can't be named.</span>`:'')+
       (REQ.some(r=>!r.known)?` <span class="warnrow">${REQ.filter(r=>!r.known).map(r=>esc(r.n)).join(', ')} isn't in the move list, so it's treated as a Rookie move that only comes from Digimon that already know it.</span>`:'');
     if(!groups.length){ res.innerHTML='<div class="note">No usable Digimon left after the filters.</div>'; return; }
@@ -2125,7 +2156,7 @@ $('au_run').addEventListener('click',()=>{
         res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
     // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
     const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
-    const sOpt={target,maxSteps,tgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
+    const sOpt={target,maxSteps,tgt,lineTgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
     const R=searchBoth(groups,null,sOpt,mode,usePrep), groupsP=R.best&&R.best.G||groups;
     let RR=R, recGroups=null;
     if(!R.fast&&$('au_rec_on').checked){
