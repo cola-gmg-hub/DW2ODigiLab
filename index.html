@@ -500,6 +500,40 @@ small.good{color:var(--good)}
 .fbox .dnast tbody th{width:31%;max-width:none}
 .fbox .dnast thead th:first-child{width:31%}
 .mvnote{display:block;margin-top:2px;color:var(--fg)!important;opacity:.85;font-style:italic}
+/* Auto Plan: settings bar on top, results full width */
+.workspace.top{display:block}
+.topbar{background:linear-gradient(180deg,var(--win-a) 0%,var(--win-b) 100%);border:2px solid var(--win-bd);border-radius:6px;box-shadow:var(--shadow);margin-bottom:22px}
+.topbar>*{padding:14px 18px}
+.topbar>*+*{border-top:2px solid var(--rule)}
+.tb-list{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.tb-list .listbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
+.tb-list #au_pane{flex-basis:100%}
+.tb-list .imp-msg{margin:0}
+.tb-lab{font-size:13px}
+.tb-main{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(240px,1.4fr) minmax(200px,1.2fr) 120px 110px;gap:12px 16px;align-items:start}
+.tb-main .f{margin:0!important}
+.tb-main .f select,.tb-main .f input{width:100%}
+@media (max-width:1180px){.tb-main{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:700px){.tb-main{grid-template-columns:1fr 1fr}.tb-main>.f:nth-child(-n+3){grid-column:1/-1}}
+.runbar.tb-run{position:static;flex-direction:row;align-items:center;justify-content:flex-end;gap:12px;background:none;border-top:2px solid var(--rule)}
+.runbar.tb-run .seg{flex:0 1 520px}
+.runbar.tb-run .btn{width:auto;min-width:180px}
+@media (max-width:700px){.runbar.tb-run{flex-direction:column;align-items:stretch}.runbar.tb-run .seg{flex:none}.runbar.tb-run .btn{width:100%}}
+.opanel .check{display:grid!important;grid-template-columns:auto 1fr;column-gap:10px;align-items:start}
+.opanel .check small{grid-column:2;display:block;margin:2px 0 0!important;text-align:left!important}
+.opanel input[type=number]{max-width:160px}
+.tb-more>summary{cursor:pointer;font:700 14px var(--pix,var(--body));list-style:none;display:flex;align-items:center;gap:8px}
+.tb-more>summary::before{content:"▸";transition:transform .15s}
+.tb-more[open]>summary::before{transform:rotate(90deg)}
+.tb-more>summary::-webkit-details-marker{display:none}
+.otabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.otabs button{font:700 13px var(--body);padding:6px 14px;border:2px solid var(--line);background:transparent;color:var(--muted);border-radius:4px;cursor:pointer}
+.otabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.otabs button .count{margin-left:6px}
+.ocols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px 24px;align-items:start}
+.opanel .checks.col{display:flex;flex-direction:column;gap:6px}
+.opanel .lab{color:var(--muted);font-size:12.5px;font-weight:700}
+.results{min-width:0}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -784,10 +818,10 @@ small.good{color:var(--good)}
 <section data-panel="auto">
   <datalist id="sp_list"></datalist><datalist id="mv_list"></datalist>
   <div class="pagehead"><h1>Plan a DNA route</h1><p>Paste your Digimon, set a finish line and get a step-by-step route: who to level together, who to breed, and what comes out. Your main's quality is always kept.</p></div>
-  <div class="workspace">
-    <aside class="setup" aria-label="Route settings">
-      <div class="group">
-        <h3>Your Digimon</h3>
+  <div class="workspace top">
+    <section class="topbar" aria-label="Route settings">
+      <div class="tb-list">
+        <b class="tb-lab">Your Digimon</b>
         <div class="listbox">
           <span id="au_count"></span>
           <span class="listbtns"><button type="button" class="imp-btn" id="au_toggle">Paste export</button><button type="button" class="imp-btn ghost" id="au_clear">Clear list</button></span>
@@ -795,48 +829,66 @@ small.good{color:var(--good)}
         <div id="au_pane" hidden><textarea id="au_text" spellcheck="false" placeholder="Paste your full export (DW2 Online Digimon export v1)"></textarea>
           <div class="imp-row" style="margin-top:6px"><button type="button" class="imp-btn pri" id="au_load">Read paste</button></div></div>
         <div class="imp-msg" id="au_msg">Your list stays in this browser only.</div>
+      </div>
+      <div class="tb-main">
         <div class="f" style="margin-bottom:10px"><label>Your main is</label>
           <span class="seg" id="au_role" role="group" aria-label="Role of your main"><button data-v="end" aria-pressed="true">Last partner</button><button data-v="start" aria-pressed="false">Starting point</button></span>
           <small id="au_role_hint">Your other Digimon build a line, then the line does one final DNA with your main.</small></div>
         <div class="f"><label id="au_main_lbl" for="au_main">Your main for the final DNA</label>
           <select id="au_main" class="imp-sel"></select>
           <small id="au_main_hint">Optional. Never used as fodder, and its quality is always kept.</small></div>
+        <div class="f full"><label for="au_sp">Target Digimon</label><input id="au_sp" list="sp_list" placeholder="Any, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
+        <div class="f"><label id="au_target_lbl" for="au_target">Max level at least</label><input id="au_target" type="number" value="99" min="2" max="99"></div>
+        <div class="f"><label for="au_steps">DNA steps up to</label><input id="au_steps" type="number" value="8" min="1" max="15"></div>
       </div>
-      <div class="group">
-        <h3>Finish line</h3>
-        <div class="fields two">
-          <div class="f full"><label for="au_sp">Target Digimon</label><input id="au_sp" list="sp_list" placeholder="Any, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
-          <div class="f"><label id="au_target_lbl" for="au_target">Max level at least</label><input id="au_target" type="number" value="99" min="2" max="99"></div>
-          <div class="f"><label for="au_steps">DNA steps up to</label><input id="au_steps" type="number" value="8" min="1" max="15"></div>
+      <div class="runbar tb-run">
+        <span class="seg" id="au_mode" role="group" aria-label="Route type"><button data-v="bal" aria-pressed="true">Balanced</button><button data-v="fast" aria-pressed="false">Fastest</button><button data-v="strong" aria-pressed="false">Strongest</button><button data-v="all" aria-pressed="false">Compare</button></span>
+        <button class="btn" id="au_run" type="button">Find routes</button>
+      </div>
+      <details class="tb-more" id="au_more">
+        <summary>More options <span class="count" id="au_more_n" hidden></span></summary>
+        <div class="otabs" role="tablist" aria-label="Option groups">
+          <button type="button" role="tab" data-ot="fodder" aria-selected="true">Fodder</button>
+          <button type="button" role="tab" data-ot="strong" aria-selected="false">Strongest</button>
+          <button type="button" role="tab" data-ot="rec" aria-selected="false">Recruits</button>
+          <button type="button" role="tab" data-ot="moves" aria-selected="false">Moves</button>
+          <button type="button" role="tab" data-ot="level" aria-selected="false">Levelling</button>
         </div>
-        <div class="f" style="margin-top:12px"><label for="au_mv_in">Moves it must know</label>
-          <div class="imp-row"><input id="au_mv_in" class="imp-sel" list="mv_list" placeholder="Type a move, e.g. Duo ScissorClaw" autocomplete="off">
-            <button type="button" class="imp-btn pri" id="au_mv_add">Add</button></div>
-          <div id="au_mv_chips" class="chips"></div><small id="au_mv_hint"></small></div>
-      </div>
-      <div class="group">
-        <h3>Which Digimon it may use</h3>
-        <div class="f"><label for="au_q">Never use quality above</label><input id="au_q" type="number" value="94" min="0" max="100"><small>Higher quality Digimon are protected.</small></div>
+        <div class="opanel" data-op="fodder">
+          <div class="ocols">
+            <div><div class="f"><label for="au_q">Never use quality above</label><input id="au_q" type="number" value="94" min="0" max="100"><small>Higher quality Digimon are protected.</small></div>
+              <label style="display:block;margin-top:10px" class="lab">Use Digimon from</label>
         <div class="checks">
           <label class="check"><input type="checkbox" id="au_pl_party"> Party</label>
           <label class="check"><input type="checkbox" id="au_pl_carried" checked> Carried</label>
           <label class="check"><input type="checkbox" id="au_pl_storage" checked> Storage</label>
         </div>
-        <div class="f" style="margin-bottom:10px"><label for="au_ex_sel">Don't use these Digimon</label>
+            </div>
+            <div><div class="f" style="margin-bottom:10px"><label for="au_ex_sel">Don't use these Digimon</label>
           <select id="au_ex_sel" class="imp-sel" aria-label="Add a Digimon to the exclude list"></select>
           <div id="au_ex_chips" class="chips"></div>
-          <small>Never used as fodder or prep parents. Cleared when you clear or replace your list.</small></div>
-        <div class="checks col">
+          <small>Never used as fodder or prep parents. Cleared when you clear or replace your list.</small></div></div>
+            <div class="checks col">
           <label class="check"><input type="checkbox" id="au_nomega"> Skip Megas in my list <small>Megas made along the route are fine</small></label>
           <label class="check"><input type="checkbox" id="au_nosaved" checked> Skip Digimon used in saved routes</label>
           <label class="check"><input type="checkbox" id="au_keepq" checked> Always pass on the higher quality at every DNA</label>
+          <label class="check"><input type="checkbox" id="au_nodead" checked> Avoid Ultimates with no Mega form <small>Your line never becomes one, so it keeps its Mega moves</small></label>
+            </div>
+          </div>
+        </div>
+        <div class="opanel" data-op="strong" hidden>
+          <div class="ocols">
+            <div><div class="f" style="margin-top:10px"><label>Strongest counts</label>
+          <span class="seg" id="au_score" role="group" aria-label="Stats that count for Strongest"><button data-v="adx" aria-pressed="true">ATK + DEF + SPD</button><button data-v="all" aria-pressed="false">All 5 stats</button></span>
+          <small>With ATK + DEF + SPD, a route can't look stronger just by gaining HP and MP while losing attack, defense or speed.</small></div>
+              <div class="f" style="margin-top:10px"><div class="f"><label for="au_extra">Balanced: extra DNA allowed</label><input id="au_extra" type="number" value="2" min="0" max="10"></div></div></div>
+            <div class="checks col">
           <label class="check"><input type="checkbox" id="au_prep" checked> Strongest may prepare partners <small>Breeds two of your Digimon into a stronger partner first, using more Digimon and party slots for higher stats. Not used for Fastest, or when moves are required.</small></label>
           <label class="check"><input type="checkbox" id="au_noweak" checked> Never make the line weaker <small>Balanced and Strongest: every DNA's child, at its new max, must have at least the ATK+DEF+SPD your line had before it (or both parents, for the final DNA)</small></label>
-          <label class="check"><input type="checkbox" id="au_nodead" checked> Avoid Ultimates with no Mega form <small>Your line never becomes one, so it keeps its Mega moves</small></label>
+            </div>
+          </div>
         </div>
-      </div>
-      <details class="group fold">
-        <summary><h3>If nothing works, suggest recruits</h3></summary>
+        <div class="opanel" data-op="rec" hidden>
         <div class="checks col">
           <label class="check"><input type="checkbox" id="au_rec_on" checked> Suggest recruits</label>
           <label class="check"><input type="checkbox" id="au_rec_low" checked> Rookie and Champion</label>
@@ -848,22 +900,18 @@ small.good{color:var(--good)}
           <div class="f"><label for="au_rec_q">Assume quality</label><input id="au_rec_q" type="number" value="50" min="0" max="100"></div>
         </div>
         <small class="hint">Recruits are assumed at the top join level for their stage (Rookie Lv14, Champion Lv24, Ultimate Lv30, Mega Lv35), DP 0, knowing their own moves. Chaos, Zwart and Armageddon fusions and bosses are never suggested.</small>
-      </details>
-      <details class="group fold">
-        <summary><h3>Levelling and route style</h3></summary>
-        <div class="fields two">
-          <div class="f"><label for="au_extra">Balanced: extra DNA allowed</label><input id="au_extra" type="number" value="2" min="0" max="10"></div>
-          <div class="f"><label for="au_party">Party size when levelling</label><input id="au_party" type="number" value="9" min="1" max="9"></div>
         </div>
-        <div class="f" style="margin-top:10px"><label>Strongest counts</label>
-          <span class="seg" id="au_score" role="group" aria-label="Stats that count for Strongest"><button data-v="adx" aria-pressed="true">ATK + DEF + SPD</button><button data-v="all" aria-pressed="false">All 5 stats</button></span>
-          <small>With ATK + DEF + SPD, a route can't look stronger just by gaining HP and MP while losing attack, defense or speed.</small></div>
+        <div class="opanel" data-op="moves" hidden>
+        <div class="f" style="margin-top:12px"><label for="au_mv_in">Moves it must know</label>
+          <div class="imp-row"><input id="au_mv_in" class="imp-sel" list="mv_list" placeholder="Type a move, e.g. Duo ScissorClaw" autocomplete="off">
+            <button type="button" class="imp-btn pri" id="au_mv_add">Add</button></div>
+          <div id="au_mv_chips" class="chips"></div><small id="au_mv_hint"></small></div>
+        </div>
+        <div class="opanel" data-op="level" hidden>
+          <div class="ocols"><div><div class="f"><label for="au_party">Party size when levelling</label><input id="au_party" type="number" value="9" min="1" max="9"></div></div><div><small class="hint">Up to this many Digimon are levelled together in one session. Strongest uses the slots for prepared partners.</small></div></div>
+        </div>
       </details>
-      <div class="runbar">
-        <span class="seg" id="au_mode" role="group" aria-label="Route type"><button data-v="bal" aria-pressed="true">Balanced</button><button data-v="fast" aria-pressed="false">Fastest</button><button data-v="strong" aria-pressed="false">Strongest</button><button data-v="all" aria-pressed="false">Compare</button></span>
-        <button class="btn" id="au_run" type="button">Find routes</button>
-      </div>
-    </aside>
+    </section>
     <div class="results">
       <div class="card resultcard" id="au_out" hidden>
         <h2>Routes</h2>
@@ -1407,6 +1455,7 @@ function renderAutoInputs(){
   const dl=$('sp_list'); if(dl&&!dl.children.length) dl.innerHTML=SPECIES.filter(x=>x.st>=1).map(x=>`<option value="${esc(x.n)}">${STAGES[x.st]}</option>`).join('');
   const noSk=ROSTER.length&&!ROSTER.some(d=>Array.isArray(d.skills));
   c.innerHTML=ROSTER.length?`${ROSTER.length} Digimon`+(noSk?` <span class="warnrow">· paste again to load their moves</span>`:''):'No list yet';
+  setTimeout(()=>{ if(typeof auChanged==='function') auChanged(); });
   { const xs=$('au_ex_sel');
     if(xs){ xs.innerHTML=`<option value="">${ROSTER.length?'Add a Digimon…':'Paste your list first'}</option>`+rosterOptions(d=>!EXCL.has(ROSTER.indexOf(d))); xs.disabled=!ROSTER.length; applyStageChips(xs);
       $('au_ex_chips').innerHTML=[...EXCL].filter(i=>ROSTER[i]).sort((a,b)=>a-b).map(i=>`<span class="pill" title="${esc(rosterLabel(ROSTER[i],i))}">#${i+1} ${esc(ROSTER[i].name)} <button type="button" data-unex="${i}" aria-label="Remove #${i+1} from the exclude list">×</button></span>`).join(''); } }
@@ -1457,6 +1506,29 @@ $('au_main').addEventListener('change',()=>{ const on=$('au_main').value!=='';
   $('au_sp_hint').textContent=on?'The final child (your main + result) must be this Digimon':'The result must be this Digimon'; });
 $('au_ex_sel').addEventListener('change',e=>{ const v=e.target.value; if(v==='') return; EXCL.add(+v); saveExcl(); renderAutoInputs(); });
 $('au_ex_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-unex]'); if(!b) return; EXCL.delete(+b.dataset.unex); saveExcl(); renderAutoInputs(); });
+// "More options": tabs, and a count of settings changed from their defaults
+(function(){
+  const more=$('au_more'), tabs=more.querySelectorAll('[data-ot]');
+  const show=k=>{ tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ot===k))); more.querySelectorAll('[data-op]').forEach(p=>p.hidden=p.dataset.op!==k); try{ localStorage.setItem('dw2otab',k); }catch(e){} };
+  tabs.forEach(b=>b.addEventListener('click',()=>show(b.dataset.ot)));
+  try{ const k=localStorage.getItem('dw2otab'); if(k&&more.querySelector(`[data-ot="${k}"]`)) show(k); }catch(e){}
+  try{ more.open=localStorage.getItem('dw2more')==='1'; }catch(e){}
+  more.addEventListener('toggle',()=>{ try{ localStorage.setItem('dw2more',more.open?'1':'0'); }catch(e){} });
+})();
+function auChanged(){
+  const more=$('au_more'); if(!more) return; const per={};
+  more.querySelectorAll('.opanel').forEach(p=>{ let n=0;
+    p.querySelectorAll('input').forEach(el=>{ if(el.type==='checkbox'?el.checked!==el.defaultChecked:(el.type==='number'&&el.value!==el.defaultValue)) n++; });
+    p.querySelectorAll('.seg').forEach(sg=>{ const first=sg.querySelector('button'); if(first&&first.getAttribute('aria-pressed')!=='true') n++; });
+    if(p.dataset.op==='fodder'&&EXCL.size) n++;
+    if(p.dataset.op==='moves'&&typeof REQ!=='undefined'&&REQ.length) n+=REQ.length;
+    per[p.dataset.op]=n; });
+  const tot=Object.values(per).reduce((a,b)=>a+b,0), badge=$('au_more_n');
+  badge.hidden=!tot; badge.textContent=tot+' changed';
+  more.querySelectorAll('[data-ot]').forEach(b=>{ const n=per[b.dataset.ot]||0; b.innerHTML=b.textContent.replace(/\d+$/,'').trim()+(n?` <span class="count">${n}</span>`:''); });
+}
+$('au_more').addEventListener('change',()=>setTimeout(auChanged));
+$('au_more').addEventListener('click',()=>setTimeout(auChanged));
 $('au_clear').addEventListener('click',()=>{ if(!ROSTER.length) return; ROSTER=[]; saveRoster(); clearExcl(); refreshImportPickers(); const m=$('au_msg'); m.textContent='List cleared.'; m.className='imp-msg'; });
 $('au_toggle').addEventListener('click',()=>{ const p=$('au_pane'); p.hidden=!p.hidden; if(!p.hidden)$('au_text').focus(); });
 $('au_load').addEventListener('click',()=>{
