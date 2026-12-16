@@ -580,6 +580,8 @@ small.good{color:var(--good)}
 @media (max-width:1180px){.tb-main.feed{grid-template-columns:1fr 1fr 1fr}}
 @media (max-width:700px){.tb-main.feed{grid-template-columns:1fr 1fr}}
 #au_role button{padding:6px 6px;font-size:12px;line-height:1.25;white-space:normal}
+.dchain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.dchain .lab{font-size:13px;font-weight:700}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -734,6 +736,13 @@ small.good{color:var(--good)}
       <h3 class="mini" style="margin-top:18px">At its max level, digivolving on time</h3>
       <div class="tiles" id="d_proj"></div>
       <div class="note" id="d_note"></div>
+      <div class="dchain">
+        <span class="lab">Next DNA with this child at its max level:</span>
+        <button type="button" class="imp-btn" id="d_useA">Use as Parent A</button>
+        <button type="button" class="imp-btn" id="d_useB">Use as Parent B</button>
+        <button type="button" class="imp-btn pri" id="d_save">Save to my list</button>
+        <span class="imp-msg" id="d_chain_msg" style="margin:0"></span>
+      </div>
     </div>
   </div>
 </section>
@@ -1349,6 +1358,19 @@ function readParent(pre){
   return {stage:numv(pre+'stage',3),level:numv(pre+'level',1),quality:Math.max(0,Math.min(100,numv(pre+'q',0))),
     hp:numv(pre+'hp',1),mp:numv(pre+'mp',1),atk:numv(pre+'atk',1),def:numv(pre+'def',1),spd:numv(pre+'spd',1)};
 }
+// chain breeding: the projected child (at its max level) as the next parent, or saved to your list as "Planned"
+let D_LAST=null;
+function dChildAsUnit(){ const g=D_LAST.grown, f=flo(g), sp=g.sp||null;
+  return {name:sp?`${sp} (planned)`:`${STAGES[g.stage]} child (planned)`,species:sp||'',stage:g.stage,stageName:STAGES[g.stage],level:g.level,maxLevel:g.maxLevel,
+    quality:g.quality,hp:f.hp,mp:f.mp,atk:f.atk,def:f.def,spd:f.spd,dp:g.dp||0,place:'Planned',planned:true}; }
+function dUseAs(pre){ if(!D_LAST) return; const u=dChildAsUnit(); if(u.stage<1) return;
+  setv(pre+'stage',u.stage); setv(pre+'level',u.level); setv(pre+'q',u.quality); fillStats(pre,u); setv(pre+'sp',u.species); setv(pre+'dp',u.dp);
+  $('d_chain_msg').textContent=`Parent ${pre[0].toUpperCase()} is now the child at Lv${u.level}. Pick the other parent and breed again.`; $('d_chain_msg').className='imp-msg ok';
+  document.querySelector('section[data-panel="dna"]').scrollIntoView({behavior:'smooth',block:'start'}); }
+$('d_useA').addEventListener('click',()=>dUseAs('a_'));
+$('d_useB').addEventListener('click',()=>dUseAs('b_'));
+$('d_save').addEventListener('click',()=>{ if(!D_LAST) return; const u=dChildAsUnit(); ROSTER.push(u); saveRoster(); refreshImportPickers();
+  $('d_chain_msg').textContent=`Saved "${u.name}" to your list under Planned. Pick it as a parent from the list. Auto Plan ignores planned Digimon.`; $('d_chain_msg').className='imp-msg ok'; });
 $('d_run').addEventListener('click',()=>{
   const A=readParent('a_'), B=readParent('b_'); const gc=+segValue($('d_gc'));
   const lowerStage=Math.min(A.stage,B.stage);
@@ -1365,6 +1387,8 @@ $('d_run').addEventListener('click',()=>{
   if(child.sp) grown=growSp(spClone(child),null);
   else { grown=clone(child); growToMax(grown,'expected',uni(gc),null); }
   statTiles($('d_proj'),flo(grown),null);
+  D_LAST={grown,child};
+  { const ok=grown.stage>=1; ['d_useA','d_useB'].forEach(id=>{ $(id).disabled=!ok; $(id).title=ok?'':'A DNA parent must be Champion or higher'; }); $('d_chain_msg').textContent=ok?'':'This child stays a Rookie, so it can\'t be a DNA parent.'; }
   const hi=A.level>=B.level?'A':'B';
   $('d_note').innerHTML=`<b>Child stage</b> = lower parent stage − 1. <b>Quality ${child.quality}</b> inherited from the higher-level parent (${hi}). <b>Max level</b> = ${Math.max(A.level,B.level)} + ${Math.min(A.level,B.level)}÷5 = ${child.maxLevel}. `+(child.sp?`<b>DP ${child.dp}</b> = higher parent DP + 1. Projection levels <b>${esc(child.sp)}</b> to its max with each Digimon's own growth grades, digivolving by DP${grown.evos.length?': '+grown.evos.map(e=>`${esc(e.from)} → <b>${esc(e.to)}</b> at Lv${e.at}`).join(', '):''}${grown.stuck?' (no known digivolution after that)':''}.`
   :`Projection levels the child to its max, digivolving at 11 / 21 / 31 up to Mega (growth class ${['Best','Middle','Worst'][gc]}). Fill in both parents' species to get the child's name and its own growth grades.`);
@@ -1520,7 +1544,7 @@ function renderAutoInputs(){
   const sel=$('au_main'), keep=sel.value;
   const fromStart=$('au_role')&&['start','feed'].includes(segValue($('au_role')));
   { const fs=$('au_feed'); if(fs){ const kv=fs.value; fs.innerHTML=`<option value="">Pick your main (C)</option>`+rosterOptions(d=>d.stage!==null&&d.stage>=1); if([...fs.options].some(o=>o.value===kv)) fs.value=kv; applyStageChips(fs); } }
-  sel.innerHTML=`<option value="">${fromStart?'Pick your starting Digimon':'None (just build the result)'}</option>`+rosterOptions(d=>d.stage!==null&&(fromStart||d.stage>=1));
+  sel.innerHTML=`<option value="">${fromStart?'Pick your starting Digimon':'None (just build the result)'}</option>`+rosterOptions(d=>!d.planned&&d.stage!==null&&(fromStart||d.stage>=1));
   applyStageChips(sel);
   if(keep!==''&&ROSTER[+keep]) sel.value=keep;
   // move suggestions: every known move + any skill seen in the list
@@ -1653,6 +1677,7 @@ function autoPool(o){
   const info={excludedQ:0,excludedPlace:0,excludedStage:0,excludedMega:0,excludedSaved:0,used:0,noSpecies:0}; const map=new Map(), groups=[];
   ROSTER.forEach((d,i)=>{
     if(i===o.mainIdx||(o.skip&&o.skip.has(i))) return;
+    if(d.planned){ info.excludedPlanned=(info.excludedPlanned||0)+1; return; }
     if(EXCL.has(i)){ info.excludedUser=(info.excludedUser||0)+1; return; }
     if(o.reserved&&o.reserved.has(i)){ info.excludedSaved++; return; }
     if(d.quality>o.maxQ){ info.excludedQ++; return; }
@@ -2073,7 +2098,7 @@ function contFind(plan){
   // DNA k counts as done once its partner(s) are gone from your list (recruits can't be checked)
   const have=new Set(ROSTER.map(dSig)), parts=plan.partners||[];
   let doneByPartners=0; while(doneByPartners<parts.length&&parts[doneByPartners].every(sg=>!have.has(sg))) doneByPartners++;
-  const match=e=>{ const c=ROSTER.map((d,i)=>({d,i})).filter(x=>e.sp.includes(spOfRoster(x.d)||x.d.species)&&x.d.quality===e.q);
+  const match=e=>{ const c=ROSTER.map((d,i)=>({d,i})).filter(x=>!x.d.planned&&e.sp.includes(spOfRoster(x.d)||x.d.species)&&x.d.quality===e.q);
     c.sort((a,b)=>Math.abs(a.d.level-e.lv)-Math.abs(b.d.level-e.lv)); return c; };
   // first: the step your partners say you're at; else the furthest step whose Digimon is in your list
   const k0=Math.min(doneByPartners,exp.length-1), c0=exp[k0]?match(exp[k0]):[];
@@ -2222,7 +2247,7 @@ $('au_run').addEventListener('click',()=>{
       if(grown.stage<1){ $('au_sub').innerHTML=''; res.innerHTML='<div class="note">Your starting Digimon has to reach Champion before it can DNA. Raise its max level first.</div>'; return; }
       groups.push({ids:[mainIdx],pre,grown,exp:expCost(d.level,d.maxLevel),start:true}); startGi=groups.length-1; }
     const ex=[]; if(info.excludedQ) ex.push(`${info.excludedQ} protected (quality above ${maxQ})`);
-    if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`); if(info.excludedUser) ex.push(`${info.excludedUser} on your exclude list`);
+    if(info.excludedPlace) ex.push(`${info.excludedPlace} skipped by place`); if(info.excludedMega) ex.push(`${info.excludedMega} Mega`); if(info.excludedSaved) ex.push(`${info.excludedSaved} used in saved routes`); if(info.excludedUser) ex.push(`${info.excludedUser} on your exclude list`); if(info.excludedPlanned) ex.push(`${info.excludedPlanned} planned (from DNA Breed)`);
     if(info.excludedStage) ex.push(`${info.excludedStage} that can't reach Champion`);
     if(main||fromMain) ex.push(feed?'A and C':fromMain?'your starting Digimon':'your main');
     const goal=`${tgt?`<b>${esc(tgt.n)}</b>`:''}${fromMain&&target<=2?'':`${tgt?', ':''}max level <b>${target}</b>`}${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
@@ -2320,7 +2345,7 @@ function exAllPairs(){
   return EX_PAIRS;
 }
 const exDp=(lo,hi)=>lo<=1&&hi>=99?'any DP':hi>=99?`DP ${lo}+`:lo===hi?`DP ${lo}`:`DP ${lo}–${hi}`;
-const exOwn=n=>ROSTER.some(d=>spOfRoster(d)===n);
+const exOwn=n=>ROSTER.some(d=>!d.planned&&spOfRoster(d)===n);
 const exOwnTag=n=>exOwn(n)?'<span class="xown" title="In your list">own</span>':'';
 const exName=n=>{ const x=spFind(n); return `<a class="xlink stage${x?x.st:''}" data-exdx="${esc(n)}">${esc(n)}</a>`; };
 // "Gabumon → Garurumon at Lv11 → WereGarurumon at Lv21"
