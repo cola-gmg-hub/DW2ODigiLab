@@ -175,6 +175,9 @@ textarea{min-height:130px;margin-top:10px;font-size:12.5px;resize:vertical}
 .note{font-size:13.5px;color:var(--fg);background:var(--violet-soft);border-radius:14px;padding:12px 14px;margin-top:14px;line-height:1.5}
 .note b{color:var(--fg)}
 .warnrow{color:var(--warn)}
+.goodrow{color:var(--good)}
+.contbox{margin:4px 0 12px;padding:12px 14px;border:1px dashed var(--line);border-radius:6px}
+.contbox p{margin:0 0 8px;font-size:13.5px}
 .tips{font-size:13.5px;margin:8px 0 0;padding-left:18px}
 .tips li{margin:4px 0}
 .subcard{background:var(--panel-2);border-radius:14px;padding:12px 14px;margin-top:14px}
@@ -2052,15 +2055,70 @@ function fodderChecklist(r,groups,main){
     `<div class="testrow"><span class="nm">${unitName(id)} <span class="muted">(${esc(UD(id).place||'?')}, ${k})</span></span><span class="got">must know: ${bitsList(b).map(esc).join(', ')}</span></div>`).join('')+'</div>';
 }
 const ROUTE_META={};
+let AU_CTX=null, CONT=null, CONT_RUN=false;     // CONT: {i: saved route being continued, done: DNAs already done}
 // ----- saved routes (kept in this browser) -----
 let SAVED=[]; try{ SAVED=JSON.parse(localStorage.getItem('dw2routes')||'[]')||[]; }catch(e){ SAVED=[]; }
 function saveSaved(){ try{ localStorage.setItem('dw2routes',JSON.stringify(SAVED)); }catch(e){ alert2('Could not save: browser storage is full or blocked.'); } renderSaved(); }
 const dSig=d=>[d.name,d.species,d.stage,d.level,d.maxLevel,d.quality,d.hp,d.mp,d.atk,d.def,d.spd,d.place].join('|');
 // roster indices used by saved routes (matched by Digimon details, so it still works after you paste a new export)
 function savedReserved(){
-  const need=new Map(); SAVED.forEach(r=>r.used.forEach(sg=>need.set(sg,(need.get(sg)||0)+1)));
+  const need=new Map(); SAVED.forEach((r,ri)=>CONT&&CONT.i===ri?0:r.used.forEach(sg=>need.set(sg,(need.get(sg)||0)+1)));
   const out=new Set(); ROSTER.forEach((d,i)=>{ const k=dSig(d), n=need.get(k)||0; if(n>0){ out.add(i); need.set(k,n-1); } });
   return out;
+}
+// ----- Continue a saved route from where you are now -----
+// finds your line Digimon in the current list (the furthest step of the plan it matches), and your main
+function contFind(plan){
+  const exp=plan.lineExp||[]; let best=null;
+  // DNA k counts as done once its partner(s) are gone from your list (recruits can't be checked)
+  const have=new Set(ROSTER.map(dSig)), parts=plan.partners||[];
+  let doneByPartners=0; while(doneByPartners<parts.length&&parts[doneByPartners].every(sg=>!have.has(sg))) doneByPartners++;
+  const match=e=>{ const c=ROSTER.map((d,i)=>({d,i})).filter(x=>e.sp.includes(spOfRoster(x.d)||x.d.species)&&x.d.quality===e.q);
+    c.sort((a,b)=>Math.abs(a.d.level-e.lv)-Math.abs(b.d.level-e.lv)); return c; };
+  // first: the step your partners say you're at; else the furthest step whose Digimon is in your list
+  const k0=Math.min(doneByPartners,exp.length-1), c0=exp[k0]?match(exp[k0]):[];
+  if(c0.length) best={i:c0[0].i,done:exp[k0].done,exp:exp[k0],alts:c0.length,sure:true};
+  for(let k=exp.length-1;k>=0&&!best;k--){ const c=match(exp[k]); if(c.length) best={i:c[0].i,done:exp[k].done,exp:exp[k],alts:c.length,sure:false,byPartners:doneByPartners}; }
+  let main=null; const w=plan.mainWho;
+  if(w){ const c=ROSTER.map((d,i)=>({d,i})).filter(x=>x.d.name===w.name&&x.d.quality===w.quality&&(spOfRoster(x.d)||x.d.species)===w.species);
+    const c2=c.length?c:ROSTER.map((d,i)=>({d,i})).filter(x=>(spOfRoster(x.d)||x.d.species)===w.species&&x.d.quality===w.quality);
+    if(c2.length){ c2.sort((a,b)=>Math.abs(a.d.level-w.level)-Math.abs(b.d.level-w.level)); main=c2[0].i; } }
+  return {line:best,main};
+}
+function contOpen(i){
+  const r=SAVED[i], box=$('au_cont_'+i); if(!r||!r.plan||!box) return;
+  if(!box.hidden){ box.hidden=true; return; }
+  box.hidden=false;
+  if(!ROSTER.length){ box.innerHTML='<div class="note warnrow">Paste a fresh export first, so I can see where you are now.</div>'; return; }
+  const P=r.plan, f=contFind(P), exp=P.lineExp||[], needMain=!!P.mainWho;
+  const want=exp.map(e=>`${e.done?`after DNA ${e.done}`:'at the start'}: ${e.sp.map(esc).join(' / ')} Q${e.q}`).join('<br>');
+  const opts=(sel)=>`<option value="">Pick from your list…</option>`+rosterOptions(d=>d.stage!==null).replace(`value="${sel}"`,`value="${sel}" selected`);
+  let h='';
+  if(f.line) h+=`<p>Your line looks like <b>${esc(uTag(f.line.i))}</b>: that's ${f.line.done?`<b>after DNA ${f.line.done}</b> of ${P.dnas}`:'<b>the start</b> of the route (no DNA done yet)'}${f.line.alts>1?` <span class="muted">(${f.line.alts} Digimon match; I picked the closest level)</span>`:''}. Change it below if that's wrong.</p>`+
+    (f.line.sure===false?`<div class="note warnrow">Check this one: the partners in your list say you're ${f.line.byPartners?`after DNA ${f.line.byPartners}`:'at the start'}, but the Digimon that fits is from ${f.line.done?`after DNA ${f.line.done}`:'the start'}. Maybe you did a step differently.</div>`:'');
+  else h+=`<div class="note warnrow"><b>I couldn't find your line Digimon from this route in your list.</b> The route expects one of these:<br>${want}<br>Maybe you did a step differently, or the Digimon's quality changed. Pick your current line Digimon yourself, or plan a new route instead.</div>`;
+  if(needMain&&f.main==null) h+=`<div class="note warnrow"><b>I couldn't find your main ${esc(P.mainWho.name)} Q${P.mainWho.quality} in your list.</b> Pick it below, or continue without a final DNA.</div>`;
+  h+=`<div class="fields two" style="margin-top:8px"><div class="f"><label>Your line Digimon now</label><select class="imp-sel" id="au_cont_line_${i}">${opts(f.line?f.line.i:'')}</select></div>`+
+     (needMain?`<div class="f"><label>Main for the final DNA</label><select class="imp-sel" id="au_cont_main_${i}"><option value="">No final DNA</option>${rosterOptions(d=>d.stage!==null&&d.stage>=1).replace(`value="${f.main}"`,`value="${f.main}" selected`)}</select></div>`:'')+`</div>`+
+     `<p class="muted" style="font-size:12px">Re-plans the rest with the same settings (${esc(P.tgt||P.lineTgt||('max level '+P.target))}${P.mode?`, ${esc(P.mode)}`:''}), using your other Digimon as they are now. Your saved route is replaced only when you press "Replace saved route" on the new plan.</p>`+
+     `<button type="button" class="btn" data-contgo="${i}" style="width:auto">Re-plan from here</button>`;
+  box.innerHTML=h;
+}
+function contGo(i){
+  const r=SAVED[i], P=r.plan, ls=$('au_cont_line_'+i), ms=$('au_cont_main_'+i);
+  if(!ls||ls.value===''){ alert2('Pick your current line Digimon first.'); return; }
+  const lineIdx=+ls.value, mainIdx=ms&&ms.value!==''?+ms.value:-1;
+  if(mainIdx===lineIdx){ alert2('The line and the main have to be different Digimon.'); return; }
+  const f=contFind(P), done=(f.line&&f.line.i===lineIdx)?f.line.done:0;
+  const role=mainIdx>=0?'feed':'start';
+  $('au_role').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===role))); auRoleUi(); renderAutoInputs();
+  $('au_main').value=String(lineIdx);
+  if(role==='feed'){ $('au_feed').value=String(mainIdx); $('au_sp').value=P.lineTgt||''; $('au_sp2').value=P.tgt||''; }
+  else $('au_sp').value=P.tgt||P.lineTgt||'';
+  $('au_target').value=P.target||'';
+  if(P.mode) $('au_mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===P.mode)));
+  CONT={i,done}; CONT_RUN=true; $('au_run').click();
+  $('au_out').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderSaved(){
   const box=$('au_saved'); if(!box) return; $('au_saved_n').textContent=SAVED.length;
@@ -2070,11 +2128,15 @@ function renderSaved(){
     <span style="flex:1;min-width:0"><input class="pin" data-sv="${i}" value="${esc(r.title)}" style="width:min(320px,100%);font-family:var(--body)">
       <span class="muted" style="font-size:11.5px;display:block;margin-top:3px">${esc(r.summary)} · uses ${r.used.length} of your Digimon${r.recruits.length?` + ${r.recruits.length} recruit${r.recruits.length>1?'s':''} (${r.recruits.map(esc).join(', ')})`:''} · saved ${new Date(r.at).toLocaleString()}</span>
       <span class="muted" style="font-size:11.5px;display:block">${r.usedNames.map(esc).join(', ')}</span></span>
-    <span style="display:inline-flex;gap:6px"><button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>`).join('')+
+    <span style="display:inline-flex;gap:6px">${r.plan?`<button type="button" class="imp-btn" data-cont="${i}">Continue from here</button>`:''}<button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>
+    ${r.doneBefore?`<div class="muted" style="font-size:11.5px;margin:-4px 0 6px">Updated ${r.updates} time${r.updates>1?'s':''} · ${r.doneBefore} DNA${r.doneBefore>1?'s':''} already done before this plan</div>`:''}
+    <div class="contbox" id="au_cont_${i}" hidden></div>`).join('')+
     `<small class="muted" style="display:block;margin-top:6px">${res.size} Digimon in your current list are reserved by saved routes.</small>`;
 }
 $('au_saved').addEventListener('input',e=>{ const i=e.target.dataset.sv; if(i==null) return; SAVED[+i].title=e.target.value; try{ localStorage.setItem('dw2routes',JSON.stringify(SAVED)); }catch(x){} });
 $('au_saved').addEventListener('click',e=>{
+  const cb=e.target.closest('[data-cont]'); if(cb){ contOpen(+cb.dataset.cont); return; }
+  const go=e.target.closest('[data-contgo]'); if(go){ contGo(+go.dataset.contgo); return; }
   const v=e.target.closest('[data-view]'), d=e.target.closest('[data-del]'), view=$('au_saved_view');
   if(v){ const r=SAVED[+v.dataset.view]; if(view.dataset.open===v.dataset.view){ view.innerHTML=''; view.dataset.open=''; return; }
     view.dataset.open=v.dataset.view; view.innerHTML=`<div style="margin-top:12px">${r.html}</div>`; }
@@ -2085,9 +2147,11 @@ $('au_res').addEventListener('click',e=>{
   const k=b.dataset.k, m=ROUTE_META[k], card=b.closest('.au-route'); if(!m||!card) return;
   const used=[...m.ids.filter(i=>i>=0),...(m.main!=null?[m.main]:[])];
   const c=card.cloneNode(true); c.querySelectorAll('.au-save').forEach(x=>x.remove());
-  SAVED.push({title:`${m.summary.split(' · ')[0]} – ${m.title}`,summary:m.summary,html:c.outerHTML,at:Date.now(),
-    used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>uTag(i)),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name)});
-  saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
+  const entry={title:`${m.summary.split(' · ')[0]} – ${m.title}`,summary:m.summary,html:c.outerHTML,at:Date.now(),plan:m.plan,
+    used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>uTag(i)),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name)};
+  if(CONT&&SAVED[CONT.i]){ const old=SAVED[CONT.i]; entry.title=old.title; entry.doneBefore=(old.doneBefore||0)+CONT.done; entry.updates=(old.updates||0)+1;
+    SAVED[CONT.i]=entry; CONT=null; saveSaved(); document.querySelectorAll('.au-save').forEach(x=>{ x.disabled=true; }); b.textContent='Saved route updated ✓'; return; }
+  SAVED.push(entry); saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
 });
 // Steps / Tree switch on every route card (also on saved routes); the choice is remembered
 let RVIEW='steps'; try{ RVIEW=localStorage.getItem('dw2rview')||'steps'; }catch(e){}
@@ -2102,10 +2166,17 @@ function routeCard(r,title,color,groups,main,party){
   const F=main&&r.fin?r.fin.grown:r.line;
   const {jobs,n,preps}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party).reduce((a,x)=>a+x.length,0);
   const uids=[...(r.start.prep?[r.start.prep.a.id,r.start.prep.b.id]:[r.start.id]),...r.path.flatMap(p=>p.prep?[p.prep.a.id,p.prep.b.id]:[p.id])];
+  const RM=routeModel(r,groups,main), lineExp=[];
+  { const sd=r.start.prep?null:UD(r.start.id), s0=RM.S0;
+    lineExp.push({done:0,sp:[...new Set([sd&&spOfRoster(sd),r.start.prep&&r.start.prep.born.sp,s0.sp,...(s0.evos||[]).map(e=>e.to)].filter(Boolean))],q:r.start.prep?r.start.prep.born.quality:(sd?sd.quality:s0.quality),lv:s0.level});
+    RM.steps.forEach(st=>lineExp.push({done:st.k,sp:[...new Set([st.born.sp,st.G.sp,...(st.G.evos||[]).map(e=>e.to)].filter(Boolean))],q:st.born.quality,lv:st.G.level})); }
+  const who=i=>{ const d=ROSTER[i]; return d?{name:d.name,species:spOfRoster(d)||d.species,quality:d.quality,level:d.level}:null; };
   ROUTE_META[id]={title,ids:uids,main:main?main.idx:null,
+    plan:{...(AU_CTX||{}),mainWho:main?who(main.idx):null,lineExp,dnas:RM.n,
+      partners:RM.steps.map(st=>st.p.prep?[st.p.prep.a.id,st.p.prep.b.id].map(i=>dSig(ROSTER[i])):st.p.id>=0?[dSig(ROSTER[st.p.id])]:[])},
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps+preps} DNA${main?' + final':''} · ${SCORE_LABEL()} ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
-    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">Save route</button></h2>
+    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">${CONT?'Replace saved route':'Save route'}</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>${SCORE_LABEL()} <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main,party)}${fodderChecklist(r,groups,main)}</div>`;
@@ -2113,6 +2184,7 @@ function routeCard(r,title,color,groups,main,party){
 }
 
 $('au_run').addEventListener('click',()=>{
+  if(!CONT_RUN) CONT=null; CONT_RUN=false;
   const out=$('au_out'), res=$('au_res');
   if(!ROSTER.length){ alert2('Paste your Digimon export first.'); return; }
   const role=auRole(), feed=role==='feed', fromMain=role==='start'||feed;
@@ -2128,9 +2200,9 @@ $('au_run').addEventListener('click',()=>{
   if(REQ_SEL.length&&!ROSTER.some(d=>Array.isArray(d.skills))){ alert2('Your saved list has no moves. Paste your export again first.'); return; }
   const mainIdx=$('au_main').value===''?-1:+$('au_main').value;
   if(fromMain&&mainIdx<0){ alert2('Pick your starting Digimon first.'); return; }
-  if(fromMain&&!feed&&!tgt){ alert2('Pick the target Digimon. With your main as the starting point, the route ends when it becomes that Digimon.'); return; }
+  if(fromMain&&!feed&&!tgt&&!(+$('au_target').value>2)){ alert2('Pick the target Digimon (or a max level). With your main as the starting point, the route ends when it becomes that Digimon.'); return; }
   const feedIdx=feed&&$('au_feed').value!==''?+$('au_feed').value:-1;
-  if(feed&&!lineTgt){ alert2('Pick what the line must become (B).'); return; }
+  if(feed&&!lineTgt&&!CONT){ alert2('Pick what the line must become (B).'); return; }
   if(feed&&feedIdx<0){ alert2('Pick the main to feed it into (C).'); return; }
   if(feed&&feedIdx===mainIdx){ alert2('A and C have to be different Digimon.'); return; }
   const places={party:$('au_pl_party').checked,carried:$('au_pl_carried').checked,storage:$('au_pl_storage').checked};
@@ -2155,6 +2227,7 @@ $('au_run').addEventListener('click',()=>{
     if(main||fromMain) ex.push(feed?'A and C':fromMain?'your starting Digimon':'your main');
     const goal=`${tgt?`<b>${esc(tgt.n)}</b>`:''}${fromMain&&target<=2?'':`${tgt?', ':''}max level <b>${target}</b>`}${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
     $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${feed?`starting from ${unitName(mainIdx)}, the line becomes <b>${esc(lineTgt.n)}</b>, then is fed into ${unitName(feedIdx)}${tgt||target>2?'; the final child is '+goal:''}.`:`${fromMain?`starting from ${unitName(mainIdx)}, the line becomes `:''}${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}.`} Each Digimon grows with its own growth grades; expected values.`+
+      (CONT&&SAVED[CONT.i]?` <span class="goodrow"><b>Continuing "${esc(SAVED[CONT.i].title)}"</b>${CONT.done?` after DNA ${CONT.done}`:''}: press "Replace saved route" on the plan you want.</span>`:'')+
       (info.noSpecies?` <span class="warnrow">${info.noSpecies} Digimon have an unknown species, so they use Middle growth and their DNA result can't be named.</span>`:'')+
       (REQ.some(r=>!r.known)?` <span class="warnrow">${REQ.filter(r=>!r.known).map(r=>esc(r.n)).join(', ')} isn't in the move list, so it's treated as a Rookie move that only comes from Digimon that already know it.</span>`:'');
     if(!groups.length){ res.innerHTML='<div class="note">No usable Digimon left after the filters.</div>'; return; }
@@ -2165,6 +2238,7 @@ $('au_run').addEventListener('click',()=>{
         res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
     // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
     const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
+    AU_CTX={role,mode,target:$('au_target').value,lineTgt:lineTgt?lineTgt.n:'',tgt:tgt?tgt.n:'',steps:maxSteps};
     const sOpt={target,maxSteps,tgt,lineTgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
     const R=searchBoth(groups,null,sOpt,mode,usePrep), groupsP=R.best&&R.best.G||groups;
     let RR=R, recGroups=null;
