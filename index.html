@@ -484,6 +484,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .fpar{font-size:12.5px;padding:4px 8px;border:1px solid var(--line);border-radius:3px}
 .fpar>div{font-size:13.5px}
 .fplus{text-align:center;font-weight:800;color:var(--muted);line-height:1.2}
+.fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
 small.good{color:var(--good)}
@@ -2062,8 +2063,14 @@ function dnaStatTable(A,B,born,G,la,lb){
   const f=flo, hm=SCORE_ALL?'':' class="hm"', row=(l,g,cls)=>{ const x=f(g); return `<tr${cls?` class="${cls}"`:''}><th>${l}</th><td${hm}>${x.hp}</td><td${hm}>${x.mp}</td><td>${x.atk}</td><td>${x.def}</td><td>${x.spd}</td><td class="tt">${tot5(g)}</td></tr>`; };
   return `<table class="dnast"><thead><tr><th></th><th${hm}>HP</th><th${hm}>MP</th><th>ATK</th><th>DEF</th><th>SPD</th><th class="tt">${SCORE_ALL?'Total':'A+D+S'}</th></tr></thead><tbody>`+
     row(`${la||'Parent A'} <small>Lv${A.level}</small>`,A)+row(`${lb||'Parent B'} <small>Lv${B.level}</small>`,B)+
-    row(`Child at birth <small>Lv${born.level}</small>`,born,'birth')+row(`Child at <small>Lv${G.level}${G.level===G.maxLevel?' (max)':''}</small>`,G,'max')+`</tbody></table>`;
+    row(`Child at birth <small>Lv${born.level}</small>`,born,'birth')+row(`Child at <small>Lv${G.level}${G.maxLevel<born.maxLevel?' (stop here)':G.level===G.maxLevel?' (max)':''}</small>`,G,'max')+`</tbody></table>`;
 }
+// why a parent is stopped below its max level (keep-quality rule)
+function treeCapNote(st){
+  const A=st.A,P=st.P,b=st.born, who=st.p.prep?`Prep P${st.pk}`:unitName(st.p.id);
+  if(st.p.capA) return `<div class="fnote">Your line stops at <b>Lv${A.level}</b> instead of its max. The child takes the quality of the higher-level parent, and ${who} only reaches Lv${P.level}. Stopping here gives the child <b>Q${b.quality}</b> instead of your line's Q${A.quality}.</div>`;
+  if(st.p.capP) return `<div class="fnote">${who} stops at <b>Lv${P.level}</b> (your line's level), so your line's higher <b>Q${b.quality}</b> is kept.</div>`;
+  return ''; }
 function routeTree(r,groups,main,party){
   const {steps,jobs,n,S0,prepList,sq}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party||9), PH=ses.phases;
   const evo=g=>g.evos&&g.evos.length?` → ${g.evos.map(e=>{ const x=spFind(e.to); return spTag(e.to,x?x.st:0); }).join(' → ')}${g.stopped?' <small class="good">(stop here)</small>':''}`:'';
@@ -2081,7 +2088,7 @@ function routeTree(r,groups,main,party){
     if(ev>n) break;
     const st=steps[ev-1];
     rows.push({par:false,html:[`<div class="fbox fdna"><div class="fhead">DNA ${st.k}</div>`+par('Your line',st.A,` · DP ${st.A.dp}`)+'<div class="fplus">+</div>'+
-      par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P)+kid(st.born)+dnaStatTable(st.A,st.P,st.born,st.G,'Your line',st.p.prep?`Prep P${st.pk}`:esc(UD(st.p.id).name||'Partner'))+`</div>`]});
+      par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P)+kid(st.born)+dnaStatTable(st.A,st.P,st.born,st.G,'Your line',st.p.prep?`Prep P${st.pk}`:esc(UD(st.p.id).name||'Partner'))+treeCapNote(st)+`</div>`]});
   }
   if(main&&r.fin){ const M=main.grown, fb=r.fin.born;
     rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+dnaStatTable(r.res,M,fb,r.fin.grown,'Your line','Your main')+`</div>`]}); }
