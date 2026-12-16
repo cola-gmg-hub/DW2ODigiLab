@@ -582,6 +582,8 @@ small.good{color:var(--good)}
 #au_role button{padding:6px 6px;font-size:12px;line-height:1.25;white-space:normal}
 .dchain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .dchain .lab{font-size:13px;font-weight:700}
+.dplanned{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;padding:10px 14px;border:1px dashed var(--line);border-radius:6px;font-size:13.5px}
+.dplanned .imp-btn{margin-left:auto}
 /* stage chips on pick lists */
 .combo-st{position:sticky;top:-6px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px 4px 8px;margin:-6px -6px 4px;background:inherit;border-bottom:1px solid var(--line)}
 .combo-st button,.stchips button{font:600 12px var(--body);padding:3px 9px;border:1px solid var(--line-2,var(--line));background:transparent;color:var(--muted);border-radius:3px;cursor:pointer}
@@ -689,6 +691,7 @@ small.good{color:var(--good)}
 <section data-panel="dna" hidden>
   <datalist id="sp_list_p"></datalist>
   <div class="pagehead"><h1>Breed two Digimon</h1><p>Both parents must be Champion or higher. The child drops one stage, starts again at that stage's first level and inherits a share of each parent's stats. Its quality comes from the higher-level parent.</p></div>
+  <div class="dplanned" id="d_planned" hidden></div>
   <div class="grid2">
     <div class="card">
       <h2><span class="dot" style="--c:var(--violet)"></span>Parent A</h2>
@@ -1367,6 +1370,9 @@ function dUseAs(pre){ if(!D_LAST) return; const u=dChildAsUnit(); if(u.stage<1) 
   setv(pre+'stage',u.stage); setv(pre+'level',u.level); setv(pre+'q',u.quality); fillStats(pre,u); setv(pre+'sp',u.species); setv(pre+'dp',u.dp);
   $('d_chain_msg').textContent=`Parent ${pre[0].toUpperCase()} is now the child at Lv${u.level}. Pick the other parent and breed again.`; $('d_chain_msg').className='imp-msg ok';
   document.querySelector('section[data-panel="dna"]').scrollIntoView({behavior:'smooth',block:'start'}); }
+$('d_planned').addEventListener('click',e=>{ const b=e.target.closest('[data-rmplan]'); if(!b) return;
+  const v=b.dataset.rmplan, drop=new Set(v==='all'?ROSTER.map((d,i)=>d.planned?i:-1).filter(i=>i>=0):[+v]);
+  rosterRemove(drop); $('d_chain_msg').textContent=v==='all'?'Removed all planned Digimon.':'Removed the planned Digimon.'; $('d_chain_msg').className='imp-msg'; });
 $('d_useA').addEventListener('click',()=>dUseAs('a_'));
 $('d_useB').addEventListener('click',()=>dUseAs('b_'));
 $('d_save').addEventListener('click',()=>{ if(!D_LAST) return; const u=dChildAsUnit(); ROSTER.push(u); saveRoster(); refreshImportPickers();
@@ -1483,6 +1489,19 @@ function applyStageChips(sel){
   sel.querySelectorAll('optgroup').forEach(g=>{ g.hidden=![...g.children].some(o=>!o.hidden); });
   const cur=sel.selectedOptions[0]; if(cur&&cur.hidden) sel.value='';
 }
+// remove Digimon from your list by position, keeping the exclude list pointing at the right ones
+function rosterRemove(drop){
+  const map=new Map(), keep=[]; ROSTER.forEach((d,i)=>{ if(!drop.has(i)){ map.set(i,keep.length); keep.push(d); } });
+  ROSTER=keep; EXCL=new Set([...EXCL].filter(i=>map.has(i)).map(i=>map.get(i))); saveRoster(); saveExcl(); refreshImportPickers();
+}
+function renderPlanned(){
+  const box=$('d_planned'); if(!box) return;
+  const pl=ROSTER.map((d,i)=>({d,i})).filter(x=>x.d.planned);
+  box.hidden=!pl.length; if(!pl.length){ box.innerHTML=''; return; }
+  box.innerHTML=`<b>Planned Digimon</b> <span class="muted">(from DNA Breed, not in the game yet)</span>`+
+    pl.map(x=>`<span class="pill">${esc(x.d.name.replace(/ \(planned\)$/,''))} <span class="muted">Lv${x.d.level} Q${x.d.quality}</span> <button type="button" data-rmplan="${x.i}" aria-label="Remove ${esc(x.d.name)}">×</button></span>`).join('')+
+    `<button type="button" class="imp-btn" data-rmplan="all">Remove all planned</button>`;
+}
 function refreshImportPickers(){
   document.querySelectorAll('.imp[data-imp]').forEach(box=>{
     const t=IMPORT_TARGETS[box.dataset.imp], sel=box.querySelector('.imp-sel');
@@ -1490,6 +1509,7 @@ function refreshImportPickers(){
     sel.disabled=!ROSTER.length; applyStageChips(sel);
     box.querySelector('.imp-clear').hidden=!ROSTER.length;
   });
+  renderPlanned();
   renderAutoInputs();
 }
 function impMsg(box,txt,cls){ const m=box.querySelector('.imp-msg'); m.textContent=txt; m.className='imp-msg'+(cls?' '+cls:''); }
