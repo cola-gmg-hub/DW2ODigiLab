@@ -2854,6 +2854,19 @@ const EL_BEATS={Water:'Fire',Fire:'Nature',Nature:'Machine',Machine:'Darkness',D
 const EL_WEAK={Fire:['Water'],Water:['Darkness'],Nature:['Fire'],Machine:['Nature'],Darkness:['Machine']};
 const EL_RES={Fire:['Darkness'],Water:['Machine'],Nature:['Water'],Machine:['Fire'],Darkness:['Nature']};      // ×0.8
 const elChips=l=>(l||[]).map(e=>elChip(e)).join(' ');
+// ----- Light element (Dec 2026 patch) -----
+// Light: Light skills ×1.2 on Darkness Digimon and ×0.8 on Light Digimon; Darkness skills ×1.2 on Light Digimon
+// and now ×0.8 on Darkness Digimon (was ×1.0). Other elements and Light are ×1.0 to each other. Random-element skills never roll Light.
+(function(){
+  SPECS.splice(SPECS.indexOf('None'),0,'Light');
+  EL_WEAK.Light=['Darkness']; EL_RES.Light=['Light'];
+  EL_WEAK.Darkness.push('Light'); EL_RES.Darkness.push('Darkness');
+  ['Patamon','Angemon','Piddomon','MagnaAngemon','Seraphimon','Gatomon','Angewomon','Magnadramon','Gallantmon','Gallantmon CM']
+    .forEach(n=>{ const x=spFind(n); if(x){ x.specWas=x.spec||'None'; x.spec='Light'; } });
+  const mvEl={"Heaven's Arrow":'Light','Royal Saber':'Light','Quo Vadis':'Light','Talisman of Light':'Darkness'};
+  MOVES.forEach((m,i)=>{ if(mvEl[m.n]){ m.spcWas=m.spc; m.spc=mvEl[m.n]; MV_RAW[i][6]=mvEl[m.n];
+    MV_NOTE[m.n]=(MV_NOTE[m.n]?MV_NOTE[m.n]+' ':'')+`Now ${m.spc} since the Light element patch (was ${m.spcWas==='None'?'no element':m.spcWas}).`; } });
+})();
 const TY_BEATS=[2,0,1], TY_LOSES=[1,2,0];   // Vaccine beats Virus, Data beats Vaccine, Virus beats Data
 const PXI={
   Fire:['...X....','..XX....','..XXX.X.','.XXXXXX.','.XX.XXX.','XX...XXX','XX....XX','.XX..XX.'],
@@ -2918,7 +2931,7 @@ function dexCard(n){
   const have=ROSTER.filter(d=>spOfRoster(d)===s.n).length;
   $('dx_card').innerHTML=`<article class="card dexcard">
     <header class="dexhead" style="--c:${EL_COL[s.spec]||'#9AA0B5'}">
-      <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${s.specWas?`<span class="chip-own">Upcoming patch: was ${s.specWas==='None'?'no element':esc(s.specWas)}</span>`:''}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
+      <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${s.specWas?`<span class="chip-own">was ${s.specWas==='None'?'no element':esc(s.specWas)} before the Light patch</span>`:''}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
     </header>
     <div class="dexgrid">
       <section><h3>Digivolves from</h3>${from.length?`<ul class="dvlist">${from.join('')}</ul>`:'<p class="muted">Not digivolved into. Get it by recruiting or as a DNA child.</p>'}</section>
