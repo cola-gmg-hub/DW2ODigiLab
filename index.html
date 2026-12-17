@@ -1803,6 +1803,15 @@ function spDistTo(tgt,groups,maxSteps){
   return d;
 }
 // beam search over DNA chains. o: {target, maxSteps, tgt (species obj), main: {pre,grown}|null, startGi: fixed first Digimon}
+// A partner still goes on to Mega when it can, but it may stay a Champion instead of digivolving to Ultimate
+// (a Champion parent gives a Rookie child, which gets the Rookie and Champion growth windows).
+// The planner tries both and keeps whichever ends stronger. (o.stopL does the same for your line; off: it crowds the beam.)
+function stopMark(g,on){ if(on) g.stopped=true; return g; }
+function stopVars(pre,grown){
+  if(!(pre.stage<=1&&grown.stage>=2)) return [grown];
+  const v=stopMark(growL(pre,1,null),true);
+  return v.stage===1?[grown,v]:[grown];
+}
 function autoSearch(groups,o){
   const G=groups.length, {target,maxSteps,tgt,main}=o, B=(REQ.length||tgt||main)?25:40;
   const GOOD=main&&tgt?goodWithMain(main.grown,tgt):null;
@@ -1894,31 +1903,35 @@ function autoSearch(groups,o){
     const next=[];
     for(const st of beam){
       const lastP=st.path.length?st.path[st.path.length-1]:null, Apre=lastP?lastP.born:groups[st.start.gi].pre, aCache=new Map();
+      const Avars=o.stopL?stopVars(Apre,st.line):[st.line];
       for(let gi=0;gi<G;gi++){
         const g=groups[gi];
         if(g.prep){ const [x,y]=g.prep; if(x.gi===y.gi?st.used[x.gi]+2>groups[x.gi].ids.length:(st.used[x.gi]>=groups[x.gi].ids.length||st.used[y.gi]>=groups[y.gi].ids.length)) continue; }
         else if(st.used[gi]>=g.ids.length) continue;
         const nrec=st.rec+(g.virt?1:0); if(nrec>maxRec) continue;
-        let A=st.line, P=g.grown;
+        // each parent as levelled to its max, and (your rule) also kept a Champion instead of digivolving to Ultimate
+        for(const A0 of Avars) for(const P0 of (g.prep||!o.stopP?[g.grown]:(g._sv||(g._sv=stopVars(g.pre,g.grown))))){
+        let A=A0, P=P0, capA=false, capP=false;
         if(o.keepQ){
           // make the higher-quality parent at least as high level as the other (a tie goes to the higher quality)
           if(P.quality>A.quality&&A.level>P.level){
             if(Apre.level>P.level) continue;
-            if(!aCache.has(P.level)) aCache.set(P.level,growL(Apre,null,P.level)); A=aCache.get(P.level);
+            const k=P.level+'|'+(A.stopped?1:0); if(!aCache.has(k)) aCache.set(k,stopMark(growL(Apre,A.stopped?1:null,P.level),A.stopped)); A=aCache.get(k); capA=true;
           } else if(A.quality>P.quality&&P.level>A.level){
             if(g.pre.level>A.level) continue;
-            const k=gi+'|'+A.level; if(!pCache.has(k)) pCache.set(k,growL(g.pre,null,A.level)); P=pCache.get(k);
+            const k=gi+'|'+A.level+'|'+(P.stopped?1:0); if(!pCache.has(k)) pCache.set(k,stopMark(growL(g.pre,P.stopped?1:null,A.level),P.stopped)); P=pCache.get(k); capP=true;
           }
         }
         const born=spBreed(A,P); if(!born) continue;
         const grown=growL(born,null,null);
         if(DEAD(grown.sp)) continue;
-        if(o.noWeaker&&tot5(grown)<tot5(st.line)) continue;      // the child must not end weaker than the line was                    // line would be stuck at an Ultimate with no Mega form
+        if(o.noWeaker&&tot5(grown)<tot5(st.line)) continue;      // the child must not end weaker than the line was
         const used=st.used.slice(); let id, prep=null;
         if(g.prep){ const [x,y]=g.prep; const ia=groups[x.gi].ids[used[x.gi]++], ib=groups[y.gi].ids[used[y.gi]++]; id=ia; prep={a:{gi:x.gi,id:ia,P:x.P},b:{gi:y.gi,id:ib,P:y.P},born:g.pre}; }
         else { id=g.ids[used[gi]]; used[gi]++; }
         const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel)+(g.prep?g.exp-expCost(g.pre.level,g.grown.level):0);
-        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,prep,born,grown,prev:A,pg:P,capA:A!==st.line,capP:P!==g.grown}]),nrec));
+        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,prep,born,grown,prev:A,pg:P,capA,capP}]),nrec));
+        }
       }
     }
     if(!next.length) break;
@@ -2005,7 +2018,7 @@ function sessionHtml(list,idx,party){
       const learned=REQ.length?(x.g.K||0)&~(x.pre.K||0)&REQ_ALL:0;
       return `<div style="font-size:12.5px">• ${x.who} <span class="muted">(${x.tag})</span>: Lv${x.from} → <b>Lv${x.g.level}</b>`+
         (x.g.level<x.g.maxLevel?` <span class="warnrow">stop here (max ${x.g.maxLevel})</span>`:'')+
-        (x.g.evos.length?`, digivolving ${evoText(x.g)}`:'')+(x.g.stopped?' <b>and stop digivolving there</b>':'')+
+        (x.g.evos.length?`, digivolving ${evoText(x.g)}`:'')+(x.g.stopped?(x.g.evos.length?' <b>and stop digivolving there</b>':` <b>and stop it digivolving (stay ${STAGES[x.g.stage]})</b>`):'')+
         (learned?`, learns ${mvList(learned)}`:'')+`</div>`; }).join('')+`</div></div></div>`;
 }
 function routeSteps(r,groups,main,party){
@@ -2073,7 +2086,7 @@ function treeCapNote(st){
   return ''; }
 function routeTree(r,groups,main,party){
   const {steps,jobs,n,S0,prepList,sq}=routeModel(r,groups,main), ses=scheduleSessions(jobs,n,party||9), PH=ses.phases;
-  const evo=g=>g.evos&&g.evos.length?` → ${g.evos.map(e=>{ const x=spFind(e.to); return spTag(e.to,x?x.st:0); }).join(' → ')}${g.stopped?' <small class="good">(stop here)</small>':''}`:'';
+  const evo=g=>g.evos&&g.evos.length?` → ${g.evos.map(e=>{ const x=spFind(e.to); return spTag(e.to,x?x.st:0); }).join(' → ')}${g.stopped?' <small class="good">(stop digivolving here)</small>':''}`:(g.stopped?' <small class="good">(stop digivolving: stay '+STAGES[g.stage]+')</small>':'');
   const par=(label,g,extra)=>`<div class="fpar">${label}<div>${spTag(g.sp,g.stage)} <span class="muted">Lv${g.level} · ${qStr(g)}${extra||''}</span></div></div>`;
   const kid=(b,G)=>`<div class="fkid"><span class="farr">↓</span> ${spTag(b.sp,b.stage)} <span class="muted">${STAGES[b.stage]} · max <b>${b.maxLevel}</b> · ${qStr(b)} · DP ${b.dp}</span></div>`;
   const rows=[]; let sn=0;
@@ -2291,7 +2304,7 @@ $('au_run').addEventListener('click',()=>{
     // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
     const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
     AU_CTX={role,mode,target:$('au_target').value,lineTgt:lineTgt?lineTgt.n:'',tgt:tgt?tgt.n:'',steps:maxSteps};
-    const sOpt={target,maxSteps,tgt,lineTgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
+    const sOpt={stopP:true,target,maxSteps,tgt,lineTgt,main,extra,keepQ:$('au_keepq').checked,noDead:$('au_nodead').checked,noWeaker:$('au_noweak').checked,startGi};
     const R=searchBoth(groups,null,sOpt,mode,usePrep), groupsP=R.best&&R.best.G||groups;
     let RR=R, recGroups=null;
     if(!R.fast&&$('au_rec_on').checked){
