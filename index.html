@@ -489,6 +489,14 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .stepdone .stepck{color:var(--good)}
 .planrow.stepdone>.pbody>*:not(.stepck),.fbox.stepdone>*:not(.fhead),.fbox.stepdone .fhead>:not(.stepck){opacity:.5}
 .stepprog.alldone{border-color:var(--good)}
+.needlist{margin:0 0 14px;border:1px solid var(--line-2);border-radius:8px;padding:8px 12px}
+.needlist summary{cursor:pointer;font-size:14px}
+.needtbl{width:100%;border-collapse:collapse;margin-top:8px;font:500 13.5px var(--body)}
+.needtbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:4px 8px;border-bottom:1px solid var(--line-2)}
+.needtbl td,.needtbl th{white-space:nowrap}
+.needtbl td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.needtbl .num{text-align:right;white-space:nowrap}
+.needlist .tblwrap{overflow-x:auto}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
@@ -2291,6 +2299,19 @@ document.addEventListener('change',e=>{ const x=e.target.closest('.stepck input'
   const si=savedIdxOf(card); if(si!=null&&SAVED[si]){ SAVED[si].done=cardDone(card); SAVED[si].nSteps=cardSteps(card); saveSaved(); } });
 new MutationObserver(()=>{ applyRView(); document.querySelectorAll('.au-route:not([data-ckd])').forEach(decorateChecks); }).observe(document.body,{childList:true,subtree:true});
 renderSaved();
+// The Digimon from your list that a route needs, in the order they are used, with where to find them
+function needList(r,main){
+  const rows=[], add=(id,use)=>{ if(id==null) return; const d=UD(id); if(!d) return;
+    const rec=id<0, where=rec?'Recruit':(d.place||'');
+    rows.push(`<tr><td>${rec?esc(d.name||d.species||'Recruit'):esc(uTag(id))}</td><td class="num">${d.level!=null?`Lv${d.level}/${d.maxLevel}`:''}</td><td>${esc(where)}</td><td>${use}</td></tr>`); };
+  if(r.start.prep){ add(r.start.prep.a.id,'Prep → start of your line'); add(r.start.prep.b.id,'Prep → start of your line'); }
+  else add(r.start.id,'<b>Start of your line</b>');
+  r.path.forEach((p,i)=>{ const k=i+1; if(p.prep){ add(p.prep.a.id,`Prep → partner for DNA ${k}`); add(p.prep.b.id,`Prep → partner for DNA ${k}`); } else add(p.id,`Partner for DNA ${k}`); });
+  if(main) add(main.idx,'<b>Your main</b> (final DNA)');
+  if(!rows.length) return '';
+  return `<details class="needlist" open><summary><b>Digimon you need</b> <span class="muted">(${rows.length}, in the order they are used)</span></summary>
+    <div class="tblwrap"><table class="needtbl"><thead><tr><th>Digimon</th><th class="num">Level</th><th>Where</th><th>Used for</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+}
 function routeCard(r,title,color,groups,main,party){
   if(r&&r.G) groups=r.G;
   const id='au_t_'+Math.random().toString(36).slice(2);
@@ -2309,7 +2330,7 @@ function routeCard(r,title,color,groups,main,party){
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
     <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-export" title="Download this route, your settings and your Digimon list as a text file">Export</button><button type="button" class="imp-btn au-save" data-k="${id}">${CONT?'Replace saved route':'Save route'}</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>${SCORE_LABEL()} <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
-    <div class="tiles" id="${id}"></div>
+    <div class="tiles" id="${id}"></div>${needList(r,main)}
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main,party)}${fodderChecklist(r,groups,main)}</div>`;
   return {html,fill:()=>statTiles($(id),flo(F),null)};
 }
