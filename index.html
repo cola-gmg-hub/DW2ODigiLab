@@ -2231,6 +2231,31 @@ $('au_res').addEventListener('click',e=>{
     SAVED[CONT.i]=entry; CONT=null; saveSaved(); document.querySelectorAll('.au-save').forEach(x=>{ x.disabled=true; }); b.textContent='Saved route updated ✓'; return; }
   SAVED.push(entry); saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
 });
+// Export: one text file with the route (as the Steps view shows it), the Auto Plan settings and your Digimon list,
+// so a route can be checked or re-run somewhere else. Works on new and saved routes.
+function exportRoute(card){
+  const was=card.classList.contains('tree-on'); card.classList.remove('tree-on');
+  const head=(card.querySelector('h2')||{}).innerText||'', facts=(card.querySelector('.facts')||{}).innerText||'';
+  const steps=[...card.querySelectorAll('.timeline .planrow')].map(r=>r.innerText.replace(/\n{2,}/g,'\n').trim()).join('\n\n');
+  if(was) card.classList.add('tree-on');
+  const set={}; document.querySelectorAll('[id^="au_"]').forEach(e=>{ if(e.id==='au_text'||e.id==='au_out'||e.id==='au_res') return;
+    if(e.matches('input[type=checkbox],input[type=radio]')) set[e.id]=e.checked;
+    else if(e.matches('input,select,textarea')) set[e.id]=e.value;
+    else if(e.classList.contains('seg')) set[e.id]=segValue(e); });
+  set.score=SCORE_ALL?'all 5 stats':'ATK+DEF+SPD'; set.moves=REQ_SEL.slice();
+  const list=ROSTER.map((d,i)=>({...d,i,excluded:EXCL.has(i)||undefined}));
+  const title=head.replace(/(Steps|Tree|Export|Save route|Replace saved route|Saved ✓|Saved route updated ✓)/g,'').trim();
+  const txt=['DW2O Digi-Lab route export','Exported: '+new Date().toString(),'',
+    '== Route: '+title+' ==',facts.replace(/\n+/g,' | '),'',steps,'',
+    '== Auto Plan settings ==',JSON.stringify(set,null,1),'',
+    '== Digimon list ('+ROSTER.length+') ==',JSON.stringify(list)].join('\n');
+  const fin=((card.querySelector('.facts span')||{}).innerText||'').replace(/^(Result|Final)\s*/,'');
+  const name=('DW2O route '+fin+' '+title.replace(/ route$/i,'')).replace(/[^A-Za-z0-9 ._-]+/g,' ').replace(/\s+/g,' ').trim()+'.txt';
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+  return txt;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('.au-export'); if(!b) return; const c=b.closest('.au-route'); if(c) exportRoute(c); });
 // Steps / Tree switch on every route card (also on saved routes); the choice is remembered
 let RVIEW='steps'; try{ RVIEW=localStorage.getItem('dw2rview')||'steps'; }catch(e){}
 function applyRView(root){ (root||document).querySelectorAll('.au-route').forEach(c=>{ c.classList.toggle('tree-on',RVIEW==='tree');
@@ -2254,7 +2279,7 @@ function routeCard(r,title,color,groups,main,party){
       partners:RM.steps.map(st=>st.p.prep?[st.p.prep.a.id,st.p.prep.b.id].map(i=>dSig(ROSTER[i])):st.p.id>=0?[dSig(ROSTER[st.p.id])]:[])},
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps+preps} DNA${main?' + final':''} · ${SCORE_LABEL()} ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
-    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-save" data-k="${id}">${CONT?'Replace saved route':'Save route'}</button></h2>
+    <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-export" title="Download this route, your settings and your Digimon list as a text file">Export</button><button type="button" class="imp-btn au-save" data-k="${id}">${CONT?'Replace saved route':'Save route'}</button></h2>
     <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span><span>${SCORE_LABEL()} <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main,party)}${fodderChecklist(r,groups,main)}</div>`;
