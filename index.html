@@ -2939,6 +2939,12 @@ function dexChart(){
   ord.forEach(e=>{ const [x1,y1]=pos[e], [x2,y2]=pos[EL_BEATS[e]], dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), r=30;
     svg+=`<line x1="${(x1+dx*r/L).toFixed(1)}" y1="${(y1+dy*r/L).toFixed(1)}" x2="${(x2-dx*(r+4)/L).toFixed(1)}" y2="${(y2-dy*(r+4)/L).toFixed(1)}" stroke="var(--muted)" stroke-width="2" marker-end="url(#dxah)"/>`; });
   ord.forEach(e=>{ const [x,y]=pos[e]; svg+=`<circle cx="${x}" cy="${y}" r="27" fill="${EL_COL[e]}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0A1336" font-family="Manrope,sans-serif">${e}</text>`; });
+  // Light sits outside the wheel: Light and Darkness each deal ×1.2 to the other
+  if(EL_WEAK.Light){ const [dx0,dy0]=pos.Darkness, lx=dx0, ly=264;
+    svg+=`<line x1="${dx0}" y1="${dy0+31}" x2="${lx}" y2="${ly-31}" stroke="var(--muted)" stroke-width="2" marker-start="url(#dxah)" marker-end="url(#dxah)"/>`+
+      `<circle cx="${lx}" cy="${ly}" r="27" fill="${EL_COL.Light}"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0A1336" font-family="Manrope,sans-serif">Light</text>`+
+      `<text x="${lx+36}" y="${ly-4}" font-size="11" fill="var(--muted)" font-family="Manrope,sans-serif">beat each other,</text><text x="${lx+36}" y="${ly+10}" font-size="11" fill="var(--muted)" font-family="Manrope,sans-serif">resist themselves</text>`;
+    $('dx_wheel').setAttribute('viewBox','0 0 260 300'); $('dx_wheel').setAttribute('aria-label',$('dx_wheel').getAttribute('aria-label').replace(/\.?$/,'')+'. Light and Darkness beat each other.'); }
   $('dx_wheel').innerHTML=svg;
   $('dx_etable').innerHTML=`<thead><tr><th>Digimon's element</th><th>Weak to ×1.2</th><th>Resists ×0.8</th></tr></thead><tbody>`+
     Object.keys(EL_WEAK).map(e=>`<tr><td>${elChip(e)}</td><td>${elChips(EL_WEAK[e])} moves</td><td>${elChips(EL_RES[e])} moves</td></tr>`).join('')+
