@@ -497,6 +497,14 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .needtbl td{padding:5px 8px;border-bottom:1px solid var(--line)}
 .needtbl .num{text-align:right;white-space:nowrap}
 .needlist .tblwrap{overflow-x:auto}
+.modal-bg{position:fixed;inset:0;background:rgba(5,10,30,.6);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
+.modal-bg[hidden]{display:none}
+.modal{background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-radius:12px;max-width:720px;width:100%;padding:18px 20px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 6px}.modal h3{font-size:14px;margin:14px 0 6px}
+.rlrow{display:grid;grid-template-columns:1fr minmax(0,1.3fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.rlrow small{display:block;font-size:12px}.rlrow .warn{color:var(--warn)}
+.modal-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+@media (max-width:560px){.rlrow{grid-template-columns:1fr}}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
@@ -1596,7 +1604,7 @@ function mountImport(box){
       refreshImportPickers(); applyImport(box,d);
       sel.value=String(same<0?ROSTER.length-1:same);
     } else {
-      ROSTER=list; saveRoster(); clearExcl(); refreshImportPickers();
+      ROSTER=list; saveRoster(); clearExcl(); refreshImportPickers(); setTimeout(relinkPopup,50);
       impMsg(box,`Read ${list.length} Digimon — pick one from the list. The list is now available in every section.`,'ok');
       sel.focus();
     }
@@ -1700,7 +1708,7 @@ $('au_load').addEventListener('click',()=>{
   const list=parseExport($('au_text').value), m=$('au_msg');
   if(!list.length){ m.textContent="Couldn't find any Digimon in that text."; m.className='imp-msg err'; return; }
   if(list.length===1) ROSTER.push(list[0]); else { ROSTER=list; clearExcl(); }
-  saveRoster(); refreshImportPickers();
+  saveRoster(); refreshImportPickers(); if(list.length>1) setTimeout(relinkPopup,50);
   m.textContent=list.length===1?`Added ${list[0].name} to the list.`:`Read ${list.length} Digimon.`; m.className='imp-msg ok';
   $('au_text').value=''; $('au_pane').hidden=true;
 });
@@ -2203,6 +2211,48 @@ function savedReserved(){
 }
 // ----- Continue a saved route from where you are now -----
 // finds your line Digimon in the current list (the furthest step of the plan it matches), and your main
+// ---- Saved routes after a new paste: find Digimon that levelled up or digivolved since the route was saved ----
+const sigParse=sg=>{ const f=String(sg).split('|'); return {name:f[0],species:f[1],stage:f[2]===''?null:+f[2],level:+f[3],maxLevel:+f[4],quality:+f[5]}; };
+const _descCache=new Map();
+function spDesc(n){ if(_descCache.has(n)) return _descCache.get(n); const out=new Set([n]), q=[n];
+  while(q.length){ const x=spFind(q.shift()); if(!x) continue; (x.e||[]).forEach(([t])=>{ const m=SPECIES[t].n; if(!out.has(m)){ out.add(m); q.push(m); } }); }
+  _descCache.set(n,out); return out; }
+// For each saved route: which of its Digimon are in the list as saved, and for the others the likely matches
+// (same quality and max level, same or higher level, same species or one it digivolves into).
+function savedLinks(){
+  const claimed=new Set(), res=[];
+  const bySig=new Map(); ROSTER.forEach((d,i)=>{ if(d.planned) return; const k=dSig(d); (bySig.get(k)||bySig.set(k,[]).get(k)).push(i); });
+  SAVED.forEach((r,ri)=>{ (r.used||[]).forEach((sg,k)=>{ const l=bySig.get(sg); const i=l&&l.find(x=>!claimed.has(x)); if(i!=null) claimed.add(i); }); });
+  SAVED.forEach((r,ri)=>{ const miss=[];
+    (r.used||[]).forEach((sg,k)=>{ const l=bySig.get(sg); if(l&&l.length) return;
+      const o=sigParse(sg), desc=spDesc(o.species);
+      const c=ROSTER.map((d,i)=>({d,i})).filter(x=>!x.d.planned&&!claimed.has(x.i)&&x.d.quality===o.quality&&x.d.maxLevel===o.maxLevel&&x.d.level>=o.level&&desc.has(spOfRoster(x.d)||x.d.species))
+        .sort((a,b)=>a.d.level-b.d.level).map(x=>x.i);
+      miss.push({k,sg,o,label:(r.usedNames||[])[k]||`${o.name} Q${o.quality}`,cands:c}); });
+    if(miss.length) res.push({ri,miss}); });
+  return res;
+}
+function relinkApply(ri,k,idx){ const r=SAVED[ri], old=r.used[k], nw=dSig(ROSTER[idx]); r.used[k]=nw;
+  if(r.plan&&r.plan.partners) r.plan.partners=r.plan.partners.map(a=>a.map(x=>x===old?nw:x)); }
+// pop-up after a new list is pasted, when saved routes can't find some of their Digimon as they were saved
+function relinkPopup(){
+  const L=savedLinks(); if(!L.length) return;
+  let el=$('relink'); if(!el){ el=document.createElement('div'); el.id='relink'; el.className='modal-bg'; document.body.appendChild(el); }
+  const opt=(m)=>`<option value="">Not in my list any more (used or released)</option>`+
+    m.cands.map((i,n)=>`<option value="${i}"${n===0?' selected':''}>${esc(rosterLabel(ROSTER[i],i))}</option>`).join('');
+  el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="relink_h"><h2 id="relink_h">Update your saved routes</h2>
+    <p class="muted">Some Digimon in your saved routes aren't in the new list as they were saved. They may have levelled up or digivolved. Pick each one's current version, or say it's gone.</p>
+    ${L.map(g=>{ const r=SAVED[g.ri]; return `<section class="rlgrp"><h3>${esc(r.title)}</h3>${g.miss.map(m=>`<div class="rlrow"><div><b>${esc(m.label)}</b><small class="muted">was ${esc(m.o.name)} Lv${m.o.level}/${m.o.maxLevel}${m.cands.length>1?` · <b class="warn">${m.cands.length} possible matches, please check</b>`:m.cands.length?' · found 1 likely match':' · no Digimon in your list fits'}</small></div>
+      <select class="imp-sel" data-ri="${g.ri}" data-k="${m.k}">${opt(m)}</select></div>`).join('')}</section>`; }).join('')}
+    <p class="muted" style="font-size:12.5px">Digimon marked as gone count as used. If one of them was a partner for a DNA you haven't done, use <b>Continue from here</b> on that route to re-plan the rest.</p>
+    <div class="modal-btns"><button type="button" class="imp-btn" id="relink_skip">Not now</button><button type="button" class="btn" id="relink_ok" style="width:auto">Update saved routes</button></div></div>`;
+  el.hidden=false;
+  $('relink_skip').onclick=()=>{ el.hidden=true; };
+  $('relink_ok').onclick=()=>{ const gone=new Set();
+    el.querySelectorAll('select[data-ri]').forEach(s=>{ if(s.value!=='') relinkApply(+s.dataset.ri,+s.dataset.k,+s.value); else gone.add(+s.dataset.ri); });
+    saveSaved(); el.hidden=true;
+    alert2(gone.size?`Saved routes updated. ${gone.size} route${gone.size>1?'s have':' has'} Digimon that are gone: use "Continue from here" to re-plan.`:'Saved routes updated.'); };
+}
 function contFind(plan){
   const exp=plan.lineExp||[]; let best=null;
   // DNA k counts as done once its partner(s) are gone from your list (recruits can't be checked)
