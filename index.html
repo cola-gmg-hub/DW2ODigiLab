@@ -2796,11 +2796,13 @@ function btInit(){
 }
 
 /* ---------- DIGIDEX ---------- */
-const EL_COL={Water:'#5FB4FF',Fire:'#FF7A45',Nature:'#5FD87F',Machine:'#B8C0D8',Darkness:'#B98AFF',None:'#9AA6CC'};
+const EL_COL={Water:'#5FB4FF',Fire:'#FF7A45',Nature:'#5FD87F',Machine:'#B8C0D8',Darkness:'#B98AFF',Light:'#FFD45A',None:'#9AA6CC'};
 const TY_COL=['#5FE3A0','#6FB0FF','#FF6F82'];
 const EL_BEATS={Water:'Fire',Fire:'Nature',Nature:'Machine',Machine:'Darkness',Darkness:'Water'};   // ×1.2
-const EL_WEAK={Fire:'Water',Water:'Darkness',Nature:'Fire',Machine:'Nature',Darkness:'Machine'};
-const EL_RES={Fire:'Darkness',Water:'Machine',Nature:'Water',Machine:'Fire',Darkness:'Nature'};      // ×0.8
+// what a Digimon of each element takes ×1.2 / ×0.8 from (lists: an element can have more than one)
+const EL_WEAK={Fire:['Water'],Water:['Darkness'],Nature:['Fire'],Machine:['Nature'],Darkness:['Machine']};
+const EL_RES={Fire:['Darkness'],Water:['Machine'],Nature:['Water'],Machine:['Fire'],Darkness:['Nature']};      // ×0.8
+const elChips=l=>(l||[]).map(e=>elChip(e)).join(' ');
 const TY_BEATS=[2,0,1], TY_LOSES=[1,2,0];   // Vaccine beats Virus, Data beats Vaccine, Virus beats Data
 const PXI={
   Fire:['...X....','..XX....','..XXX.X.','.XXXXXX.','.XX.XXX.','XX...XXX','XX....XX','.XX..XX.'],
@@ -2808,6 +2810,7 @@ const PXI={
   Nature:['......XX','....XXXX','..XXXXXX','.XXXXX.X','.XXXX.XX','XXX.XXX.','X..XXX..','X.......'],
   Machine:['...XX...','.X.XX.X.','..XXXX..','XXX..XXX','XXX..XXX','..XXXX..','.X.XX.X.','...XX...'],
   Darkness:['..XXX...','.XX.....','XX......','XX......','XX......','XX....X.','.XX..XX.','..XXXX..'],
+  Light:['...X....','...X....','..XXX...','XXXXXXX.','..XXX...','...X....','...X....','........'],
   None:['..XXXX..','.X....X.','X......X','X......X','X......X','X......X','.X....X.','..XXXX..'],
   t0:['XXXXXXX.','X.....X.','X..X..X.','X.XXX.X.','.X.X.X..','.X...X..','..X.X...','...X....'],
   t1:['...X....','..X.X...','.X...X..','X..X..X.','.X...X..','..X.X...','...X....','........'],
@@ -2857,7 +2860,7 @@ function dexCard(n){
   SPECIES.filter(x=>x.fuse&&x.fuse.from===s.n).forEach(x=>into.push(`<li><a href="#" data-dx="${esc(x.n)}">${esc(x.n)}</a> <span class="dp">${FUSE_LABEL[x.fuse.kind]} fusion at Lv31+ with ${x.fuse.count} ${esc(x.fuse.item)}${x.fuse.count>1?'s':''}</span></li>`));
   const g=s.g||'?????', late=s.late||null;
   const wk=[];
-  if(s.spec&&s.spec!=='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span>${elChip(EL_WEAK[s.spec])} moves <b class="up">×1.2</b></span><span>${elChip(EL_RES[s.spec])} moves <b class="dn">×0.8</b></span></div>`);
+  if(s.spec&&s.spec!=='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span>${elChips(EL_WEAK[s.spec])} moves <b class="up">×1.2</b></span><span>${elChips(EL_RES[s.spec])} moves <b class="dn">×0.8</b></span></div>`);
   else if(s.spec==='None') wk.push(`<div class="wkrow"><span class="lab">Element</span><span class="muted" style="grid-column:span 2">No element, so every element does ×1.0.</span></div>`);
   if(s.ty!=null) wk.push(`<div class="wkrow"><span class="lab">Type</span><span>${tyChip(TY_LOSES[s.ty])} <b class="up">×1.2</b></span><span>${tyChip(TY_BEATS[s.ty])} <b class="dn">×0.8</b></span></div>`);
   const mv=MOVES.filter(m=>m.by.has(s.n)).sort((a,b)=>a.st-b.st||a.n.localeCompare(b.n));
@@ -2887,7 +2890,7 @@ function dexChart(){
   ord.forEach(e=>{ const [x,y]=pos[e]; svg+=`<circle cx="${x}" cy="${y}" r="27" fill="${EL_COL[e]}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0A1336" font-family="Manrope,sans-serif">${e}</text>`; });
   $('dx_wheel').innerHTML=svg;
   $('dx_etable').innerHTML=`<thead><tr><th>Digimon's element</th><th>Weak to ×1.2</th><th>Resists ×0.8</th></tr></thead><tbody>`+
-    ['Fire','Water','Nature','Machine','Darkness'].map(e=>`<tr><td>${elChip(e)}</td><td>${elChip(EL_WEAK[e])} moves</td><td>${elChip(EL_RES[e])} moves</td></tr>`).join('')+
+    Object.keys(EL_WEAK).map(e=>`<tr><td>${elChip(e)}</td><td>${elChips(EL_WEAK[e])} moves</td><td>${elChips(EL_RES[e])} moves</td></tr>`).join('')+
     `<tr><td>${elChip('None')}</td><td colspan="2">×1.0 from every element</td></tr></tbody>`;
   $('dx_ttable').innerHTML=`<thead><tr><th>Digimon's type</th><th>Weak to ×1.2</th><th>Resists ×0.8</th></tr></thead><tbody>`+
     [0,1,2].map(t=>`<tr><td>${tyChip(t)}</td><td>${tyChip(TY_LOSES[t])}</td><td>${tyChip(TY_BEATS[t])}</td></tr>`).join('')+'</tbody>';
