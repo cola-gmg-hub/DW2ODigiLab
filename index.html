@@ -1244,11 +1244,41 @@ FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
    [['Ultimate Flare',3,[SP_IDX[spNorm('Armageddemon')]],60,90,'Attack','Darkness'],'All Enemies','']]
    .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
 })();
+// ----- Guilmon line (patch 1.6.6, Guilmon Hunt Event; Gallantmon CM in 2.0.3) -----
+// DNA with Digimon outside the line: they breed like the Digimon they replace (Goburimon, D-Tyrannomon,
+// SkullGreymon, Megidramon), like the Renamon line (an estimate).
+const GUIL_LINE=['Growlmon','WarGrowlmon','Gallantmon','Gallantmon CM'];
+(function(){
+  const add=(n,st,g,spec,est,like)=>{ SPECIES.push({n,st,g,e:[],ty:2,spec,patch:'guilmon',gEst:est}); const i=SPECIES.length-1; SP_IDX[spNorm(n)]=i;
+    if(like){ const w=SP_IDX[spNorm(like)]; if(SP_PPOS[w]!=null) SP_PPOS[i]=SP_PPOS[w]; } return i; };
+  // growth grades from the game (Discord, Dec 17): Guilmon, WarGrowlmon, Gallantmon HP B MP C ATK B DEF A SPD B.
+  // Growlmon wasn't listed: assumed the same as the rest of its line (estimate).
+  const gu=add('Guilmon',0,'BCBAB','Fire',false,null), gr=add('Growlmon',1,'BCBAB','Fire',true,'D-Tyrannomon'),
+    wg=add('WarGrowlmon',2,'BCBAB','Machine',false,'SkullGreymon'), ga=add('Gallantmon',3,'BCBAB','Fire',false,'Megidramon'),
+    cm=add('Gallantmon CM',3,'AAAAA','Fire',false,'Megidramon');
+  ['GallantmonCM','Gallantmon Crimson Mode','Gallantmon CrimsonMode','Dukemon','Dukemon CM'].forEach(a=>{ SP_IDX[spNorm(a)]=a.includes('CM')||a.includes('Crimson')?cm:ga; });
+  ['Growmon'].forEach(a=>{ SP_IDX[spNorm(a)]=gr; }); ['MegaloGrowmon','MegaloGrowlmon'].forEach(a=>{ SP_IDX[spNorm(a)]=wg; });
+  SPECIES[gu].e=[[gr,0,99]]; SPECIES[gr].e=[[wg,0,99]];
+  SPECIES[wg].e=[[ga,0,14],[SP_IDX[spNorm('Megidramon')],15,29],[cm,30,99]];
+  SPECIES[cm].dnaAs='Gallantmon';
+  // DNA can now give the Guilmon line at these DPs
+  SP_DPSW.push({f:'Goburimon',dp:5,t:'Guilmon'},{f:'D-Tyrannomon',dp:10,t:'Growlmon'},{f:'SkullGreymon',dp:15,t:'WarGrowlmon'});
+  [[['Rock Breaker',0,[gu],8,40,'Attack','None'],'One Enemy',''],
+   [['Plasma Blade',1,[gr],16,65,'Attack','Nature'],'One Enemy',''],
+   [['Radiation Blade',2,[wg],32,55,'Attack','Machine'],'All Enemies',''],
+   [['Royal Saber',3,[ga],40,120,'Attack','None'],'One Enemy',''],
+   [['Quo Vadis',3,[cm],40,120,'Attack','Fire'],'One Enemy','finisher'],
+   [['Crimson Overdrive',3,[cm],40,null,'Assist','None'],'Self','buff,unique']]
+   .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
+})();
 // short notes on what a move really does (player testing / original game), shown in the Digidex
 const MV_NOTE={
   'Poison Wave':'One ally: its attacks can poison the foes they hit, and enemies that hit it get poisoned too (counter-poison). From player testing.',
   'RottenRainballs':'One ally: its attacks can poison the foes they hit. Same as Poison Wave without the counter-poison, for less MP.',
   'Fungus Cruncher':'Itself: enemies that hit it get poisoned.',
+  'Royal Saber':'Since patch 2.0.3 it has no Finisher any more (it moved to Quo Vadis).',
+  'Quo Vadis':'Finisher: double damage to a foe under 15% HP (5% on a boss).',
+  'Crimson Overdrive':'Self, once per battle: the next 3 damaging hits deal 20% more damage, and for 3 rounds it takes 20% less damage from every hit. Stacks with Armor Coating (×1.8 on those 3 hits). Only Gallantmon CM can know it: a DNA child does not inherit it and the Skill Teacher does not teach it.',
   'Panic Wave':'Since patch 2.0.5: gives the Confusion attacks buff (+CNF), which now confuses only once. A skill on 1 foe confuses it; on 2 foes (Double Impact) each foe has a 50% chance, on 3 foes (all-foes skill) 33% each, so about 1 foe per action. The buff is used up at the end of the action if any foe was confused, and kept if none was. Hitting a foe that is already confused or immune does not use it up. Same for enemies and PvP. Before: every hit confused its target, every action, until the buff wore off.',
   'Giga Cannon':'Since patch 2.0.5: puts all its MP into one hit on 1 random foe. Power = MP spent (60 Power per 60 MP; with a Digi-Core MP cost cut, 60 Power per cost paid), so 300 MP = one hit of 300 Power. At most 600 MP in endgame-zone boss fights, 180 in PvP and for enemy Digimon. Can be countered and interrupted; leftover MP is lost if the foe falls; per-hit bonuses (poisoned foe +10, Digi-Core hit lines) count once. A confused user casts it for 60 MP only.'
 };
@@ -1269,6 +1299,9 @@ function spDnaResult(a,b,dp){
   { const fa=spFind(a), fb=spFind(b); if(fa&&fa.base) a=fa.base; if(fb&&fb.base) b=fb.base; }
   const ia=SP_IDX[spNorm(a)], ib=SP_IDX[spNorm(b)]; if(ia==null||ib==null) return null;
   const pa=SP_PPOS[ia], pb=SP_PPOS[ib]; if(pa==null||pb==null) return null;
+  // Guilmon line (patch 1.6.6): two Digimon of the line give the line's Digimon one stage below the lower parent
+  { const la=GUIL_LINE.indexOf(SPECIES[ia].n), lb=GUIL_LINE.indexOf(SPECIES[ib].n);
+    if(la>=0&&lb>=0){ return ['Guilmon','Growlmon','WarGrowlmon'][Math.min(SPECIES[ia].st,SPECIES[ib].st)-1]; } }
   let n=SPECIES[parseInt(SP_TAB.substr((pa*SP_PAR.length+pb)*2,2),36)].n;
   if(dp!=null){ const s=SP_DPSW.find(x=>x.f.toLowerCase()===n.toLowerCase()); if(s&&dp>=s.dp) n=s.t; }
   return n;
@@ -1315,7 +1348,9 @@ const MV_LEARN=[1,12,22,32];      // a species learns its own move of stage X at
 const MV_INH=[2,12,22,32];        // an inherited move is learned at this level (see applyLearn)
 let REQ=[], REQ_ALL=0;            // required moves for the current run (bit i = REQ[i])
 let REQ_SEL=[]; try{ REQ_SEL=JSON.parse(localStorage.getItem('dw2reqmv')||'[]')||[]; }catch(e){}
-function setReq(names){ REQ=names.map(n=>{ const m=mvFind(n); return {n:m?m.n:n,key:spNorm(m?m.n:n),st:m?m.st:0,by:m?m.by:new Set(),known:!!m}; }); REQ_ALL=(1<<REQ.length)-1; }
+let REQ_NOINH=0;                    // required moves a DNA child can't inherit (e.g. Crimson Overdrive)
+function setReq(names){ REQ=names.map(n=>{ const m=mvFind(n); return {n:m?m.n:n,key:spNorm(m?m.n:n),st:m?m.st:0,by:m?m.by:new Set(),known:!!m,noInh:!!m&&m.tags.includes('unique')}; }); REQ_ALL=(1<<REQ.length)-1;
+  REQ_NOINH=0; REQ.forEach((r,i)=>{ if(r.noInh) REQ_NOINH|=1<<i; }); }
 function skillBits(skills){ let b=0; (skills||[]).forEach(x=>{ const k=spNorm(mvCanon(x)); REQ.forEach((r,i)=>{ if(r.key===k) b|=1<<i; }); }); return b; }
 const bitsList=b=>REQ.filter((r,i)=>b&(1<<i)).map(r=>r.n);
 const popc=b=>{ let c=0; while(b){ b&=b-1; c++; } return c; };
@@ -1708,7 +1743,7 @@ function spBreed(A,B){
   const born=dnaChild(A,B,t);
   born.dp=Math.max(A.dp||0,B.dp||0)+1;
   born.sp=(A.sp&&B.sp)?spDnaResult(A.sp,B.sp,born.dp):null;
-  born.evos=[]; born.bs=t; born.K=0; born.H=(A.K||0)|(B.K||0);
+  born.evos=[]; born.bs=t; born.K=0; born.H=((A.K||0)|(B.K||0))&~REQ_NOINH;
   born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos / Zwart line keeps +10 in DNA children
   born.lost=((A.H||0)|(B.H||0))&~born.H;      // still on a parent's to-learn list: gone
   return born;
@@ -2682,6 +2717,14 @@ const P=[
 {id:'radar',n:'Radar & more',e:'📶',h:'Parts (no mods)',i:[['MissileGun',''],['BugZapper',''],['DMTransfer',''],['Radar',''],['PowerRadar',''],['Map Radar','']],m:[]}
 ];
 return P; })();
+// Patch 2.0.3: Escape chance +% can roll on every part that rolls mods; all parts and the pilot add up to 100 % at most.
+// It doesn't work in boss fights, Blood Knight battles, no-escape domains or endgame zones.
+const BT_CAP={'Escape chance +%':100};
+BT_PARTS.forEach(p=>{ if(p.m.length) p.m.push(['Escape chance +%','1-2% 3% 4% 5-6% 7-8%'.split(' ')]); });
+// Patch 2.0.3: Auto Pilot and PowerPilot can roll mods; Escape chance is the main one (as likely as the other four together).
+// Only the overall range of the other mods is known, so every tier shows that range.
+BT_PARTS.splice(BT_PARTS.findIndex(p=>p.id==='radar'),0,{id:'pilot',n:'Pilot',e:'🧭',h:'Part',i:[['Auto Pilot',''],['PowerPilot','']],
+  m:[['Escape chance +%','4-7% 8-12% 13-18% 19-24% 25-30%'.split(' ')],['Max HP +%',Array(5).fill('1-5%')],['Max EP +%',Array(5).fill('1-5%')],['Damage taken -%',Array(5).fill('1-4%')],['Bits +%',Array(5).fill('1-5%')]]});
 const BT_COL={Yellow:'#f2c230',Green:'#3fae5a',Blue:'#3b82f6',Purple:'#9b5de5',Red:'#e5484d'};
 const BT_TIERS=['T5','T4','T3','T2','T1'];
 const BT_RAR=[['Basic',0],['Common',2],['Rare',4]];
@@ -2749,7 +2792,8 @@ function btTotals(){
   if(ex.length) h+=`<p class="hint" style="margin-top:8px">Also fitted: ${ex.map(esc).join(', ')}.</p>`;
   if(est) h+=`<p class="hint">Engine or battery levels 2–4 are estimates.</p>`;
   const mods=Object.keys(sum).filter(k=>!['Max HP','Max EP','Bag Slots'].includes(k)&&!BT_LVMOD[k]).sort();
-  h+=`<h3 class="bth3">Mod totals</h3>`+(mods.length?mods.map(k=>{ const o=sum[k]; return `<div class="btmt"><b>${esc(k)}${o.n>1?` <small class="muted">×${o.n} parts</small>`:''}</b><span>${o.lo===o.hi?'':'' }${rng(o.lo,o.hi,o.pct)}</span></div>`; }).join(''):'<p class="hint">No mods yet. Pick a Common or Rare part, then its mods.</p>');
+  h+=`<h3 class="bth3">Mod totals</h3>`+(mods.length?mods.map(k=>{ const o=sum[k]; const cap=BT_CAP[k], lo=cap?Math.min(cap,o.lo):o.lo, hi=cap?Math.min(cap,o.hi):o.hi;
+    return `<div class="btmt"><b>${esc(k)}${o.n>1?` <small class="muted">×${o.n} parts</small>`:''}${cap&&o.hi>cap?` <small class="muted">(max ${cap}%)</small>`:''}</b><span>${rng(lo,hi,o.pct)}</span></div>`; }).join(''):'<p class="hint">No mods yet. Pick a Common or Rare part, then its mods.</p>');
   $('bt_totals').innerHTML=h;
 }
 function btSavedHtml(){
@@ -2874,16 +2918,16 @@ function dexCard(n){
   const have=ROSTER.filter(d=>spOfRoster(d)===s.n).length;
   $('dx_card').innerHTML=`<article class="card dexcard">
     <header class="dexhead" style="--c:${EL_COL[s.spec]||'#9AA0B5'}">
-      <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
+      <div><h2>${esc(s.n)}</h2>${DX_ALIAS[s.n]?`<p class="aka">Also called ${DX_ALIAS[s.n].map(esc).join(', ')}</p>`:''}<div class="chiprow">${stChip(s.st)}${tyChip(s.ty)}${elChip(s.spec)}${s.specWas?`<span class="chip-own">Upcoming patch: was ${s.specWas==='None'?'no element':esc(s.specWas)}</span>`:''}${have?`<span class="chip-own">${have} in your list</span>`:''}</div></div>
     </header>
     <div class="dexgrid">
       <section><h3>Digivolves from</h3>${from.length?`<ul class="dvlist">${from.join('')}</ul>`:'<p class="muted">Not digivolved into. Get it by recruiting or as a DNA child.</p>'}</section>
       <section><h3>Digivolves into</h3>${into.length?`<ul class="dvlist">${into.join('')}</ul>`:'<p class="muted">No further digivolutions.</p>'}</section>
       ${dexDnaSection(s)}
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
-        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch?' New in the Dec 2026 patch.':''}</p></section>
+        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch==='guilmon'||s.patch==='preview'?` ${s.patch==='preview'?'<b>Preview:</b> announced, not released yet; details may change.':(s.n==='Gallantmon CM'?'New in patch 2.0.3.':'New in patch 1.6.6 (Guilmon Hunt Event).')}${s.gEst?' These grades are an estimate (the same as the rest of its line) until the real ones are known.':''}${s.dnaAs?' In DNA it works the same as '+esc(s.dnaAs)+'.':''}`:s.patch?' New in the Dec 2026 patch.':''}</p></section>
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
-      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${MV_NOTE[m.n]?`<small class="mvnote">${esc(MV_NOTE[m.n])}</small>`:''}${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
+      <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${MV_NOTE[m.n]?`<small class="mvnote">${esc(MV_NOTE[m.n])}</small>`:''}${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t==='unique'?'Not inherited':t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
   dexList();
 }
