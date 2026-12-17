@@ -911,7 +911,7 @@ small.good{color:var(--good)}
           <small id="au_main_hint">Optional. Never used as fodder, and its quality is always kept.</small></div>
         <div class="f full"><label for="au_sp" id="au_sp_lbl">Target Digimon</label><input id="au_sp" list="sp_list" placeholder="Any, e.g. GranKuwagamon" autocomplete="off"><small id="au_sp_hint">The result must be this Digimon</small></div>
         <div class="f" id="au_feed_f" hidden><label for="au_feed">Feed it into (C)</label><select id="au_feed" class="imp-sel"></select><small>Your main for the final DNA. Its quality is always kept.</small></div>
-        <div class="f" id="au_sp2_f" hidden><label for="au_sp2">Final child (optional)</label><input id="au_sp2" list="sp_list" placeholder="Any" autocomplete="off"><small>What B + C should become</small></div>
+        <div class="f" id="au_sp2_f" hidden><label for="au_sp2">Final child (optional)</label><input id="au_sp2" list="sp_list" placeholder="Any" autocomplete="off"><small>What B + C should become. Left empty, C may turn into another Digimon.</small></div>
         <div class="f"><label id="au_target_lbl" for="au_target">Max level at least</label><input id="au_target" type="number" value="99" min="2" max="99"></div>
         <div class="f"><label for="au_steps">DNA steps up to</label><input id="au_steps" type="number" value="8" min="1" max="15"></div>
       </div>
@@ -1653,18 +1653,19 @@ function auRoleUi(){ const role=auRole(), fd=role==='feed', st=role==='start'||f
   $('au_main_lbl').textContent=fd?'Starting Digimon (A)':st?'Your starting Digimon':'Your main for the final DNA';
   $('au_main_hint').textContent=fd?'The line starts here.':st?'Needed. Every route starts from it; its quality is kept whenever the higher-level rule allows.':'Optional. Never used as fodder, and its quality is always kept.';
   $('au_role_hint').textContent=fd?'Starts from A, turns it into B, then feeds B into your main C as the final DNA.':st?'Starts from your main and picks a DNA partner at each step until the child becomes the target Digimon.':'Your other Digimon build a line, then the line does one final DNA with your main.';
-  $('au_sp_lbl').textContent=fd?'Line must become (B)':'Target Digimon';
-  $('au_sp_hint').textContent=fd?'The fodder has to be this Digimon before the final DNA':'The result must be this Digimon';
+  $('au_sp_lbl').textContent=fd?'Line must become (B, optional)':'Target Digimon';
+  $('au_sp_hint').textContent=fd?'Leave empty to let the planner pick B, e.g. to reach the final child':'The result must be this Digimon';
   $('au_feed_f').hidden=!fd; $('au_sp2_f').hidden=!fd; $('au_feed_f').parentNode.classList.toggle('feed',fd);
   $('au_target_lbl').textContent=fd?'Final max level (opt.)':st?'Max level (optional)':'Max level at least';
   $('au_target').placeholder=st?'Any':'';
-  $('au_sp').placeholder=st?'Needed, e.g. GranKuwagamon':'Any, e.g. GranKuwagamon';
+  $('au_sp').placeholder=st&&!fd?'Needed, e.g. GranKuwagamon':'Any, e.g. GranKuwagamon';
   if(st&&$('au_target').value==='99') $('au_target').value='';
   if(!st&&$('au_target').value==='') $('au_target').value='99';
   try{ localStorage.setItem('dw2role',auRole()); }catch(e){} }
 try{ const r0=localStorage.getItem('dw2role'); if(r0==='start'||r0==='feed') $('au_role').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===r0?'true':'false')); }catch(e){}
 wireSeg($('au_role'),()=>{ auRoleUi(); renderAutoInputs(); }); auRoleUi();
 $('au_main').addEventListener('change',()=>{ const on=$('au_main').value!=='';
+  if(auRole()!=='end'){ auRoleUi(); return; }
   $('au_sp_hint').textContent=on?'The final child (your main + result) must be this Digimon':'The result must be this Digimon'; });
 $('au_ex_sel').addEventListener('change',e=>{ const v=e.target.value; if(v==='') return; EXCL.add(+v); saveExcl(); renderAutoInputs(); });
 $('au_ex_chips').addEventListener('click',e=>{ const b=e.target.closest('[data-unex]'); if(!b) return; EXCL.delete(+b.dataset.unex); saveExcl(); renderAutoInputs(); });
@@ -1874,7 +1875,8 @@ function autoSearch(groups,o){
   const isGood=st=>!GOOD||lineSps(st).some(n=>GOOD.has(n));
   const maxRec=o.maxRec||0;
   const DEAD=o.noDead?(n=>spDeadUlt(n)&&!(tgt&&n===tgt.n)):(()=>false);
-  const DIST=o.startGi!=null&&(o.lineTgt||tgt)?spDistTo(o.lineTgt||tgt,groups,maxSteps):null;
+  const dTo=o.lineTgt||(main?null:tgt);   // with a main, tgt is the final child, not what the line must become
+  const DIST=o.startGi!=null&&dTo?spDistTo(dTo,groups,maxSteps):null;
   // the line as species T (stopping its digivolving if needed), levelled no higher than cap
   const meetsSp=(born,grown,T,cap)=>{
     if(grown.sp===T.n&&(cap==null||grown.level<=cap)) return grown;
@@ -2396,7 +2398,6 @@ $('au_run').addEventListener('click',()=>{
   if(fromMain&&mainIdx<0){ alert2('Pick your starting Digimon first.'); return; }
   if(fromMain&&!feed&&!tgt&&!(+$('au_target').value>2)){ alert2('Pick the target Digimon (or a max level). With your main as the starting point, the route ends when it becomes that Digimon.'); return; }
   const feedIdx=feed&&$('au_feed').value!==''?+$('au_feed').value:-1;
-  if(feed&&!lineTgt&&!CONT){ alert2('Pick what the line must become (B).'); return; }
   if(feed&&feedIdx<0){ alert2('Pick the main to feed it into (C).'); return; }
   if(feed&&feedIdx===mainIdx){ alert2('A and C have to be different Digimon.'); return; }
   const places={party:$('au_pl_party').checked,carried:$('au_pl_carried').checked,storage:$('au_pl_storage').checked};
@@ -2420,7 +2421,7 @@ $('au_run').addEventListener('click',()=>{
     if(info.excludedStage) ex.push(`${info.excludedStage} that can't reach Champion`);
     if(main||fromMain) ex.push(feed?'A and C':fromMain?'your starting Digimon':'your main');
     const goal=`${tgt?`<b>${esc(tgt.n)}</b>`:''}${fromMain&&target<=2?'':`${tgt?', ':''}max level <b>${target}</b>`}${REQ.length?`, knowing ${mvList(REQ_ALL)}`:''}`;
-    $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${feed?`starting from ${unitName(mainIdx)}, the line becomes <b>${esc(lineTgt.n)}</b>, then is fed into ${unitName(feedIdx)}${tgt||target>2?'; the final child is '+goal:''}.`:`${fromMain?`starting from ${unitName(mainIdx)}, the line becomes `:''}${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}.`} Each Digimon grows with its own growth grades; expected values.`+
+    $('au_sub').innerHTML=`Using <b>${info.used}</b> of ${ROSTER.length} Digimon${ex.length?` (left out: ${ex.join(', ')})`:''}. Finish line: ${feed?`starting from ${unitName(mainIdx)}, ${lineTgt?`the line becomes <b>${esc(lineTgt.n)}</b>, then is`:'the line is'} fed into ${unitName(feedIdx)}${tgt||target>2?'; the final child is '+goal:''}.`:`${fromMain?`starting from ${unitName(mainIdx)}, the line becomes `:''}${main?`the final child of ${unitName(mainIdx)} + result is `:''}${goal}.`} Each Digimon grows with its own growth grades; expected values.`+
       (CONT&&SAVED[CONT.i]?` <span class="goodrow"><b>Continuing "${esc(SAVED[CONT.i].title)}"</b>${CONT.done?` after DNA ${CONT.done}`:''}: press "Replace saved route" on the plan you want.</span>`:'')+
       (info.noSpecies?` <span class="warnrow">${info.noSpecies} Digimon have an unknown species, so they use Middle growth and their DNA result can't be named.</span>`:'')+
       (REQ.some(r=>!r.known)?` <span class="warnrow">${REQ.filter(r=>!r.known).map(r=>esc(r.n)).join(', ')} isn't in the move list, so it's treated as a Rookie move that only comes from Digimon that already know it.</span>`:'');
