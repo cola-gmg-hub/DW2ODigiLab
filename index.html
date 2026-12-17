@@ -1805,7 +1805,7 @@ function spDistTo(tgt,groups,maxSteps){
 // beam search over DNA chains. o: {target, maxSteps, tgt (species obj), main: {pre,grown}|null, startGi: fixed first Digimon}
 // A partner still goes on to Mega when it can, but it may stay a Champion instead of digivolving to Ultimate
 // (a Champion parent gives a Rookie child, which gets the Rookie and Champion growth windows).
-// The planner tries both and keeps whichever ends stronger. (o.stopL does the same for your line; off: it crowds the beam.)
+// The planner tries both and keeps whichever ends stronger. (o.stopL does the same for your line, in a second search pass: in the same beam it crowds out better routes.)
 function stopMark(g,on){ if(on) g.stopped=true; return g; }
 function stopVars(pre,grown){
   if(!(pre.stage<=1&&grown.stage>=2)) return [grown];
@@ -1958,6 +1958,18 @@ function searchBoth(base,rec,o,mode,usePrep){
   return searchBoth1(base,rec,o,mode,usePrep);
 }
 function searchBoth1(base,rec,o,mode,usePrep){
+  const R=searchBoth2(base,rec,o,mode,usePrep);
+  if(mode==='fast'||o.stopL||!R.fast) return R;
+  // second pass: your line may also stay a Champion instead of digivolving to Ultimate; keep whichever ends stronger
+  const R3=searchBoth2(base,rec,{...o,stopL:true},mode,usePrep);
+  const fin=r=>o.main&&r.fin?r.fin.grown:r.line;
+  [R,R3].forEach(X=>[X.strong,X.bal].forEach(r=>{ if(r) r.total=tot5(fin(r)); }));
+  const pick=(a,b)=>!b?a:!a?b:(b.total>a.total||(b.total===a.total&&b.dnas<a.dnas))?b:a;
+  R.strong=pick(R.strong,R3.strong);
+  if(R3.bal&&R3.bal.dnas<=R.fast.dnas+o.extra) R.bal=pick(R.bal,R3.bal);
+  R.count+=R3.count; return R;
+}
+function searchBoth2(base,rec,o,mode,usePrep){
   const build=()=>base.concat(usePrep?prepGroups(base,{keepQ:o.keepQ,top:50}):[],rec||[]);
   const tag=(R,G)=>{ [R.fast,R.strong,R.bal,R.best].forEach(r=>{ if(r) r.G=G; }); return R; };
   const g1=build(), R=tag(autoSearch(g1,o),g1); R.nPrep=g1.length-base.length-(rec?rec.length:0);
