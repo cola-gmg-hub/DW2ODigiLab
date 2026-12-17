@@ -1080,9 +1080,13 @@ function atkdefBand(L,stage){ const rel=L-(stage*10+1);
   if(rel===1)return[0,4,rel]; if(rel<=3)return[1,3,rel]; if(rel<=6)return[2,2,rel]; if(rel<=10)return[3,1,rel]; return[4,0,rel]; }
 function spdBand(spd){ if(spd<=20)return[0,3]; if(spd<=50)return[1,2]; if(spd<=100)return[2,1]; return[3,0]; }
 
+// Patch 2.0.6: past Lv61 each level needs 2% more EXP per level past 61 (was a flat 65,535),
+// e.g. Lv62 66,845, Lv70 77,331, Lv90 103,545; from Lv98 on 114,031.
+const EXP_STEP=L=>Math.floor(65535*(100+2*Math.min(L-61,37))/100);
+const EXP_HI=(()=>{ const a=[]; let t=826540; for(let L=62;L<=99;L++){ t+=EXP_STEP(L); a.push(t); } return a; })();
 function expTotal(lv){
   let x;
-  if(lv>=62){ x=lv-61; return 826540+65535*x; }
+  if(lv>=62) return EXP_HI[Math.min(lv,99)-62]+(lv>99?(lv-99)*EXP_STEP(99):0);
   if(lv>=31){ x=lv-30; return 20*x**3+60*x**2+4580*x+31080; }
   if(lv>=21){ x=lv-20; return 10*x**3+30*x**2+1220*x+5880; }
   if(lv>=11){ x=lv-10; return Math.floor(10*x**3/3)+10*x**2+107*x+480; }
@@ -1244,8 +1248,11 @@ FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
 const MV_NOTE={
   'Poison Wave':'One ally: its attacks can poison the foes they hit, and enemies that hit it get poisoned too (counter-poison). From player testing.',
   'RottenRainballs':'One ally: its attacks can poison the foes they hit. Same as Poison Wave without the counter-poison, for less MP.',
-  'Fungus Cruncher':'Itself: enemies that hit it get poisoned.'
+  'Fungus Cruncher':'Itself: enemies that hit it get poisoned.',
+  'Panic Wave':'Since patch 2.0.5: gives the Confusion attacks buff (+CNF), which now confuses only once. A skill on 1 foe confuses it; on 2 foes (Double Impact) each foe has a 50% chance, on 3 foes (all-foes skill) 33% each, so about 1 foe per action. The buff is used up at the end of the action if any foe was confused, and kept if none was. Hitting a foe that is already confused or immune does not use it up. Same for enemies and PvP. Before: every hit confused its target, every action, until the buff wore off.',
+  'Giga Cannon':'Since patch 2.0.5: puts all its MP into one hit on 1 random foe. Power = MP spent (60 Power per 60 MP; with a Digi-Core MP cost cut, 60 Power per cost paid), so 300 MP = one hit of 300 Power. At most 600 MP in endgame-zone boss fights, 180 in PvP and for enemy Digimon. Can be countered and interrupted; leftover MP is lost if the foe falls; per-hit bonuses (poisoned foe +10, Digi-Core hit lines) count once. A confused user casts it for 60 MP only.'
 };
+(function(){ const i=MV_RAW.findIndex(m=>m[0]==='Giga Cannon'); if(i>=0) MV_TGT[i]='One random foe'; })();   // patch 2.0.5
 // Armageddemon: from Lv42 on, the next 10 level-ups grow ATK/DEF like Lv38-41 (patch notes)
 const AD_LATE_BOOST={Armageddemon:[42,51]};
 // an Ultimate that can't digivolve into any Mega (a dead end for Mega moves)
