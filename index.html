@@ -484,6 +484,11 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .fpar{font-size:12.5px;padding:4px 8px;border:1px solid var(--line);border-radius:3px}
 .fpar>div{font-size:13.5px}
 .fplus{text-align:center;font-weight:800;color:var(--muted);line-height:1.2}
+.stepck{float:right;display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--body);color:var(--muted);cursor:pointer;margin:0 0 4px 10px;user-select:none}
+.stepck input{width:17px;height:17px;accent-color:var(--good);cursor:pointer;margin:0}
+.stepdone .stepck{color:var(--good)}
+.planrow.stepdone>.pbody>*:not(.stepck),.fbox.stepdone>*:not(.fhead),.fbox.stepdone .fhead>:not(.stepck){opacity:.5}
+.stepprog.alldone{border-color:var(--good)}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
@@ -2204,7 +2209,7 @@ function renderSaved(){
   const res=savedReserved();
   box.innerHTML=SAVED.map((r,i)=>`<div class="testrow" style="align-items:center">
     <span style="flex:1;min-width:0"><input class="pin" data-sv="${i}" value="${esc(r.title)}" style="width:min(320px,100%);font-family:var(--body)">
-      <span class="muted" style="font-size:11.5px;display:block;margin-top:3px">${esc(r.summary)} · uses ${r.used.length} of your Digimon${r.recruits.length?` + ${r.recruits.length} recruit${r.recruits.length>1?'s':''} (${r.recruits.map(esc).join(', ')})`:''} · saved ${new Date(r.at).toLocaleString()}</span>
+      <span class="muted" style="font-size:11.5px;display:block;margin-top:3px">${esc(r.summary)} · uses ${r.used.length} of your Digimon${r.recruits.length?` + ${r.recruits.length} recruit${r.recruits.length>1?'s':''} (${r.recruits.map(esc).join(', ')})`:''} · saved ${new Date(r.at).toLocaleString()}${r.nSteps?` · <b>${(r.done||[]).length} of ${r.nSteps} steps done</b>`:''}</span>
       <span class="muted" style="font-size:11.5px;display:block">${r.usedNames.map(esc).join(', ')}</span></span>
     <span style="display:inline-flex;gap:6px">${r.plan?`<button type="button" class="imp-btn" data-cont="${i}">Continue from here</button>`:''}<button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>
     ${r.doneBefore?`<div class="muted" style="font-size:11.5px;margin:-4px 0 6px">Updated ${r.updates} time${r.updates>1?'s':''} · ${r.doneBefore} DNA${r.doneBefore>1?'s':''} already done before this plan</div>`:''}
@@ -2224,9 +2229,9 @@ $('au_res').addEventListener('click',e=>{
   const b=e.target.closest('.au-save'); if(!b) return;
   const k=b.dataset.k, m=ROUTE_META[k], card=b.closest('.au-route'); if(!m||!card) return;
   const used=[...m.ids.filter(i=>i>=0),...(m.main!=null?[m.main]:[])];
-  const c=card.cloneNode(true); c.querySelectorAll('.au-save').forEach(x=>x.remove());
+  const c=card.cloneNode(true); c.querySelectorAll('.au-save,.stepck,.stepprog').forEach(x=>x.remove()); c.querySelectorAll('.stepdone').forEach(x=>x.classList.remove('stepdone')); c.removeAttribute('data-ckd');
   const entry={title:`${m.summary.split(' · ')[0]} – ${m.title}`,summary:m.summary,html:c.outerHTML,at:Date.now(),plan:m.plan,
-    used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>uTag(i)),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name)};
+    used:used.map(i=>dSig(ROSTER[i])),usedNames:used.map(i=>uTag(i)),recruits:m.ids.filter(i=>i<0).map(i=>UD(i).name),done:cardDone(card),nSteps:cardSteps(card)};
   if(CONT&&SAVED[CONT.i]){ const old=SAVED[CONT.i]; entry.title=old.title; entry.doneBefore=(old.doneBefore||0)+CONT.done; entry.updates=(old.updates||0)+1;
     SAVED[CONT.i]=entry; CONT=null; saveSaved(); document.querySelectorAll('.au-save').forEach(x=>{ x.disabled=true; }); b.textContent='Saved route updated ✓'; return; }
   SAVED.push(entry); saveSaved(); b.textContent='Saved ✓'; b.disabled=true;
@@ -2236,7 +2241,7 @@ $('au_res').addEventListener('click',e=>{
 function exportRoute(card){
   const was=card.classList.contains('tree-on'); card.classList.remove('tree-on');
   const head=(card.querySelector('h2')||{}).innerText||'', facts=(card.querySelector('.facts')||{}).innerText||'';
-  const steps=[...card.querySelectorAll('.timeline .planrow')].map(r=>r.innerText.replace(/\n{2,}/g,'\n').trim()).join('\n\n');
+  const steps=[...card.querySelectorAll('.timeline .planrow')].map(r=>{ const ck=r.querySelector('.stepck input'), on=ck&&ck.checked; const c=r.cloneNode(true); c.querySelectorAll('.stepck').forEach(x=>x.remove()); return (on?'[DONE] ':'')+c.innerText.replace(/\n{2,}/g,'\n').trim(); }).join('\n\n');
   if(was) card.classList.add('tree-on');
   const set={}; document.querySelectorAll('[id^="au_"]').forEach(e=>{ if(e.id==='au_text'||e.id==='au_out'||e.id==='au_res') return;
     if(e.matches('input[type=checkbox],input[type=radio]')) set[e.id]=e.checked;
@@ -2261,7 +2266,30 @@ let RVIEW='steps'; try{ RVIEW=localStorage.getItem('dw2rview')||'steps'; }catch(
 function applyRView(root){ (root||document).querySelectorAll('.au-route').forEach(c=>{ c.classList.toggle('tree-on',RVIEW==='tree');
   c.querySelectorAll('.rview button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===RVIEW))); }); }
 document.addEventListener('click',e=>{ const b=e.target.closest('.rview button'); if(!b) return; RVIEW=b.dataset.v; try{ localStorage.setItem('dw2rview',RVIEW); }catch(x){} applyRView(); });
-new MutationObserver(()=>applyRView()).observe(document.body,{childList:true,subtree:true});
+// "Done" ticks on every step of a route (Steps and Tree views stay in sync). Saved routes keep their ticks.
+const STEP_KEY=/(Levelling session \d+|Prep P\d+|Final DNA|DNA \d+)/;
+function stepKey(el){ const h=el.querySelector('.fhead,.dnatag'); const t=(h?h.textContent:'')+' '+(el.textContent||'').slice(0,60); const m=t.match(STEP_KEY); return m?m[1]:null; }
+function savedIdxOf(card){ const v=card.closest('#au_saved_view'); return v&&v.dataset.open!==''?+v.dataset.open:null; }
+function decorateChecks(card){
+  if(card.dataset.ckd) return; card.dataset.ckd='1';
+  const si=savedIdxOf(card), done=new Set(si!=null&&SAVED[si]&&SAVED[si].done||[]);
+  card.querySelectorAll('.stepck').forEach(x=>x.remove());
+  card.querySelectorAll('.timeline .planrow, .rtree .fbox').forEach(el=>{ const k=stepKey(el); if(!k) return;
+    const lb=document.createElement('label'); lb.className='stepck'; lb.title='Tick when you have done this step';
+    lb.innerHTML=`<input type="checkbox" data-ck="${k}"${done.has(k)?' checked':''}> Done`;
+    (el.querySelector('.pbody,.fhead')||el).prepend(lb); el.classList.toggle('stepdone',done.has(k)); });
+  stepProgress(card);
+}
+function cardDone(card){ return [...new Set([...card.querySelectorAll('.stepck input:checked')].map(x=>x.dataset.ck))]; }
+function cardSteps(card){ return new Set([...card.querySelectorAll('.stepck input')].map(x=>x.dataset.ck)).size; }
+function stepProgress(card){ const n=cardSteps(card), d=cardDone(card).length; let el=card.querySelector('.stepprog');
+  if(!n) return; if(!el){ el=document.createElement('span'); el.className='stepprog'; const f=card.querySelector('.facts'); if(f) f.appendChild(el); }
+  el.innerHTML=`<b>${d}</b> of ${n} steps done`; el.classList.toggle('alldone',d===n); }
+document.addEventListener('change',e=>{ const x=e.target.closest('.stepck input'); if(!x) return; const card=x.closest('.au-route'); if(!card) return;
+  card.querySelectorAll(`.stepck input[data-ck="${x.dataset.ck}"]`).forEach(y=>{ y.checked=x.checked; const row=y.closest('.planrow,.fbox'); if(row) row.classList.toggle('stepdone',x.checked); });
+  stepProgress(card);
+  const si=savedIdxOf(card); if(si!=null&&SAVED[si]){ SAVED[si].done=cardDone(card); SAVED[si].nSteps=cardSteps(card); saveSaved(); } });
+new MutationObserver(()=>{ applyRView(); document.querySelectorAll('.au-route:not([data-ckd])').forEach(decorateChecks); }).observe(document.body,{childList:true,subtree:true});
 renderSaved();
 function routeCard(r,title,color,groups,main,party){
   if(r&&r.G) groups=r.G;
