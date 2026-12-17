@@ -2277,6 +2277,10 @@ $('au_saved').addEventListener('click',e=>{
     view.dataset.open=v.dataset.view; view.innerHTML=`<div style="margin-top:12px">${r.html}</div>`; }
   if(d){ const i=+d.dataset.del; if(view.dataset.open===String(i)){ view.innerHTML=''; view.dataset.open=''; } SAVED.splice(i,1); saveSaved(); }
 });
+$('au_res').addEventListener('click',e=>{ const c=e.target.closest('[data-chain]'); if(!c) return;
+  $('au_role').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='start'?'true':'false')); auRoleUi(); renderAutoInputs();
+  $('au_main').value=c.dataset.chain; $('au_sp').value=c.dataset.tgt; $('au_target').value='';
+  $('au_run').click(); });
 $('au_res').addEventListener('click',e=>{
   const b=e.target.closest('.au-save'); if(!b) return;
   const k=b.dataset.k, m=ROUTE_META[k], card=b.closest('.au-route'); if(!m||!card) return;
@@ -2430,7 +2434,9 @@ $('au_run').addEventListener('click',()=>{
       if(good&&!good.size){ const M=main.grown, made=new Map();
         SPECIES.filter(x=>x.st>=1).forEach(x=>{ const dp=M.dp+1, r=spDnaResult(M.sp,x.n,dp); if(r){ const end=spPathFrom(r,dp).slice(-1)[0]; made.set(end,(made.get(end)||0)+1); } });
         const top=[...made.entries()].sort((a,b)=>b[1]-a[1]).map(([n])=>esc(n));
-        res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>`; return; } }
+        res.innerHTML=`<div class="note"><b>${esc(M.sp)}</b> (your main, DP ${M.dp}) can never end up as <b>${esc(tgt.fuse?tgt.fuse.from:tgt.n)}</b>${tgt.fuse?` (needed to fuse into ${esc(tgt.n)})`:''} through a DNA with any Digimon, at any DP. A DNA with your main ends up as one of: ${top.join(', ')}. Pick one of these as the target, or choose a different main.</div>
+          <div class="note">To reach <b>${esc(tgt.n)}</b> it takes more than one DNA after your main. <b>Starting point</b> mode plans that chain: it starts from ${unitName(main.idx)}, keeps its quality, and picks a partner at each DNA until the line becomes ${esc(tgt.n)}.
+          <div style="margin-top:8px"><button type="button" class="imp-btn" data-chain="${main.idx}" data-tgt="${esc(tgt.n)}">Plan a chain from ${unitName(main.idx)} to ${esc(tgt.n)}</button></div></div>`; return; } }
     // Strongest / Balanced / Compare: add prepared partners (two of your Digimon bred into one stronger partner)
     const usePrep=$('au_prep').checked&&mode!=='fast'&&!REQ.length;
     AU_CTX={role,mode,target:$('au_target').value,lineTgt:lineTgt?lineTgt.n:'',tgt:tgt?tgt.n:'',steps:maxSteps};
