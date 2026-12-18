@@ -1604,7 +1604,7 @@ function mountImport(box){
       refreshImportPickers(); applyImport(box,d);
       sel.value=String(same<0?ROSTER.length-1:same);
     } else {
-      ROSTER=list; saveRoster(); clearExcl(); refreshImportPickers(); setTimeout(relinkPopup,50);
+      ROSTER=list; saveRoster(); clearExcl(); refreshImportPickers();
       impMsg(box,`Read ${list.length} Digimon — pick one from the list. The list is now available in every section.`,'ok');
       sel.focus();
     }
@@ -1708,7 +1708,7 @@ $('au_load').addEventListener('click',()=>{
   const list=parseExport($('au_text').value), m=$('au_msg');
   if(!list.length){ m.textContent="Couldn't find any Digimon in that text."; m.className='imp-msg err'; return; }
   if(list.length===1) ROSTER.push(list[0]); else { ROSTER=list; clearExcl(); }
-  saveRoster(); refreshImportPickers(); if(list.length>1) setTimeout(relinkPopup,50);
+  saveRoster(); refreshImportPickers();
   m.textContent=list.length===1?`Added ${list[0].name} to the list.`:`Read ${list.length} Digimon.`; m.className='imp-msg ok';
   $('au_text').value=''; $('au_pane').hidden=true;
 });
@@ -2313,7 +2313,7 @@ function renderSaved(){
     <span style="flex:1;min-width:0"><input class="pin" data-sv="${i}" value="${esc(r.title)}" style="width:min(320px,100%);font-family:var(--body)">
       <span class="muted" style="font-size:11.5px;display:block;margin-top:3px">${esc(r.summary)} · uses ${r.used.length} of your Digimon${r.recruits.length?` + ${r.recruits.length} recruit${r.recruits.length>1?'s':''} (${r.recruits.map(esc).join(', ')})`:''} · saved ${new Date(r.at).toLocaleString()}${r.nSteps?` · <b>${(r.done||[]).length} of ${r.nSteps} steps done</b>`:''}</span>
       <span class="muted" style="font-size:11.5px;display:block">${r.usedNames.map(esc).join(', ')}</span></span>
-    <span style="display:inline-flex;gap:6px">${r.plan?`<button type="button" class="imp-btn" data-cont="${i}">Continue from here</button>`:''}<button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>
+    <span style="display:inline-flex;gap:6px"><button type="button" class="imp-btn" data-view="${i}">View</button><button type="button" class="imp-btn" data-del="${i}">Delete</button></span></div>
     ${r.doneBefore?`<div class="muted" style="font-size:11.5px;margin:-4px 0 6px">Updated ${r.updates} time${r.updates>1?'s':''} · ${r.doneBefore} DNA${r.doneBefore>1?'s':''} already done before this plan</div>`:''}
     <div class="contbox" id="au_cont_${i}" hidden></div>`).join('')+
     `<small class="muted" style="display:block;margin-top:6px">${res.size} Digimon in your current list are reserved by saved routes.</small>`;
