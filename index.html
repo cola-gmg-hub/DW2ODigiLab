@@ -1291,6 +1291,31 @@ const GUIL_LINE=['Growlmon','WarGrowlmon','Gallantmon','Gallantmon CM'];
    [['Nazar Nail',3,[li],40,90,'Attack','Darkness'],'One Enemy','']]
    .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
 })();
+// ----- Ebemon (patch 2.1.2) -----
+// Vademon digivolves into it at any DP. Growth from the game's Digipedia (HP B MP A ATK B DEF B SPD C).
+(function(){
+  const vd=SP_IDX[spNorm('Vademon')];
+  SPECIES.push({n:'Ebemon',st:3,g:'BABBC',e:[],ty:2,spec:'Machine',patch:'2.1.2'}); const eb=SPECIES.length-1; SP_IDX[spNorm('Ebemon')]=eb;
+  if(SP_PPOS[vd]!=null) SP_PPOS[eb]=SP_PPOS[vd];   // only so it passes the table check; its results come from OWN_DNA below
+  SPECIES[vd].e=[[eb,0,99]];
+  [[['Planet Destroyer',3,[eb],36,90,'Attack','Nature'],'One Enemy',''],
+   [['Brain Rupture',3,[eb],24,40,'Attack','Machine'],'One Enemy','debuff']]
+   .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
+})();
+// Same-line DNA: two parents from one of these lines give that line's own Digimon, picked by the weaker parent's stage
+// (Champion -> r[0], Ultimate -> r[1], Mega -> r[2]). Pairs with an outside Digimon use the normal table.
+// Source: DW2OGuides (adeptzeno1), checked against the game; Lilithmon added to the darkness line (patch 2.2.6: two Lilithmon give LadyDevimon).
+const SAME_LINES=[
+  {m:['BlackGatomon','LadyDevimon','Beelzemon','BeelStarmon','Lilithmon'],r:['Gazimon','BlackGatomon','LadyDevimon']},
+  {m:['Kyubimon','Taomon','Sakuyamon','Sakuyamon MM'],r:['Renamon','Kyubimon','Taomon']},
+  {m:['Growlmon','WarGrowlmon','Gallantmon','Gallantmon CM'],r:['Guilmon','Growlmon','WarGrowlmon']},
+  {m:['RustTyranomon'],r:[null,null,'MetalTyrannomon']},
+  {m:['Ebemon'],r:[null,null,'Vademon']}];
+// RustTyrannomon and Ebemon have their own DNA results (a DNA group no original Mega has): partner -> child,
+// from the game's DNA table (DW2OGuides datamine, Dec 2026). Order and DP don't change the child; Ebemon + RustTyrannomon = Datamon.
+const OWN_RUST_RAW={"Greymon":"Agumon","Devimon":"SnowGoburimon","Airdramon":"Biyomon","Tyrannomon":"Gizamon","Meramon":"Hagurumon","Seadramon":"Syakomon","Numemon":"Hagurumon","MetalGreymon":"Greymon","Mamemon":"Hyogamon","Monzaemon":"Apemon","Kabuterimon":"Tentomon","Angemon":"SnowAgumon","Birdramon":"Biyomon","Garurumon":"SnowAgumon","Frigimon":"SnowAgumon","Whamon":"Dolphmon","Vegiemon":"Hagurumon","SkullGreymon":"Cyclonemon","MetalMamemon":"Hyogamon","Vademon":"Guardromon","Unimon":"SnowAgumon","Ogremon":"SnowGoburimon","Shellmon":"Syakomon","Centarumon":"SnowGoburimon","Bakemon":"SnowGoburimon","Drimogemon":"SnowGoburimon","Sukamon":"Hagurumon","Andromon":"Frigimon","Giromon":"Frigimon","Etemon":"Hyogamon","Monochromon":"Gizamon","Leomon":"SnowAgumon","Coelamon":"Syakomon","Kokatorimon":"Dokunemon","Kuwagamon":"Hagurumon","Mojyamon":"SnowAgumon","Nanimon":"SnowGoburimon","Megadramon":"Cyclonemon","Piximon":"Flymon","Digitamamon":"Hyogamon","Ninjamon":"SnowGoburimon","Phoenixmon":"Garudamon","H-Kabuterimon":"M-Kabuterimon","MegaSeadramon":"Octomon","Panjyamon":"Frigimon","Gigadramon":"Cyclonemon","MetalEtemon":"WaruMonzaemon","Myotismon":"Hyogamon","Yanmamon":"Hagurumon","Flarerizamon":"Gizamon","WaruMonzaemon":"Hyogamon","Hyogamon":"SnowGoburimon","P-Sukamon":"Hagurumon","ShimaUnimon":"SnowAgumon","Tankmon":"Hagurumon","RedVegiemon":"Hagurumon","J-Mojyamon":"SnowGoburimon","N-Drimogemon":"SnowGoburimon","MudFrigimon":"SnowGoburimon","Piddomon":"SnowAgumon","Vermillimon":"Cyclonemon","Tekkamon":"Hyogamon","MoriShellmon":"Syakomon","Guardromon":"Hagurumon","Icemon":"SnowGoburimon","Akatorimon":"Dokunemon","IceDevimon":"SnowGoburimon","Darkrizamon":"Gizamon","SandYanmamon":"Hagurumon","BlueMeramon":"Guardromon","Gururumon":"SnowAgumon","Saberdramon":"Biyomon","Soulmon":"SnowGoburimon","Gekomon":"Syakomon","WaruSeadramon":"Octomon","Meteormon":"Hyogamon","Machinedramon":"Extyrannomon","Jijimon":"Mammothmon","ShogunGekomon":"Octomon","Cherrymon":"Raremon","Tinmon":"Guardromon","M-Tyrannomon":"Greymon","Veedramon":"Biyomon","D-Tyrannomon":"Gizamon","Cyclonemon":"Gizamon","Devidramon":"Gizamon","Tuskmon":"Gizamon","Flymon":"Hagurumon","Deltamon":"Gizamon","Raremon":"Hagurumon","MetalTyrannomon":"Cyclonemon","Datamon":"Guardromon","Extyrannomon":"Cyclonemon","Clockmon":"Hagurumon","Rosemon":"Garbagemon","Flamedramon":"Biyomon","Raidramon":"Airdramon","I-dramon":"Garudamon","Baihumon":"WaruMonzaemon","Omnimon":"MetalGreymon","Diaboromon":"Vademon","AeroVeedramon":"Airdramon","M-Kabuterimon":"Kabuterimon","WereGarurumon":"Apemon","Togemon":"Hagurumon","Zudomon":"Dolphmon","Lillymon":"Raremon","Garudamon":"Airdramon","SkullMeramon":"Guardromon","Boltmon":"Datamon","Deramon":"Flymon","Gryphonmon":"Okuwamon","Wizardmon":"SnowGoburimon","P-Mamemon":"WaruMonzaemon","M-Garurumon":"WaruMonzaemon","Kiwimon":"Dokunemon","Starmon":"SnowGoburimon","Blossomon":"Raremon","Pumpkinmon":"Raremon","Scorpiomon":"Octomon","Triceramon":"Cyclonemon","M-Seadramon":"WaruSeadramon","SaberLeomon":"WaruMonzaemon","Apemon":"SnowAgumon","Tortomon":"Penguinmon","Ikkakumon":"Penguinmon","Dolphmon":"Penguinmon","MagnaAngemon":"Frigimon","Mammothmon":"Apemon","WarGreymon":"MetalGreymon","Seraphimon":"Monzaemon","S-Mammothmon":"Mammothmon","MarineAngemon":"Whamon","Gesomon":"Syakomon","Octomon":"Syakomon","Woodmon":"Hagurumon","Phantomon":"Hyogamon","MarineDevimon":"Octomon","Dragmon":"Octomon","Okuwamon":"P-Sukamon","Garbagemon":"Guardromon","Pierrotmon":"WaruMonzaemon","Pukumon":"WaruSeadramon","GranKuwagamon":"Vademon","Puppetmon":"Garbagemon","Preciomon":"WaruSeadramon","Gatomon":"SnowAgumon","Angewomon":"Frigimon","Magnadramon":"Monzaemon","VenomMyotismon":"WaruMonzaemon","BlackGatomon":"SnowGoburimon","LadyDevimon":"Hyogamon","Beelzemon":"WaruMonzaemon","BeelStarmon":"WaruMonzaemon","Kyubimon":"SnowGoburimon","Taomon":"Hyogamon","Sakuyamon":"WaruMonzaemon","Sakuyamon MM":"Extyrannomon","Gundramon":"Extyrannomon","Megidramon":"Extyrannomon","Growlmon":"Gizamon","WarGrowlmon":"Cyclonemon","Gallantmon":"Extyrannomon","Gallantmon CM":"Extyrannomon","Armageddemon":"Vademon","Omnimon Zwart":"MetalGreymon"};
+const OWN_DNA=(()=>{ const t=OWN_RUST_RAW, m={}; Object.keys(t).forEach(k=>{ m[spNorm(k)]=t[k]; }); m[spNorm('Ebemon')]='Datamon';
+  return {rusttyranomon:m, ebemon:Object.assign({},m,{[spNorm('RustTyranomon')]:'Datamon'})}; })();
 // short notes on what a move really does (player testing / original game), shown in the Digidex
 const MV_NOTE={
   'Poison Wave':'One ally: its attacks can poison the foes they hit, and enemies that hit it get poisoned too (counter-poison). From player testing.',
@@ -1321,9 +1346,13 @@ function spDnaResult(a,b,dp){
   { const fa=spFind(a), fb=spFind(b); if(fa&&fa.base) a=fa.base; if(fb&&fb.base) b=fb.base; }
   const ia=SP_IDX[spNorm(a)], ib=SP_IDX[spNorm(b)]; if(ia==null||ib==null) return null;
   const pa=SP_PPOS[ia], pb=SP_PPOS[ib]; if(pa==null||pb==null) return null;
-  // Guilmon line (patch 1.6.6): two Digimon of the line give the line's Digimon one stage below the lower parent
-  { const la=GUIL_LINE.indexOf(SPECIES[ia].n), lb=GUIL_LINE.indexOf(SPECIES[ib].n);
-    if(la>=0&&lb>=0){ return ['Guilmon','Growlmon','WarGrowlmon'][Math.min(SPECIES[ia].st,SPECIES[ib].st)-1]; } }
+  // same-line DNA: two parents of one special line give its own Digimon (the weaker parent's stage picks it)
+  { const na=SPECIES[ia].n, nb=SPECIES[ib].n, L=SAME_LINES.find(l=>l.m.includes(na)&&l.m.includes(nb));
+    if(L){ const r=L.r[Math.min(SPECIES[ia].st,SPECIES[ib].st)-1]; if(r) return r; } }
+  // RustTyrannomon / Ebemon: their own results, partner -> child; DP switches still apply to the child
+  { const ka=spNorm(SPECIES[ia].n), kb=spNorm(SPECIES[ib].n), O=OWN_DNA[ka]||OWN_DNA[kb];
+    if(O){ const r=O[OWN_DNA[ka]?kb:ka]; if(r){ let n=(spFind(r)||{n:r}).n;
+      if(dp!=null){ const s=SP_DPSW.find(x=>x.f.toLowerCase()===n.toLowerCase()); if(s&&dp>=s.dp) n=s.t; } return n; } } }
   let n=SPECIES[parseInt(SP_TAB.substr((pa*SP_PAR.length+pb)*2,2),36)].n;
   if(dp!=null){ const s=SP_DPSW.find(x=>x.f.toLowerCase()===n.toLowerCase()); if(s&&dp>=s.dp) n=s.t; }
   return n;
