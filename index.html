@@ -1279,11 +1279,25 @@ const GUIL_LINE=['Growlmon','WarGrowlmon','Gallantmon','Gallantmon CM'];
    [['Crimson Overdrive',3,[cm],40,null,'Assist','None'],'Self','buff,unique']]
    .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
 })();
+// ----- Lilithmon (patch 2.2.6) -----
+// LadyDevimon digivolves into it at DP 20+ (BeelStarmon now DP 10-19, Beelzemon DP 0-9). Growth from dw2o.cc.
+// In DNA it breeds like the other Megas from LadyDevimon; two Lilithmon give LadyDevimon.
+(function(){
+  const ld=SP_IDX[spNorm('LadyDevimon')], bz=SP_IDX[spNorm('Beelzemon')], bs=SP_IDX[spNorm('BeelStarmon')];
+  SPECIES.push({n:'Lilithmon',st:3,g:'CAACB',e:[],ty:2,spec:'Darkness',patch:'2.2.6'}); const li=SPECIES.length-1; SP_IDX[spNorm('Lilithmon')]=li;
+  if(SP_PPOS[bz]!=null) SP_PPOS[li]=SP_PPOS[bz];
+  SPECIES[ld].e=[[bz,0,9],[bs,10,19],[li,20,99]];
+  [[['Phantom Pain',3,[li],66,50,'Attack','Darkness'],'All Enemies',''],
+   [['Nazar Nail',3,[li],40,90,'Attack','Darkness'],'One Enemy','']]
+   .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
+})();
 // short notes on what a move really does (player testing / original game), shown in the Digidex
 const MV_NOTE={
   'Poison Wave':'One ally: its attacks can poison the foes they hit, and enemies that hit it get poisoned too (counter-poison). From player testing.',
   'RottenRainballs':'One ally: its attacks can poison the foes they hit. Same as Poison Wave without the counter-poison, for less MP.',
   'Fungus Cruncher':'Itself: enemies that hit it get poisoned.',
+  'Phantom Pain':'Adds 1 Rot to every foe it hits. Each Rot costs the foe 4% of its max HP at the end of every round (up to 3 Rot). Guard, a status cure or a knockout removes it. Boss leaders lose 1% per Rot, at most 10 HP per Rot.',
+  'Nazar Nail':'Counter: if a foe hits Lilithmon before its turn, it strikes back at once and adds 1 Rot, with 15% more damage per Rot already on that foe. If nobody hits it first, it attacks on its turn and adds no Rot.',
   'Royal Saber':'Since patch 2.0.3 it has no Finisher any more (it moved to Quo Vadis).',
   'Quo Vadis':'Finisher: double damage to a foe under 15% HP (5% on a boss).',
   'Crimson Overdrive':'Self, once per battle: the next 3 damaging hits deal 20% more damage, and for 3 rounds it takes 20% less damage from every hit. Stacks with Armor Coating (×1.8 on those 3 hits). Only Gallantmon CM can know it: a DNA child does not inherit it and the Skill Teacher does not teach it.',
@@ -2911,7 +2925,7 @@ const EL_BEATS={Water:'Fire',Fire:'Nature',Nature:'Machine',Machine:'Darkness',D
 const EL_WEAK={Fire:['Water'],Water:['Darkness'],Nature:['Fire'],Machine:['Nature'],Darkness:['Machine']};
 const EL_RES={Fire:['Darkness'],Water:['Machine'],Nature:['Water'],Machine:['Fire'],Darkness:['Nature']};      // ×0.8
 const elChips=l=>(l||[]).map(e=>elChip(e)).join(' ');
-// ----- Light element (Dec 2026 patch) -----
+// ----- Light element (patch 2.1.0) -----
 // Light: Light skills ×1.2 on Darkness Digimon and ×0.8 on Light Digimon; Darkness skills ×1.2 on Light Digimon
 // and now ×0.8 on Darkness Digimon (was ×1.0). Other elements and Light are ×1.0 to each other. Random-element skills never roll Light.
 (function(){
@@ -2923,6 +2937,14 @@ const elChips=l=>(l||[]).map(e=>elChip(e)).join(' ');
   const mvEl={"Heaven's Arrow":'Light','Royal Saber':'Light','Quo Vadis':'Light','Talisman of Light':'Darkness'};
   MOVES.forEach((m,i)=>{ if(mvEl[m.n]){ m.spcWas=m.spc; m.spc=mvEl[m.n]; MV_RAW[i][6]=mvEl[m.n];
     MV_NOTE[m.n]=(MV_NOTE[m.n]?MV_NOTE[m.n]+' ':'')+`Now ${m.spc} since the Light element patch (was ${m.spcWas==='None'?'no element':m.spcWas}).`; } });
+})();
+// ----- C-Gallantmon (patch 2.1.0) -----
+(function(){
+  // a Chaos fusion of Gallantmon like the other Chaos Digimon: Lv31+ and 5 Chaos Shards (2 if its line was already fused Chaos). Virus, Darkness.
+  const f={to:'C-Gallantmon',from:'Gallantmon',item:'Chaos Shard',count:5,kind:'chaos',alias:['ChaosGallantmon','Chaos Gallantmon','C-Dukemon','ChaosDukemon'],ty:2};
+  const b=spFind('Gallantmon');
+  if(b&&b.g){ FUSIONS.push(f); SPECIES.push({n:f.to,st:3,g:stepUp(b.g),late:b.g,e:[],fuse:f,base:b.n,ty:2,spec:'Darkness',patch:'2.1.0',gEst:b.gEst});
+    [f.to,...f.alias].forEach(x=>{ SP_IDX[spNorm(x)]=SPECIES.length-1; }); }
 })();
 const TY_BEATS=[2,0,1], TY_LOSES=[1,2,0];   // Vaccine beats Virus, Data beats Vaccine, Virus beats Data
 const PXI={
@@ -2995,7 +3017,7 @@ function dexCard(n){
       <section><h3>Digivolves into</h3>${into.length?`<ul class="dvlist">${into.join('')}</ul>`:'<p class="muted">No further digivolutions.</p>'}</section>
       ${dexDnaSection(s)}
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
-        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch==='guilmon'||s.patch==='preview'?` ${s.patch==='preview'?'<b>Preview:</b> announced, not released yet; details may change.':(s.n==='Gallantmon CM'?'New in patch 2.0.3.':'New in patch 1.6.6 (Guilmon Hunt Event).')}${s.gEst?' These grades are an estimate (the same as the rest of its line) until the real ones are known.':''}${s.dnaAs?' In DNA it works the same as '+esc(s.dnaAs)+'.':''}`:s.patch?' New in the Dec 2026 patch.':''}</p></section>
+        <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch?` ${s.patch==='preview'?'<b>Preview:</b> announced, not released yet; details may change.':s.patch==='guilmon'?(s.n==='Gallantmon CM'?'New in patch 2.0.3.':'New in patch 1.6.6 (Guilmon Hunt Event).'):`New in patch ${esc(s.patch)}.`}${s.gEst?' These grades are an estimate (the same as the rest of its line) until the real ones are known.':''}${s.dnaAs?' In DNA it works the same as '+esc(s.dnaAs)+'.':''}`:s.patch?' New in the Dec 2026 patch.':''}</p></section>
       <section class="span2"><h3>Weaknesses</h3><div class="wkgrid"><div class="wkrow head"><span></span><span>Weak to</span><span>Resists</span></div>${wk.join('')||'<p class="muted">Not listed.</p>'}</div></section>
       <section class="span2"><h3>Moves it learns</h3>${mv.length?`<div class="mvlist">${mv.map(m=>`<div class="mvrow"><div><b>${esc(m.n)}</b><small>${STAGES[m.st]} · ${esc(m.kind)} · ${m.mp} MP · ${esc(m.tgt||'')}</small>${MV_NOTE[m.n]?`<small class="mvnote">${esc(MV_NOTE[m.n])}</small>`:''}${m.tags.length?`<span class="mvtags">${m.tags.map(t=>`<span class="mvtag t-${t}">${t==='unique'?'Not inherited':t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</span>`:''}</div>${m.spc&&m.spc!=='None'?elChip(m.spc):'<span></span>'}<span class="pw">${m.pw!=null?`<b>${m.pw}</b> power`:'<span class="muted">support</span>'}</span></div>`).join('')}</div>`:'<p class="muted">No moves of its own listed.</p>'}</section>
     </div></article>`;
