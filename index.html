@@ -1315,6 +1315,11 @@ const GUIL_LINE=['Growlmon','WarGrowlmon','Gallantmon','Gallantmon CM'];
    [['Crimson Overdrive',3,[cm],40,null,'Assist','None'],'Self','buff,unique']]
    .forEach(([r,t,g])=>{ MV_RAW.push(r); MV_TGT.push(t); MV_TAGS.push(g); });
 })();
+// ----- Patch 2.2.6: Garbagemon digivolves into MetalEtemon and SandYanmamon into Okuwamon, at any DP (before: no digivolution) -----
+(function(){ const I=n=>SP_IDX[spNorm(n)];
+  if(I('Garbagemon')!=null&&I('MetalEtemon')!=null) SPECIES[I('Garbagemon')].e=[[I('MetalEtemon'),0,99]];
+  if(I('SandYanmamon')!=null&&I('Okuwamon')!=null) SPECIES[I('SandYanmamon')].e=[[I('Okuwamon'),0,99]];
+})();
 // ----- Lilithmon (patch 2.2.6) -----
 // LadyDevimon digivolves into it at DP 20+ (BeelStarmon now DP 10-19, Beelzemon DP 0-9). Growth from dw2o.cc.
 // In DNA it breeds like the other Megas from LadyDevimon; two Lilithmon give LadyDevimon.
