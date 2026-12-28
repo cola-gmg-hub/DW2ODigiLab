@@ -505,6 +505,23 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .rlrow small{display:block;font-size:12px}.rlrow .warn{color:var(--warn)}
 .modal-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 @media (max-width:560px){.rlrow{grid-template-columns:1fr}}
+.boxbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.boxbar #bx_q{flex:1 1 220px;min-width:180px}
+.boxbar .seg{flex-wrap:wrap;max-width:100%;height:auto}
+.boxbar #bx_q{padding:8px 10px;font:500 14px var(--body)}
+.bxsort{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.bxsort select{width:auto}
+.boxsum{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:14px 0 12px;font-size:13.5px}
+.bxbtns{margin-left:auto;display:inline-flex;gap:6px;flex-wrap:wrap}
+.boxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.bxcard{position:relative;display:flex;flex-direction:column;gap:4px;padding:10px 12px 10px 40px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);cursor:pointer;font-size:13px}
+.bxcard input{position:absolute;left:12px;top:12px;width:18px;height:18px;accent-color:var(--good);cursor:pointer;margin:0}
+.bxcard:hover{border-color:var(--line-2)}
+.bxcard.out{opacity:.55;border-style:dashed}
+.bxhead b{font-size:14px}.bxhead small{display:block;color:var(--muted)}
+.bxst{display:flex;flex-wrap:wrap;gap:2px 10px;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}.bxst i{font-style:normal}
+.bxflags{display:flex;flex-wrap:wrap;gap:4px}.bxf{font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}.bxf.warn{border-color:var(--warn);color:var(--warn)}
+.bxuse{font-size:11.5px;color:var(--good)}.bxcard.out .bxuse{color:var(--muted)}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
@@ -698,6 +715,7 @@ small.good{color:var(--good)}
     </a>
     <nav class="tabs" role="tablist" aria-label="Tools">
       <button class="tab" role="tab" data-tab="auto" aria-selected="true">Auto Plan</button>
+      <button class="tab" role="tab" data-tab="box" aria-selected="false">Digi-Box</button>
       <button class="tab" role="tab" data-tab="dna" aria-selected="false">DNA Breed</button>
       <button class="tab" role="tab" data-tab="ex" aria-selected="false">DNA Explorer</button>
       <button class="tab" role="tab" data-tab="dex" aria-selected="false">Digidex</button>
@@ -710,6 +728,20 @@ small.good{color:var(--good)}
 <main><div class="wrap">
 
 <!-- ============ DNA ============ -->
+<section data-panel="box" hidden>
+  <div class="pagehead"><h1>Digi-Box</h1><p>Every Digimon from your pasted list. Untick one to keep it out of Auto Plan; tick it again to use it. This is the same exclude list as in Auto Plan, and it clears when you clear or replace the list.</p></div>
+  <div class="card">
+    <div class="boxbar">
+      <input id="bx_q" type="search" placeholder="Search name or species" aria-label="Search your Digimon" autocomplete="off">
+      <div class="seg" id="bx_place" role="group" aria-label="Where"><button type="button" data-v="" aria-pressed="true">All</button><button type="button" data-v="Party" aria-pressed="false">Party</button><button type="button" data-v="Carried" aria-pressed="false">Carried</button><button type="button" data-v="Storage" aria-pressed="false">Storage</button><button type="button" data-v="Planned" aria-pressed="false">Planned</button></div>
+      <div class="seg" id="bx_stage" role="group" aria-label="Stage"><button type="button" data-v="" aria-pressed="true">All</button><button type="button" data-v="0" aria-pressed="false">Rookie</button><button type="button" data-v="1" aria-pressed="false">Champion</button><button type="button" data-v="2" aria-pressed="false">Ultimate</button><button type="button" data-v="3" aria-pressed="false">Mega</button></div>
+      <div class="seg" id="bx_show" role="group" aria-label="Show"><button type="button" data-v="" aria-pressed="true">All</button><button type="button" data-v="in" aria-pressed="false">Used</button><button type="button" data-v="out" aria-pressed="false">Left out</button></div>
+      <label class="bxsort">Sort <select id="bx_sort" class="imp-sel"><option value="place">Where they are</option><option value="name">Name</option><option value="lv">Level</option><option value="q">Quality</option><option value="ads">ATK+DEF+SPD</option></select></label>
+    </div>
+    <div class="boxsum" id="bx_sum"></div>
+    <div class="boxgrid" id="bx_grid"></div>
+  </div>
+</section>
 <section data-panel="dna" hidden>
   <datalist id="sp_list_p"></datalist>
   <div class="pagehead"><h1>Breed two Digimon</h1><p>Both parents must be Champion or higher. The child drops one stage, starts again at that stage's first level and inherits a share of each parent's stats. Its quality comes from the higher-level parent.</p></div>
@@ -1609,6 +1641,42 @@ function renderPlanned(){
     pl.map(x=>`<span class="pill">${esc(x.d.name.replace(/ \(planned\)$/,''))} <span class="muted">Lv${x.d.level} Q${x.d.quality}</span> <button type="button" data-rmplan="${x.i}" aria-label="Remove ${esc(x.d.name)}">×</button></span>`).join('')+
     `<button type="button" class="imp-btn" data-rmplan="all">Remove all planned</button>`;
 }
+// ---- Digi-Box: the pasted list as cards, with an Auto Plan on/off tick for each ----
+function renderBox(){
+  const grid=$('bx_grid'), sum=$('bx_sum'); if(!grid) return;
+  if(!ROSTER.length){ sum.innerHTML=''; grid.innerHTML=`<div class="note">No Digimon yet. <button type="button" class="imp-btn" id="bx_paste">Paste your list in Auto Plan</button></div>`;
+    $('bx_paste').onclick=()=>{ goTab('auto'); const pn=$('au_pane'); if(pn&&pn.hidden) $('au_toggle').click(); }; return; }
+  const q=($('bx_q').value||'').trim().toLowerCase(), pl=segValue($('bx_place')), stg=segValue($('bx_stage')), sh=segValue($('bx_show')), so=$('bx_sort').value;
+  let res=new Set(); try{ res=savedReserved(); }catch(e){}   // saved routes load later on start-up
+  const maxQ=+($('au_q')&&$('au_q').value)||0;
+  const offPlace=d=>(d.place==='Party'&&$('au_pl_party')&&!$('au_pl_party').checked)||(d.place==='Carried'&&$('au_pl_carried')&&!$('au_pl_carried').checked)||(d.place==='Storage'&&$('au_pl_storage')&&!$('au_pl_storage').checked);
+  const ads=d=>(d.atk||0)+(d.def||0)+(d.spd||0), ord={Party:0,Carried:1,Storage:2,Planned:3};
+  let L=ROSTER.map((d,i)=>({d,i})).filter(({d,i})=>{
+    if(pl&&(d.place||'')!==pl) return false; if(stg!==''&&String(d.stage)!==stg) return false;
+    if(sh==='in'&&EXCL.has(i)) return false; if(sh==='out'&&!EXCL.has(i)) return false;
+    if(q&&!((d.name||'')+' '+(d.species||'')).toLowerCase().includes(q)) return false; return true; });
+  const cmp={place:(a,b)=>(ord[a.d.place]??9)-(ord[b.d.place]??9)||a.i-b.i, name:(a,b)=>(a.d.name||'').localeCompare(b.d.name||'')||b.d.level-a.d.level,
+    lv:(a,b)=>b.d.level-a.d.level||b.d.quality-a.d.quality, q:(a,b)=>b.d.quality-a.d.quality||b.d.level-a.d.level, ads:(a,b)=>ads(b.d)-ads(a.d)};
+  L.sort(cmp[so]||cmp.place);
+  const nOut=[...EXCL].filter(i=>i<ROSTER.length).length;
+  sum.innerHTML=`<span><b>${ROSTER.length}</b> Digimon</span><span><b>${ROSTER.length-nOut}</b> used by Auto Plan</span><span><b>${nOut}</b> left out</span>${res.size?`<span><b>${res.size}</b> reserved by saved routes</span>`:''}<span class="muted">${L.length} shown</span>
+    <span class="bxbtns"><button type="button" class="imp-btn" data-bx="out">Leave out the ${L.length} shown</button><button type="button" class="imp-btn" data-bx="in">Use the ${L.length} shown</button></span>`;
+  grid.innerHTML=L.map(({d,i})=>{ const out=EXCL.has(i), sp=spOfRoster(d)||d.species, flags=[];
+    if(d.planned) flags.push('<span class="bxf">Planned (from DNA Breed)</span>');
+    if(res.has(i)) flags.push('<span class="bxf">Reserved by a saved route</span>');
+    if(maxQ&&d.quality>maxQ&&!d.planned) flags.push(`<span class="bxf warn">Above max quality ${maxQ}</span>`);
+    if(offPlace(d)) flags.push(`<span class="bxf warn">${esc(d.place)} is turned off in Auto Plan</span>`);
+    return `<label class="bxcard${out?' out':''}" data-i="${i}"><input type="checkbox" data-bxi="${i}"${out?'':' checked'} aria-label="Use ${esc(d.name)} in Auto Plan">
+      <span class="bxhead"><b>${esc(uTag(i))}</b><small>${d.stage!=null?`<span class="stage${d.stage}">${STAGES[d.stage]}</span>`:''}${sp&&sp!==d.name?` · ${esc(sp)}`:''} · ${esc(d.place||'')}</small></span>
+      <span class="bxlv">Lv <b>${d.level}</b>/${d.maxLevel} · Q<b>${d.quality}</b>${d.dp!=null?` · DP ${d.dp}`:''}</span>
+      <span class="bxst"><i>HP ${d.hp}</i><i>MP ${d.mp}</i><i>ATK ${d.atk}</i><i>DEF ${d.def}</i><i>SPD ${d.spd}</i></span>
+      ${flags.length?`<span class="bxflags">${flags.join('')}</span>`:''}<span class="bxuse">${out?'Left out of Auto Plan':'Used by Auto Plan'}</span></label>`; }).join('')||'<div class="note">No Digimon match these filters.</div>';
+}
+document.addEventListener('change',e=>{ const c=e.target.closest('[data-bxi]'); if(!c) return; const i=+c.dataset.bxi;
+  if(c.checked) EXCL.delete(i); else EXCL.add(i); saveExcl(); renderAutoInputs(); renderBox(); });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-bx]'); if(!b) return;
+  $('bx_grid').querySelectorAll('[data-bxi]').forEach(c=>{ const i=+c.dataset.bxi; if(b.dataset.bx==='out') EXCL.add(i); else EXCL.delete(i); });
+  saveExcl(); renderAutoInputs(); renderBox(); });
 function refreshImportPickers(){
   document.querySelectorAll('.imp[data-imp]').forEach(box=>{
     const t=IMPORT_TARGETS[box.dataset.imp], sel=box.querySelector('.imp-sel');
@@ -1618,6 +1686,7 @@ function refreshImportPickers(){
   });
   renderPlanned();
   renderAutoInputs();
+  try{ renderBox(); }catch(e){}
 }
 function impMsg(box,txt,cls){ const m=box.querySelector('.imp-msg'); m.textContent=txt; m.className='imp-msg'+(cls?' '+cls:''); }
 function applyImport(box,d){
@@ -2751,6 +2820,9 @@ function exInit(){
   $('ex_calc_card').closest('section').addEventListener('click',e=>{ const a=e.target.closest('[data-exdx]'); if(!a) return; e.preventDefault(); goDex(a.dataset.exdx); });
   exCalc(); exMake(); exPartners();
 }
+['bx_place','bx_stage','bx_show'].forEach(id=>{ const el=$(id); if(el) wireSeg(el,renderBox); });
+document.addEventListener('click',e=>{ if(e.target.closest('.tab[data-tab="box"]')) setTimeout(()=>{ try{ renderBox(); }catch(x){} }); });
+if($('bx_q')){ $('bx_q').addEventListener('input',renderBox); $('bx_sort').addEventListener('change',renderBox); }
 function goTab(name){ const t=document.querySelector(`.tab[data-tab="${name}"]`); if(t) t.click(); }
 function goDex(n){ goTab('dex'); dexCard(n); $('dx_card').scrollIntoView({behavior:'smooth',block:'start'}); }
 // open the explorer with a tool filled in (from the Digidex)
