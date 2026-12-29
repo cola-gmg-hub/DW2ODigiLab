@@ -2959,6 +2959,10 @@ function coreDecode(h){
       const fi=bi<0?4:(CORE_T.fam[raw[bi].kind]??4), a=(CORE_T.pre[fi]||[])[s1-1], o=(CORE_T.suf[base]||[])[s2-1]; if(a&&o) name=`${a} ${o}`; } }
   return {base,baseName:bn,rar,rarName:CORE_T.rar[rar],ilvl:b(10),impl:coreText(ik,w(14)),lines,req,name,unique:rar===3&&CORE_U[u]?CORE_U[u].effect:''};
 }
+// base stat of a part type from the Digi-Beetle data (e.g. Hawk BOX: Item slots 16)
+let _mkBase=null;
+function mkPartBase(n){ if(!_mkBase){ _mkBase={}; BT_PARTS.forEach(p=>(p.i||[]).forEach(([nm,v])=>{ if(v&&v!=='?'&&v!=='0') _mkBase[nm.toLowerCase().replace(/[^a-z0-9]/g,'')]={h:p.h,v:String(v)}; })); }
+  return _mkBase[String(n).toLowerCase().replace(/[^a-z0-9]/g,'')]||null; }
 function mkItemName(M,id){ const it=M.items[String(id)]; return it?it[0]:'Item '+id; }
 function mkSpecies(M,id){ let n=M.species[String(id)]; if(!n) (M.species_later||[]).forEach(x=>{ if(x.species&&x.species[String(id)]) n=x.species[String(id)]; }); return n||('Digimon '+id); }
 function mkPartSlot(M,id){ const it=M.items[String(id)], l=it?it[1]:-1; const u=l===19?0:(l>=0&&l<=17?l+1:-1); return u; }
@@ -2970,7 +2974,9 @@ function mkDecode(){
       extra=`Lv ${g('level')}${g('qtier')!=null?` · ${M.qtiers[g('qtier')]||''}`:''}${g('qpts')!=null?` · ${g('qpts')} quality pts`:''}${g('dna')?' · DNA child':''}`; }
     else if(kind===2){ slot=mkPartSlot(M,item); const base=mkItemName(M,item);
       const rn=rar===3?((M.unique_parts||[])[g('name1')]||[])[0]:rar===2&&(g('name1')||g('name2'))?`${M.rare1[g('name1')-1]||''} ${M.rare2[g('name2')-1]||''}`.trim():'';
-      name=rn||base; sub=(rn?base+' · ':'')+(M.slots[slot]||'Part'); mods=mkMods(M,g('affixes')||[],g('tiers'),rar===3); extra=`Lv ${g('level')}`; }
+      name=rn||base; sub=(rn?base+' · ':'')+(M.slots[slot]||'Part'); mods=mkMods(M,g('affixes')||[],g('tiers'),rar===3); extra=`Lv ${g('level')}`;
+      const bs=mkPartBase(base); if(bs){ const bag=bs.h==='Item slots'?mods.filter(m=>m.name==='Bag slots').reduce((t,m)=>t+(parseInt(m.val.replace(/[^0-9]/g,''),10)||0),0):0;
+        extra+=` · ${bs.h} <b>${esc(bs.v)}</b>`+(bag&&/^\d+$/.test(bs.v)?` <span class="muted">(+${bag} = <b>${+bs.v+bag}</b>)</span>`:''); } }
     else if(kind===1){ const t=M.themes[String(item-M.item_base+1)]; name=t?t[0]:'Domain'; sub='Domain'; mods=mkMods(M,g('affixes')||[],g('tiers'),false); extra=`Lv ${g('level')}`; }
     else if(kind===5){ const c=coreDecode(g('core'));
       if(c){ name=c.name; sub=`${c.rarName} · ${c.baseName}`; extra=`iLv ${c.ilvl} · Requires Lv ${c.req} · ${c.impl}`; core=c;
@@ -2979,7 +2985,7 @@ function mkDecode(){
     else { name=mkItemName(M,item); sub='Item'; }
     const rw=kind===2||kind===1?(['Basic','Common','Rare','Unique','Glitched'][rar]||''):'';
     const price=mkItemName(M,g('price_item'));
-    const hay=[name,sub,extra,g('seller'),price,rw,g('glitched')?'glitched':'',...mods.map(m=>m.name+' '+(m.full?m.val:'')),core?core.unique:''].join(' ').toLowerCase();
+    const hay=[name,sub,extra.replace(/<[^>]+>/g,''),g('seller'),price,rw,g('glitched')?'glitched':'',...mods.map(m=>m.name+' '+(m.full?m.val:'')),core?core.unique:''].join(' ').toLowerCase();
     return {id:g('id'),kind,item,name,sub,extra,slot,mods,rw,glitched:g('glitched'),count:g('count'),level:g('level')||0,qtier:g('qtier'),qpts:g('qpts'),stage:g('stage'),
       pi:g('price_item'),pc:g('price_count'),price,seller:g('seller'),at:g('listed_at'),core,hay}; });
   // filters that depend on the data
@@ -3037,7 +3043,7 @@ function renderMarket(){
   const M=MK.meta, modTxt=r=>(r.mods.length?`<div class="mkmods">${r.mods.map(m=>`<span class="mkmod${m.glitch?' g':''}${m.trait?' t':''}"><b>${esc(m.tier)}</b> ${m.full?esc(m.val):esc(m.name)+' '+esc(m.val)}</span>`).join('')}</div>`:'')+(r.core&&r.core.unique?`<div class="mkuniq">${esc(r.core.unique)}</div>`:'');
   const nm=r=>r.kind===4&&spFind(r.name)?`<a href="#" data-dx="${esc(spFind(r.name).n)}">${esc(r.name)}</a>`:esc(r.name);
   $('mk_rows').innerHTML=L.slice(0,MK.shown).map(r=>`<tr><td><b>${nm(r)}</b>${r.count>1?` <span class="muted">×${r.count}</span>`:''}<small class="muted" style="display:block">${esc(r.sub)}${r.rw?` · ${esc(r.rw)}`:''}${r.glitched?' · <span class="warnrow">Glitched</span>':''}</small></td>
-    <td>${esc(r.extra)}${modTxt(r)}</td><td class="num"><b>${r.pc.toLocaleString()}</b> ${esc(r.price)}${r.count>1?`<small class="muted" style="display:block">${(r.pc/r.count).toLocaleString(undefined,{maximumFractionDigits:1})} each</small>`:''}</td>
+    <td>${r.kind===2?r.extra:esc(r.extra)}${modTxt(r)}</td><td class="num"><b>${r.pc.toLocaleString()}</b> ${esc(r.price)}${r.count>1?`<small class="muted" style="display:block">${(r.pc/r.count).toLocaleString(undefined,{maximumFractionDigits:1})} each</small>`:''}</td>
     <td>${esc(r.seller||'')}</td><td class="num muted">${mkAgo(r.at)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nothing matches.</td></tr>';
   $('mk_more').innerHTML=L.length>MK.shown?`<button type="button" class="imp-btn" id="mk_more_b">Show ${Math.min(150,L.length-MK.shown)} more</button>`:'';
   if($('mk_more_b')) $('mk_more_b').onclick=()=>{ MK.shown+=150; renderMarket(); };
