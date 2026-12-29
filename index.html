@@ -522,6 +522,7 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .bxst{display:flex;flex-wrap:wrap;gap:2px 10px;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}.bxst i{font-style:normal}
 .bxflags{display:flex;flex-wrap:wrap;gap:4px}.bxf{font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}.bxf.warn{border-color:var(--warn);color:var(--warn)}
 .bxuse{font-size:11.5px;color:var(--good)}.bxcard.out .bxuse{color:var(--muted)}
+.pick{color:var(--good)}
 .chipnote{font-size:12.5px;margin:4px 0;color:var(--accent,var(--good))}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
@@ -1024,9 +1025,8 @@ small.good{color:var(--good)}
           <div id="au_mv_chips" class="chips"></div><small id="au_mv_hint"></small></div>
         </div>
         <div class="opanel" data-op="level" hidden>
-          <div class="ocols"><div><div class="f"><label for="au_cup">DNA-Up Chips you can use</label><input id="au_cup" type="number" value="0" min="0" max="99"></div>
-            <div class="f" style="margin-top:10px"><label for="au_cdn">DNA-Dn Chips you can use</label><input id="au_cdn" type="number" value="0" min="0" max="99"></div></div>
-            <div><small class="hint">Each chip moves a Digimon's DP by 1. The planner uses them on a parent just before a DNA, only where they reach a Digimon or a digivolution the route couldn't reach otherwise, and tells you where.</small></div></div>
+          <div class="ocols"><div><div class="f"><label for="au_cup">DNA-UpChips you can use</label><input id="au_cup" type="number" value="0" min="0" max="99"></div><input id="au_cdn" type="hidden" value="0"></div>
+            <div><small class="hint">DNA-UpChip and DNA-UpChip 2 each add 1 DP. The planner uses them on a parent just before a DNA, only where they reach a Digimon or a digivolution the route couldn't reach otherwise, and tells you where. A lower DP isn't needed any more: since patch 2.3.0 a Digimon can take any form at or below its DP.</small></div></div>
           <div class="ocols" style="margin-top:12px"><div><div class="f"><label for="au_party">Party size when levelling</label><input id="au_party" type="number" value="9" min="1" max="9"></div></div><div><small class="hint">Up to this many Digimon are levelled together in one session. Strongest uses the slots for prepared partners.</small></div></div>
         </div>
       </details>
@@ -1401,6 +1401,14 @@ function spDnaResult(a,b,dp){
 // species it digivolves into at this DP (null if unknown / none)
 function spEvolve(n,dp){ const s=spFind(n); if(!s||!s.e||!s.e.length) return null;
   const e=s.e.find(([,lo,hi])=>dp>=lo&&dp<=hi); return e?SPECIES[e[0]].n:null; }
+// Patch 2.3.0: a Digimon can digivolve into any form at or below its DP (the highest is picked first; you can pick another)
+function spEvoChoices(n,dp){ const s=spFind(n); if(!s||!s.e) return [];
+  return s.e.filter(([,lo])=>dp>=lo).sort((a,b)=>b[1]-a[1]).map(([t])=>SPECIES[t].n); }
+const _reachCache=new Map();
+// every species this one can still become at this DP (itself included)
+function spReach(n,dp){ const k=n+'|'+dp; if(_reachCache.has(k)) return _reachCache.get(k);
+  const out=new Set([n]); let fr=[n]; for(let i=0;i<3&&fr.length;i++){ const nx=[]; fr.forEach(x=>spEvoChoices(x,dp).forEach(y=>{ if(!out.has(y)){ out.add(y); nx.push(y); } })); fr=nx; }
+  _reachCache.set(k,out); return out; }
 // apply a fusion (Chaos / Zwart) now
 function fuseApply(s,f){
   const b=FUSE_BONUS[f.kind];
@@ -1417,8 +1425,10 @@ function growSp(s,stopStage){
     const thr={0:11,1:21,2:31}[s.stage];
     if(thr!==undefined&&s.level>=thr&&s.stage<3&&!s.stuck&&!(stopStage!=null&&s.stage>=stopStage)){
       if(!s.sp){ digivolve(s); continue; }
-      const nx=spEvolve(s.sp,s.dp||0);
-      if(nx){ s.evos.push({at:s.level,from:s.sp,to:nx}); s.sp=nx; digivolve(s); continue; }
+      let nx=spEvolve(s.sp,s.dp||0), pick=false;
+      if(s.goal&&s.goal!==s.sp&&!(nx&&spReach(nx,s.dp||0).has(s.goal))){   // aim for a goal: pick a lower form that leads there
+        const c=spEvoChoices(s.sp,s.dp||0).find(x=>spReach(x,s.dp||0).has(s.goal)); if(c){ nx=c; pick=true; } }
+      if(nx){ s.evos.push({at:s.level,from:s.sp,to:nx,pick}); s.sp=nx; digivolve(s); continue; }
       s.stuck=true;                                   // species has no known digivolution: stays at this stage
     }
     if(s.fuseTo){ const f=spFusionOf(s.fuseTo);
@@ -1847,7 +1857,7 @@ function statStr(s){ const f=flo(s); return `${f.hp} / ${f.mp} / ${f.atk} / ${f.
 function spOfRoster(d){ const s=spFind(d.species)||spFind(d.name); return s?s.n:null; }
 function spTag(n,stage){ return n?`<b class="stage${stage}">${esc(n)}</b>`:`<span class="stage${stage}">${STAGES[stage]}</span> <span class="muted">(species unknown)</span>`; }
 function qStr(s){ return `Q${s.quality}${s.qb?`<span style="color:var(--spd)">+${s.qb}</span>`:''}`; }
-function evoText(s){ return s.evos&&s.evos.length?s.evos.map(e=>e.fuse?`→ <b style="color:var(--spd)">fuse into ${esc(e.to)}</b> at Lv${e.at} (${e.fuse.count} ${esc(e.fuse.item)}${e.fuse.count>1?'s':''})`:`→ <b>${esc(e.to)}</b> at Lv${e.at}`).join(' '):''; }
+function evoText(s){ return s.evos&&s.evos.length?s.evos.map(e=>e.fuse?`→ <b style="color:var(--spd)">fuse into ${esc(e.to)}</b> at Lv${e.at} (${e.fuse.count} ${esc(e.fuse.item)}${e.fuse.count>1?'s':''})`:`→ <b>${esc(e.to)}</b> at Lv${e.at}${e.pick?' <b class="pick">(pick this form)</b>':''}`).join(' '):''; }
 
 // learn required moves while growing: own moves of each species it is along the way, and inherited ones on its to-learn list
 function applyLearn(pre,g){
@@ -1860,8 +1870,8 @@ function applyLearn(pre,g){
   REQ.forEach((r,i)=>{ const b=1<<i; if((H&b)&&g.stage>=r.st&&g.level>=MV_INH[Math.max(r.st,pre.bs||0)]) K|=b; });
   g.K=K; g.H=H&~K; return g;
 }
-function growL(pre,stopStage,cap,fuseTo){
-  const s=spClone(pre); s.K=pre.K||0; s.H=pre.H||0; s.bs=pre.bs; if(fuseTo) s.fuseTo=fuseTo;
+function growL(pre,stopStage,cap,fuseTo,goal){
+  const s=spClone(pre); s.K=pre.K||0; s.H=pre.H||0; s.bs=pre.bs; if(fuseTo) s.fuseTo=fuseTo; s.goal=goal||null;
   if(cap!=null) s.maxLevel=Math.min(s.maxLevel,Math.max(cap,s.level));
   growSp(s,stopStage); return applyLearn(pre,s);
 }
@@ -1931,7 +1941,7 @@ function spPathFrom(n,dp){ const k=n+'|'+dp; if(_pathCache.has(k)) return _pathC
 // which line species can still make the target with your main: Map species -> true
 function goodWithMain(M,tgt){
   const good=new Set(); if(!M.sp) return null;
-  SPECIES.filter(x=>x.st>=1).forEach(x=>{ for(let dp=(M.dp||0)+1;dp<=60;dp++){ const r=spDnaResult(M.sp,x.n,dp); if(r&&(!tgt||spPathFrom(r,dp).includes(tgt.fuse?tgt.fuse.from:tgt.n))){ good.add(x.n); break; } } });
+  SPECIES.filter(x=>x.st>=1).forEach(x=>{ for(let dp=(M.dp||0)+1;dp<=60;dp++){ const r=spDnaResult(M.sp,x.n,dp), r0=spDnaResult(M.sp,x.n,null); if([r,r0].some(c=>c&&(!tgt||spReach(c,dp).has(tgt.fuse?tgt.fuse.from:tgt.n)))){ good.add(x.n); break; } } });
   return good;
 }
 function natBits(path){ let b=0; REQ.forEach((r,i)=>{ if(r.by.size&&path.some(n=>r.by.has(n))) b|=1<<i; }); return b; }
@@ -1981,9 +1991,9 @@ function spDistTo(tgt,groups,maxSteps){
   const goal=tgt.fuse?tgt.fuse.from:tgt.n, parts=new Set();
   groups.forEach(g=>{ [g.pre.sp,g.grown.sp,...(g.grown.evos||[]).map(e=>e.to)].forEach(n=>{ if(n) parts.add(n); }); });
   const P=[...parts], d=new Map(), all=SPECIES.filter(x=>x.st>=1&&!x.fuse).map(x=>x.n);
-  all.forEach(n=>{ if(DP_BREAKS.some(dp=>spPathFrom(n,dp).includes(goal))) d.set(n,0); });
+  all.forEach(n=>{ if(DP_BREAKS.some(dp=>spReach(n,dp).has(goal))) d.set(n,0); });
   for(let k=1;k<=maxSteps;k++){ let added=0;
-    all.forEach(n=>{ if(d.has(n)) return; for(const p of P){ for(const dp of DP_BREAKS){ const r=spDnaResult(n,p,dp); if(r&&d.get(r)===k-1){ d.set(n,k); added++; return; } } } });
+    all.forEach(n=>{ if(d.has(n)) return; for(const p of P){ for(const dp of DP_BREAKS){ for(const r of [spDnaResult(n,p,dp),spDnaResult(n,p,null)]){ if(r&&d.get(r)===k-1){ d.set(n,k); added++; return; } } } } });
     if(!added) break; }
   return d;
 }
@@ -2010,16 +2020,19 @@ function autoSearch(groups,o){
   const meetsSp=(born,grown,T,cap)=>{
     if(grown.sp===T.n&&(cap==null||grown.level<=cap)) return grown;
     if(!born) return null;
-    if(T.fuse){ const alt=growL(born,null,cap,T.n); return alt.sp===T.n?alt:null; }
-    if(!(born.sp===T.n||grown.sp===T.n||(grown.evos||[]).some(e=>e.to===T.n))) return null;
-    const alt=growL(born,T.st,cap); if(alt.sp!==T.n) return null; if(alt.sp!==grown.sp) alt.stopped=true; return alt; };
+    if(T.fuse){ const alt=growL(born,null,cap,T.n,T.fuse.from); return alt.sp===T.n?alt:null; }
+    if(!(born.sp===T.n||spReach(born.sp,born.dp||0).has(T.n))) return null;
+    const alt=growL(born,T.st,cap,null,T.n); if(alt.sp!==T.n) return null; if(alt.sp!==grown.sp) alt.stopped=true; return alt; };
   const mk=(line,used,steps,exp,start,path,rec,cu,cd)=>({line,used,steps,exp,start,path,rec:rec||0,total:tot5(line),cu:cu||0,cd:cd||0});
   // DNA-Up / DNA-Dn Chips: +1 / -1 DP on a parent just before a DNA (the child is the higher parent's DP + 1).
   // Returns the extra children that only chips make possible: one per new outcome, with the fewest chips.
-  const CU=o.chipUp||0, CD=o.chipDn||0;
+  const CU=o.chipUp||0, CD=0;   // patch 2.3.0: DNA-DnChip became DNA-UpChip 2 (+1 DP)
+  // Patch 2.3.0: a DNA pair with two possible children (a DP-special one and the normal one) lets you choose
+  const altChild=(A,P,born)=>{ if(!A.sp||!P.sp) return []; const n=spDnaResult(A.sp,P.sp,null); if(!n||n===born.sp) return [];
+    const b2=spClone(born); b2.sp=n; b2.evos=[]; return [{born:b2,chip:null,cu:0,cd:0,alt:born.sp}]; };
   const chipVars=(A,P,born,st)=>{
     const upL=CU-st.cu, dnL=CD-st.cd; if((upL<=0&&dnL<=0)||!A.sp||!P.sp) return [];
-    const base=born.dp, key=(sp,d)=>sp+'>'+spPathFrom(sp,d).join('>'), seen=new Set([key(born.sp,base)]), out=[];
+    const base=born.dp, key=(sp,d)=>sp+'>'+[...spReach(sp,d)].sort().join('>'), seen=new Set([key(born.sp,base)]), out=[];
     const tries=[]; for(let k=1;k<=Math.max(upL,dnL)&&k<=12;k++){ if(k<=upL) tries.push(base+k); if(base-k>=1) tries.push(base-k); }
     for(const d of tries){
       let up=0, dA=0, dP=0;
@@ -2056,11 +2069,11 @@ function autoSearch(groups,o){
   const meets=(born,grown,cap)=>{
     if(grown.maxLevel<target) return null;
     if(tgt&&tgt.fuse&&grown.sp!==tgt.n){
-      const f=tgt.fuse; if(!born||!born.sp||!(born.sp===f.from||grown.evos.some(e=>e.to===f.from))) return null;
-      const alt=growL(born,null,cap,tgt.n); if(alt.sp!==tgt.n) return null; grown=alt; }
+      const f=tgt.fuse; if(!born||!born.sp||!spReach(born.sp,born.dp||0).has(f.from)) return null;
+      const alt=growL(born,null,cap,tgt.n,f.from); if(alt.sp!==tgt.n) return null; grown=alt; }
     else if(tgt&&grown.sp!==tgt.n){
-      if(!born||!born.sp||!(born.sp===tgt.n||grown.evos.some(e=>e.to===tgt.n))) return null;
-      const alt=growL(born,tgt.st,cap); if(alt.sp!==tgt.n) return null; alt.stopped=true; grown=alt; }
+      if(!born||!born.sp||!spReach(born.sp,born.dp||0).has(tgt.n)) return null;
+      const alt=growL(born,tgt.st,cap,null,tgt.n); if(alt.sp!==tgt.n) return null; if(alt.stage<3&&spEvoChoices(tgt.n,born.dp||0).length) alt.stopped=true; grown=alt; }
     if(REQ.length&&((grown.K||0)&REQ_ALL)!==REQ_ALL) return null;
     return grown;
   };
@@ -2088,11 +2101,11 @@ function autoSearch(groups,o){
     else if(res.level>cap){ if(pre.level>cap) return; res=growL(pre,null,cap); }
     const fb0=spBreed(M,res); if(!fb0) return;
     if(fb0.quality!==M.quality) return;                 // safety: never accept a route that loses your main's quality
-    for(const V of [{born:fb0,chip:null,cu:0,cd:0},...chipVars(M,res,fb0,st)]){
+    for(const V of [{born:fb0,chip:null,cu:0,cd:0},...altChild(M,res,fb0),...chipVars(M,res,fb0,st)]){
       const fb=V.born, fg=growL(fb,null,null), ok=meets(fb,fg,null); if(!ok||DEAD(ok.sp)) continue;
       if(o.noWeaker&&tot5(ok)<Math.max(tot5(o.lineTgt?res:st.line),tot5(main.grown))) continue;
       const exp=st.exp-expCost(pre.level,st.line.level)+expCost(pre.level,res.level)+main.exp+expCost(fb.level,ok.maxLevel);
-      sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok,chip:V.chip},total:tot5(ok),exp,cu:st.cu+V.cu,cd:st.cd+V.cd}); }
+      sols.push({...st,res,capped:res!==st.line,fin:{born:fb,grown:ok,chip:V.chip,alt:V.alt||null},total:tot5(ok),exp,cu:st.cu+V.cu,cd:st.cd+V.cd}); }
   };
   let beam=groups.map((g,gi)=>{
     if(g.prep){ if(o.startGi!=null) return null; const [x,y]=g.prep; if(x.gi===y.gi&&groups[x.gi].ids.length<2) return null;
@@ -2125,7 +2138,7 @@ function autoSearch(groups,o){
           }
         }
         const born0=spBreed(A,P); if(!born0) continue;
-        for(const V of [{born:born0,chip:null,cu:0,cd:0},...chipVars(A,P,born0,st)]){
+        for(const V of [{born:born0,chip:null,cu:0,cd:0},...altChild(A,P,born0),...chipVars(A,P,born0,st)]){
         const born=V.born, grown=growL(born,null,null);
         if(DEAD(grown.sp)) continue;
         if(o.noWeaker&&tot5(grown)<tot5(st.line)) continue;      // the child must not end weaker than the line was
@@ -2133,7 +2146,7 @@ function autoSearch(groups,o){
         if(g.prep){ const [x,y]=g.prep; const ia=groups[x.gi].ids[used[x.gi]++], ib=groups[y.gi].ids[used[y.gi]++]; id=ia; prep={a:{gi:x.gi,id:ia,P:x.P},b:{gi:y.gi,id:ib,P:y.P},born:g.pre}; }
         else { id=g.ids[used[gi]]; used[gi]++; }
         const exp=st.exp-expCost(Apre.level,st.line.level)+expCost(Apre.level,A.level)+expCost(g.pre.level,P.level)+expCost(born.level,born.maxLevel)+(g.prep?g.exp-expCost(g.pre.level,g.grown.level):0);
-        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,prep,born,grown,prev:A,pg:P,capA,capP,chip:V.chip}]),nrec,st.cu+V.cu,st.cd+V.cd));
+        next.push(mk(grown,used,step,exp,st.start,st.path.concat([{gi,id,prep,born,grown,prev:A,pg:P,capA,capP,chip:V.chip,alt:V.alt||null}]),nrec,st.cu+V.cu,st.cd+V.cd));
         }
         }
       }
@@ -2188,8 +2201,9 @@ function searchBoth2(base,rec,o,mode,usePrep){
 }
 // ----- route timeline: levelling sessions (party of up to N) + DNA steps -----
 // where to use DNA-Up / DNA-Dn Chips before a DNA (a / b: the two parents' names)
+function altNote(pick,other){ return `This pair can give two children: <b>choose ${esc(pick)}</b>, not ${esc(other)}.`; }
 function chipNote(c,aN,bN){ if(!c) return '';
-  if(c.up) return `Before this DNA, use <b>${c.up} DNA-Up Chip${c.up>1?'s':''}</b> on ${c.on==='a'?aN:bN} (DP ${c.from} → ${c.from+c.up}).`;
+  if(c.up) return `Before this DNA, use <b>${c.up} DNA-UpChip${c.up>1?'s':''}</b> on ${c.on==='a'?aN:bN} (DP ${c.from} → ${c.from+c.up}).`;
   const parts=[]; if(c.dnA) parts.push(`${c.dnA} on ${aN} (DP ${c.fromA} → ${c.fromA-c.dnA})`); if(c.dnP) parts.push(`${c.dnP} on ${bN} (DP ${c.fromP} → ${c.fromP-c.dnP})`);
   const n=(c.dnA||0)+(c.dnP||0); return `Before this DNA, use <b>${n} DNA-Dn Chip${n>1?'s':''}</b>: ${parts.join(' and ')}.`; }
 function routeModel(r,groups,main){
@@ -2259,7 +2273,7 @@ function routeSteps(r,groups,main,party){
     const hi=Math.max(A.level,P.level), lo=Math.min(A.level,P.level);
     const qFrom=A.level>P.level?'your line (higher level)':P.level>A.level?`${unitName(s.p.id)} (higher level)`:'the higher-quality parent (same level)';
     const art=/^[AEIOU]/i.test(b.sp||STAGES[b.stage])?'an':'a';
-    let notes=s.p.chip?`<div class="chipnote">${chipNote(s.p.chip,'your line',s.p.prep?`prepared partner P${s.pk}`:unitName(s.p.id))}</div>`:'';
+    let notes=(s.p.chip?`<div class="chipnote">${chipNote(s.p.chip,'your line',s.p.prep?`prepared partner P${s.pk}`:unitName(s.p.id))}</div>`:'')+(s.p.alt?`<div class="chipnote">${altNote(b.sp,s.p.alt)}</div>`:'');
     if(s.p.capA) notes+=`<div style="font-size:12px;color:var(--good)">Your line is levelled only to Lv${A.level} (the fodder's level), so the child gets the fodder's higher <b>Q${b.quality}</b>.</div>`;
     if(s.p.capP) notes+=`<div style="font-size:12px;color:var(--good)">The fodder is levelled only to Lv${P.level} (your line's level), so your line's higher <b>Q${b.quality}</b> is kept.</div>`;
     if(REQ.length){
@@ -2275,7 +2289,7 @@ function routeSteps(r,groups,main,party){
   if(main&&r.fin){
     const M=main.grown, fb=r.fin.born, fg=r.fin.grown, R=r.res;
     h+=`<div class="planrow final"><span class="pidx" aria-label="Final DNA">★</span><div class="pbody" style="display:block">
-      <b>Final DNA:</b> your main ${unitLong(main.idx)} at Lv${M.level} + your line ${spTag(R.sp,R.stage)} (Lv${R.level}, Q${R.quality}).${R.stopped?` <b>Keep your line as ${esc(R.sp)}: stop it digivolving.</b>`:''}${r.fin.chip?`<div class="chipnote">${chipNote(r.fin.chip,'your main','your line')}</div>`:''}
+      <b>Final DNA:</b> your main ${unitLong(main.idx)} at Lv${M.level} + your line ${spTag(R.sp,R.stage)} (Lv${R.level}, Q${R.quality}).${R.stopped?` <b>Keep your line as ${esc(R.sp)}: stop it digivolving.</b>`:''}${r.fin.chip?`<div class="chipnote">${chipNote(r.fin.chip,'your main','your line')}</div>`:''}${r.fin.alt?`<div class="chipnote">${altNote(fb.sp,r.fin.alt)}</div>`:''}
       The child is ${spTag(fb.sp,fb.stage)} <span class="muted">(${STAGES[fb.stage]})</span>, DP ${fb.dp}, max level ${Math.max(M.level,R.level)} + ${Math.min(M.level,R.level)}÷5 = <b>${fb.maxLevel}</b>,
       <b style="color:var(--good)">Q${fb.quality} kept from your main</b> (${M.level>R.level?'it is the higher-level parent':'same level, higher quality'}).
       Then raise it to Lv${fg.level}${fg.evos.length?`, digivolving ${evoText(fg)}`:''}${fg.stopped?' <b>and stop digivolving there</b>':''}.
@@ -2304,6 +2318,7 @@ const stopTag=g=>g.stopped&&g.stage===1?' · <b class="good">kept as Champion (s
 function treeCapNote(st){
   const A=st.A,P=st.P,b=st.born, who=st.p.prep?`Prep P${st.pk}`:unitName(st.p.id);
   if(st.p.chip) return `<div class="fnote chipnote">${chipNote(st.p.chip,'your line',who)}</div>`+treeCapNote({...st,p:{...st.p,chip:null}});
+  if(st.p.alt) return `<div class="fnote chipnote">${altNote(b.sp,st.p.alt)}</div>`+treeCapNote({...st,p:{...st.p,alt:null}});
   if(st.p.capA) return `<div class="fnote">Your line stops at <b>Lv${A.level}</b> instead of its max. The child takes the quality of the higher-level parent, and ${who} only reaches Lv${P.level}. Stopping here gives the child <b>Q${b.quality}</b> instead of your line's Q${A.quality}.</div>`;
   if(st.p.capP) return `<div class="fnote">${who} stops at <b>Lv${P.level}</b> (your line's level), so your line's higher <b>Q${b.quality}</b> is kept.</div>`;
   return ''; }
@@ -2327,7 +2342,7 @@ function routeTree(r,groups,main,party){
       par(st.p.prep?`<b>Prepared partner P${st.pk}</b>`:unitName(st.p.id),st.P,stopTag(st.P))+kid(st.born)+dnaStatTable(st.A,st.P,st.born,st.G,'Your line',st.p.prep?`Prep P${st.pk}`:esc(UD(st.p.id).name||'Partner'))+treeCapNote(st)+`</div>`]});
   }
   if(main&&r.fin){ const M=main.grown, fb=r.fin.born;
-    rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+(r.fin.chip?`<div class="fnote chipnote">${chipNote(r.fin.chip,'your main','your line')}</div>`:'')+dnaStatTable(r.res,M,fb,r.fin.grown,'Your line','Your main')+`</div>`]}); }
+    rows.push({par:false,html:[`<div class="fbox fdna ffinal"><div class="fhead">Final DNA</div>`+par('Your line',r.res)+'<div class="fplus">+</div>'+par(`${unitName(main.idx)} <span class="muted">your main</span>`,M)+kid(fb)+(r.fin.chip?`<div class="fnote chipnote">${chipNote(r.fin.chip,'your main','your line')}</div>`:'')+(r.fin.alt?`<div class="fnote chipnote">${altNote(fb.sp,r.fin.alt)}</div>`:'')+dnaStatTable(r.res,M,fb,r.fin.grown,'Your line','Your main')+`</div>`]}); }
   const F=main&&r.fin?r.fin.grown:r.line, Fb=main&&r.fin?r.fin.born:(steps.length?steps[steps.length-1].born:S0);
   rows.push({par:false,html:[`<div class="fbox fend"><div class="fhead">Result</div><div class="fitem">${spTag(F.sp,F.stage)} <span class="muted">${STAGES[F.stage]}</span>${F!==Fb&&Fb.sp!==F.sp?` <span class="muted">(level to ${F.level}${F.stopped?', stop digivolving at the target':''})</span>`:''}</div><div class="fitem muted">Max Lv <b>${F.maxLevel}</b> · ${qStr(F)} · DP ${F.dp}</div><div class="tstat">${statStr(F)}</div></div>`]});
   return `<div class="rtree flow">`+rows.map((rw,i)=>(i?`<div class="fline${rw.par||rows[i-1].par?' fsplit':''}"></div>`:'')+`<div class="frow${rw.par?' fpar-row':''}">${rw.html.join('')}</div>`).join('')+`</div>`;
@@ -2572,7 +2587,7 @@ function routeCard(r,title,color,groups,main,party){
     summary:`${F.sp||STAGES[F.stage]} · max Lv ${F.maxLevel} · Q${F.quality}${F.qb?'+'+F.qb:''} · ${r.steps+preps} DNA${main?' + final':''} · ${SCORE_LABEL()} ${r.total}`};
   const html=`<div class="card au-route" data-k="${id}" style="margin:0;border-top:3px solid ${color}">
     <h2 class="${/\d/.test(title)?'data':''}" style="color:${color};display:flex;align-items:center;gap:8px;flex-wrap:wrap">${title}<span class="seg rview" role="group" aria-label="Route view" style="margin-left:auto"><button type="button" data-v="steps" aria-pressed="true">Steps</button><button type="button" data-v="tree" aria-pressed="false">Tree</button></span><button type="button" class="imp-btn au-export" title="Download this route, your settings and your Digimon list as a text file">Export</button><button type="button" class="imp-btn au-save" data-k="${id}">${CONT?'Replace saved route':'Save route'}</button></h2>
-    <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span>${r.cu?`<span><b>${r.cu}</b> DNA-Up Chip${r.cu>1?'s':''}</span>`:''}${r.cd?`<span><b>${r.cd}</b> DNA-Dn Chip${r.cd>1?'s':''}</span>`:''}<span>${SCORE_LABEL()} <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
+    <div class="facts"><span>${main?'Final':'Result'} ${spTag(F.sp,F.stage)}</span><span><b>${r.steps+preps}</b> DNA${preps?` <small class="muted">(${preps} to prepare partners)</small>`:''}${main?' + final':''}</span><span><b>${ses}</b> levelling session${ses===1?'':'s'}</span><span>Uses <b>${uids.length}</b> Digimon</span><span>Max Lv <b>${F.maxLevel}</b></span><span><b>${qStr(F)}</b></span><span>DP <b>${F.dp}</b></span>${r.cu?`<span><b>${r.cu}</b> DNA-UpChip${r.cu>1?'s':''}</span>`:''}${r.cd?`<span><b>${r.cd}</b> DNA-Dn Chip${r.cd>1?'s':''}</span>`:''}<span>${SCORE_LABEL()} <b>${r.total}</b></span><span><b>${Math.ceil(r.exp/1000).toLocaleString()}</b> EXP chips (${r.exp.toLocaleString()} EXP)</span></div>
     <div class="tiles" id="${id}"></div>${needList(r,main)}
     <div class="timeline">${routeSteps(r,groups,main,party)}</div>${routeTree(r,groups,main,party)}${fodderChecklist(r,groups,main)}</div>`;
   return {html,fill:()=>statTiles($(id),flo(F),null)};
@@ -3097,7 +3112,8 @@ const pxIcon=(k,c)=>{ const r=PXI[k]; if(!r) return ''; let h=''; r.forEach((row
 const elChip=e=>e?`<span class="chip-el" style="--c:${EL_COL[e]}">${pxIcon(e,EL_COL[e])}${e==='None'?'No element':esc(e)}</span>`:'<span class="chip-el" style="--c:#9AA0B5">Element unknown</span>';
 const tyChip=t=>t==null?'':`<span class="chip-ty" style="--c:${TY_COL[t]}">${pxIcon('t'+t,TY_COL[t])}${TYPES[t]}</span>`;
 const stChip=st=>st==null?'':`<span class="chip-st stage${st}">${STAGES[st]}</span>`;
-const dpTxt=(lo,hi)=>lo<=0&&hi>=99?'any DP':hi>=99?`DP ${lo}+`:lo===hi?`DP ${lo}`:`DP ${lo}–${hi}`;
+// patch 2.3.0: a Digimon can take any form at or below its DP, so only the lower bound matters
+const dpTxt=(lo,hi)=>lo<=0?'any DP':`DP ${lo}+`;
 let DX_SEL=null;
 // other names a Digimon goes by (e.g. Pierrotmon / Piedmon), for search and the card header
 const DX_ALIAS={}; for(const k in SP_ALIAS){ const t=spFind(SP_ALIAS[k]); if(t&&spNorm(k)!==spNorm(t.n)) (DX_ALIAS[t.n]=DX_ALIAS[t.n]||[]).push(k); }
