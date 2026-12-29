@@ -529,6 +529,15 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .mkmods{display:flex;flex-wrap:wrap;gap:3px 6px;margin-top:3px}
 .mkmod{font-size:12px;padding:1px 6px;border-radius:5px;background:var(--panel-2);border:1px solid var(--line)}
 .mkmod b{color:var(--good);font-weight:700}.mkmod.g{border-color:var(--warn)}
+.etree,.etree ul{list-style:none;margin:0;padding:0}
+.etree ul{margin-left:14px;padding-left:14px;border-left:2px solid var(--line-2)}
+.etree li{position:relative;padding:4px 0 4px 0}
+.etree ul>li::before{content:'';position:absolute;left:-14px;top:15px;width:12px;border-top:2px solid var(--line-2)}
+.etree .elab{display:inline-block;font-size:11.5px;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 7px;margin-right:6px}
+.etree .enode{font-weight:600}
+.etree .enode.anc{color:var(--fg)}
+.etree .enode.cur{background:var(--accent,#f0c860);color:#0A1336;padding:1px 7px;border-radius:5px;text-decoration:none}
+.etree .ebranch{font-size:11.5px;color:var(--warn)}
 .fnote{font-size:12.5px;line-height:1.45;margin-top:8px;padding:6px 8px;border-left:3px solid var(--good);background:rgba(127,127,127,.08)}
 .fkid{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:14px}
 .farr{color:var(--accent);font-weight:800}
@@ -2992,6 +3001,30 @@ $('mk_q').addEventListener('input',()=>{ MK.shown=150; if(MK.data) renderMarket(
 $('mk_refresh').addEventListener('click',()=>mkLoad(true));
 $('mk_rows').addEventListener('click',e=>{ const a=e.target.closest('[data-dx]'); if(!a) return; e.preventDefault(); goDex(a.dataset.dx); });
 document.addEventListener('click',e=>{ if(e.target.closest('.tab[data-tab="market"]')) setTimeout(()=>mkLoad(false)); });
+// ---- Digidex: the whole digivolution tree around a species, with DP branch points ----
+function evoKids(n){ const x=spFind(n); if(!x) return [];
+  const k=(x.e||[]).map(([t,lo])=>({n:SPECIES[t].n,lab:lo>0?`DP ${lo}+`:'any DP',lo}));
+  SPECIES.filter(y=>y.fuse&&y.fuse.from===x.n).forEach(y=>k.push({n:y.n,lab:`${FUSE_LABEL[y.fuse.kind]} fusion`,lo:999,fuse:true}));
+  return k.sort((a,b)=>a.lo-b.lo); }
+function evoParents(n){ const out=[]; SPECIES.forEach(y=>(y.e||[]).forEach(([t])=>{ if(SPECIES[t].n===n) out.push(y.n); }));
+  const x=spFind(n); if(x&&x.fuse) out.push(x.fuse.from); return [...new Set(out)]; }
+function evoTreeSection(s){
+  // roots: the earliest Digimon whose line reaches this one
+  const anc=new Set([s.n]), q=[s.n]; while(q.length){ const c=q.shift(); evoParents(c).forEach(p=>{ if(!anc.has(p)){ anc.add(p); q.push(p); } }); }
+  let roots=[...anc].filter(n=>!evoParents(n).some(p=>anc.has(p)));
+  const st=n=>(spFind(n)||{}).st??0; roots.sort((a,b)=>st(a)-st(b)||a.localeCompare(b));
+  if(!roots.length) roots=[s.n];
+  const more=roots.length>6?roots.length-6:0; roots=roots.slice(0,6);
+  const onPath=n=>anc.has(n)||n===s.n||spReach(n,99).has(s.n);
+  const node=(n,lab,depth,seen)=>{ const kids=depth<4&&!seen.has(n)?evoKids(n):[]; const sn=new Set(seen); sn.add(n);
+    const x=spFind(n), cls=n===s.n?'cur':(anc.has(n)?'anc':'');
+    return `<li class="${cls}">${lab?`<span class="elab">${esc(lab)}</span>`:''}<a href="#" data-dx="${esc(n)}" class="enode ${cls}">${esc(n)}</a> <small class="muted">${x?STAGES[x.st]:''}</small>${kids.filter(k=>!k.fuse).length>1?` <span class="ebranch">branches by DP</span>`:''}
+      ${kids.length?`<ul>${kids.map(k=>node(k.n,k.lab,depth+1,sn)).join('')}</ul>`:''}</li>`; };
+  return `<section class="span2"><h3>Digivolution tree</h3>
+    <ul class="etree">${roots.map(r=>node(r,'',0,new Set())).join('')}</ul>
+    ${more?`<p class="muted">…and ${more} more starting points.</p>`:''}
+    <p class="hint">Each branch shows the DP it needs. Since patch 2.3.0 a Digimon can take any form at or below its DP, so a higher DP opens more choices. Where a line splits, the label shows "branches by DP".</p></section>`;
+}
 function goTab(name){ const t=document.querySelector(`.tab[data-tab="${name}"]`); if(t) t.click(); }
 function goDex(n){ goTab('dex'); dexCard(n); $('dx_card').scrollIntoView({behavior:'smooth',block:'start'}); }
 // open the explorer with a tool filled in (from the Digidex)
@@ -3286,6 +3319,7 @@ function dexCard(n){
     <div class="dexgrid">
       <section><h3>Digivolves from</h3>${from.length?`<ul class="dvlist">${from.join('')}</ul>`:'<p class="muted">Not digivolved into. Get it by recruiting or as a DNA child.</p>'}</section>
       <section><h3>Digivolves into</h3>${into.length?`<ul class="dvlist">${into.join('')}</ul>`:'<p class="muted">No further digivolutions.</p>'}</section>
+      ${evoTreeSection(s)}
       ${dexDnaSection(s)}
       <section class="span2"><h3>Growth grades</h3><div class="grades">${['HP','MP','ATK','DEF','SPD'].map((k,i)=>gradeBox(k,g[i],late&&late[i])).join('')}</div>
         <p class="hint">A grows the most, C the least. Grades matter up to Lv41.${s.fuse?' This fusion is one grade higher than '+esc(s.fuse.from)+' until Lv41'+(FUSE_BONUS[s.fuse.kind].qb?', and gets +'+FUSE_BONUS[s.fuse.kind].qb+' quality on level-ups.':'. The fuse gives +'+FUSE_BONUS[s.fuse.kind].atk+' ATK and +'+FUSE_BONUS[s.fuse.kind].def+' DEF at once, with no quality bonus.')+(AD_LATE_BOOST[s.n]?' From Lv'+AD_LATE_BOOST[s.n][0]+' to Lv'+AD_LATE_BOOST[s.n][1]+', ATK and DEF grow as much as at Lv38–41.':''):''}${s.patch?` ${s.patch==='preview'?'<b>Preview:</b> announced, not released yet; details may change.':s.patch==='guilmon'?(s.n==='Gallantmon CM'?'New in patch 2.0.3.':'New in patch 1.6.6 (Guilmon Hunt Event).'):`New in patch ${esc(s.patch)}.`}${s.gEst?' These grades are an estimate (the same as the rest of its line) until the real ones are known.':''}${s.dnaAs?' In DNA it works the same as '+esc(s.dnaAs)+'.':''}`:s.patch?' New in the Dec 2026 patch.':''}</p></section>
