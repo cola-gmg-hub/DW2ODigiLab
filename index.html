@@ -750,6 +750,8 @@ small.good{color:var(--good)}
       <label class="bxsort" id="mk_qt_w" hidden>Quality <select id="mk_qt" class="imp-sel"><option value="">Any</option><option value="1">Fine or better</option><option value="2">Rare or better</option><option value="3">Perfect</option></select></label>
       <label class="bxsort" id="mk_slot_w" hidden>Slot <select id="mk_slot" class="imp-sel"><option value="">Any</option></select></label>
       <label class="bxsort" id="mk_mod_w" hidden>Mod <select id="mk_mod" class="imp-sel"><option value="">Any</option></select></label>
+      <label class="bxsort" id="mk_tier_w" hidden>Tier <select id="mk_tier" class="imp-sel" title="With a mod picked: that mod's tier. Without: at least one mod at this tier or better."><option value="">Any</option><option value="1">T1 (best)</option><option value="2">T2 or better</option><option value="3">T3 or better</option><option value="4">T4 or better</option></select></label>
+      <label class="bxsort" id="mk_nmod_w" hidden>Mods <select id="mk_nmod" class="imp-sel"><option value="">Any count</option><option value="2">2 or more</option><option value="3">3 or more</option><option value="4">4</option></select></label>
       <label class="bxsort">Sort <select id="mk_sort" class="imp-sel"><option value="new">Newest</option><option value="cheap">Cheapest</option><option value="lv">Level</option><option value="q">Quality</option></select></label>
     </div>
     <div class="boxsum" id="mk_sum">Open this tab to load the market.</div>
@@ -2909,6 +2911,8 @@ function mkTier(a,v,t,uniq){ if(a&&a[2]&16) return 'U'; const pre=a&&a[2]&1&&!un
   return t===5?pre+'1+':t>=0&&t<=4?pre+(5-t):''; }
 function mkMods(M,af,tiers,uniq){ const out=[]; for(let i=0;i+1<af.length;i+=2){ const a=M.affixes[String(af[i])]; if(!a||a[2]&2) continue;
   out.push({name:a[0],val:mkFmt(a[1],af[i+1]),tier:mkTier(a,af[i+1],tiers&&tiers[i/2],uniq),glitch:!!(a[2]&1)&&!uniq}); } return out; }
+// T1+ beats T1; G (glitched) tiers count like T; U (unique) counts as best
+function mkTierNum(t){ if(!t) return 9; if(t==='U') return 0; const n=parseInt(t.slice(1),10); return isNaN(n)?9:(t.endsWith('+')?n-0.5:n); }
 function mkItemName(M,id){ const it=M.items[String(id)]; return it?it[0]:'Item '+id; }
 function mkSpecies(M,id){ let n=M.species[String(id)]; if(!n) (M.species_later||[]).forEach(x=>{ if(x.species&&x.species[String(id)]) n=x.species[String(id)]; }); return n||('Digimon '+id); }
 function mkPartSlot(M,id){ const it=M.items[String(id)], l=it?it[1]:-1; const u=l===19?0:(l>=0&&l<=17?l+1:-1); return u; }
@@ -2951,15 +2955,16 @@ async function mkLoad(force){
 function mkAgo(t){ const s=Math.max(0,Math.floor(Date.now()/1000-t)); return s<60?'just now':s<3600?`${Math.floor(s/60)} min ago`:s<86400?`${Math.floor(s/3600)} h ago`:`${Math.floor(s/86400)} d ago`; }
 function mkFilter(){
   const q=($('mk_q').value||'').trim().toLowerCase().split(/\s+/).filter(Boolean), k=segValue($('mk_kind')), cur=$('mk_cur').value,
-    st=$('mk_stage').value, qt=$('mk_qt').value, sl=$('mk_slot').value, md=$('mk_mod').value;
+    st=$('mk_stage').value, qt=$('mk_qt').value, sl=$('mk_slot').value, md=$('mk_mod').value, tr=+$('mk_tier').value||0, nm=+$('mk_nmod').value||0;
   return MK.rows.filter(r=>{ if(k&&String(r.kind)!==k) return false; if(cur&&String(r.pi)!==cur) return false;
     if(k==='4'){ if(st!==''&&String(r.stage)!==st) return false; if(qt!==''&&!(r.qtier>=+qt)) return false; }
-    if(k==='2'){ if(sl!==''&&String(r.slot)!==sl) return false; if(md&&!r.mods.some(m=>m.name===md)) return false; }
+    if(k==='2'){ if(sl!==''&&String(r.slot)!==sl) return false; if(md&&!r.mods.some(m=>m.name===md&&(!tr||mkTierNum(m.tier)<=tr))) return false;
+      if(!md&&tr&&!r.mods.some(m=>mkTierNum(m.tier)<=tr)) return false; if(nm&&r.mods.length<nm) return false; }
     return q.every(w=>r.hay.includes(w)); });
 }
 function renderMarket(){
   if(!MK.data){ mkLoad(); return; }
-  const k=segValue($('mk_kind')); $('mk_stage_w').hidden=$('mk_qt_w').hidden=k!=='4'; $('mk_slot_w').hidden=$('mk_mod_w').hidden=k!=='2';
+  const k=segValue($('mk_kind')); $('mk_stage_w').hidden=$('mk_qt_w').hidden=k!=='4'; $('mk_slot_w').hidden=$('mk_mod_w').hidden=$('mk_tier_w').hidden=$('mk_nmod_w').hidden=k!=='2';
   const so=$('mk_sort').value, L=mkFilter();
   const cmp={new:(a,b)=>b.at-a.at, cheap:(a,b)=>a.price.localeCompare(b.price)||a.pc/a.count-b.pc/b.count, lv:(a,b)=>b.level-a.level||b.at-a.at, q:(a,b)=>(b.qpts??-1)-(a.qpts??-1)||b.at-a.at};
   L.sort(cmp[so]||cmp.new);
@@ -2980,7 +2985,7 @@ function renderMarket(){
   $('mk_sales').innerHTML=S.length?`<table class="needtbl"><thead><tr><th>What</th><th>Paid in</th><th class="num">Sales</th><th class="num">Lowest</th><th class="num">Median</th><th class="num">Highest</th><th class="num">Last sale</th></tr></thead><tbody>${S.map(x=>`<tr><td><b>${esc(x.name)}</b> <small class="muted">${esc(MK_KIND[x.kind]||'')}</small></td><td>${esc(x.pname)}</td><td class="num">${x.n.toLocaleString()}</td><td class="num">${x.lo.toLocaleString()}</td><td class="num"><b>${x.med.toLocaleString()}</b></td><td class="num">${x.hi.toLocaleString()}</td><td class="num muted">${mkAgo(x.last)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:8px 0">No sales in the last 14 days match.</p>';
 }
 wireSeg($('mk_kind'),()=>{ MK.shown=150; renderMarket(); });
-['mk_cur','mk_stage','mk_qt','mk_slot','mk_mod','mk_sort'].forEach(id=>$(id).addEventListener('change',()=>{ MK.shown=150; renderMarket(); }));
+['mk_cur','mk_stage','mk_qt','mk_slot','mk_mod','mk_tier','mk_nmod','mk_sort'].forEach(id=>$(id).addEventListener('change',()=>{ MK.shown=150; renderMarket(); }));
 $('mk_q').addEventListener('input',()=>{ MK.shown=150; if(MK.data) renderMarket(); });
 $('mk_refresh').addEventListener('click',()=>mkLoad(true));
 $('mk_rows').addEventListener('click',e=>{ const a=e.target.closest('[data-dx]'); if(!a) return; e.preventDefault(); goDex(a.dataset.dx); });
