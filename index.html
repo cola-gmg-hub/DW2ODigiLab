@@ -2990,8 +2990,14 @@ function mkDecode(){
   const cm=new Map(); MK.rows.filter(r=>r.kind===5).forEach(r=>r.mods.forEach(m=>cm.set(m.name,(cm.get(m.name)||0)+1)));
   const ck=x=>x.replace(/[^A-Za-z ]/g,'').trim().replace(/^chance to /,'');
   $('mk_cmod').innerHTML='<option value="">Any</option>'+[...cm].sort((a,b)=>ck(a[0]).localeCompare(ck(b[0]))||a[0].localeCompare(b[0])).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
-  const md=new Map(); MK.rows.filter(r=>r.kind===2).forEach(r=>r.mods.forEach(m=>md.set(m.name,(md.get(m.name)||0)+1)));
+  mkModOptions();
+}
+// Mod list for beetle parts: only the mods that parts in the chosen slot have (with counts); keeps your pick if it still fits
+function mkModOptions(){
+  const sl=$('mk_slot').value, cur=$('mk_mod').value, md=new Map();
+  MK.rows.filter(r=>r.kind===2&&(sl===''||String(r.slot)===sl)).forEach(r=>r.mods.forEach(m=>md.set(m.name,(md.get(m.name)||0)+1)));
   $('mk_mod').innerHTML='<option value="">Any</option>'+[...md].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
+  if(cur&&md.has(cur)) $('mk_mod').value=cur;
 }
 async function mkLoad(force){
   if(MK.loading) return; if(MK.data&&!force){ renderMarket(); return; }
@@ -3044,6 +3050,7 @@ function renderMarket(){
   $('mk_sales').innerHTML=S.length?`<table class="needtbl"><thead><tr><th>What</th><th>Paid in</th><th class="num">Sales</th><th class="num">Lowest</th><th class="num">Median</th><th class="num">Highest</th><th class="num">Last sale</th></tr></thead><tbody>${S.map(x=>`<tr><td><b>${esc(x.name)}</b> <small class="muted">${esc(MK_KIND[x.kind]||'')}</small></td><td>${esc(x.pname)}</td><td class="num">${x.n.toLocaleString()}</td><td class="num">${x.lo.toLocaleString()}</td><td class="num"><b>${x.med.toLocaleString()}</b></td><td class="num">${x.hi.toLocaleString()}</td><td class="num muted">${mkAgo(x.last)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:8px 0">No sales in the last 14 days match.</p>';
 }
 wireSeg($('mk_kind'),()=>{ MK.shown=150; renderMarket(); });
+$('mk_slot').addEventListener('change',mkModOptions);
 ['mk_cur','mk_stage','mk_qt','mk_slot','mk_mod','mk_tier','mk_nmod','mk_sp','mk_cfam','mk_crar','mk_cmod','mk_ctier','mk_creq','mk_sort'].forEach(id=>$(id).addEventListener('change',()=>{ MK.shown=150; renderMarket(); }));
 $('mk_q').addEventListener('input',()=>{ MK.shown=150; if(MK.data) renderMarket(); });
 $('mk_refresh').addEventListener('click',()=>mkLoad(true));
