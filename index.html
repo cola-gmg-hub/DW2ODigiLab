@@ -528,7 +528,8 @@ h2.data,h3.data{font-family:var(--body);font-weight:800;letter-spacing:0}
 .mktbl td:first-child{min-width:170px}
 .mkmods{display:flex;flex-wrap:wrap;gap:3px 6px;margin-top:3px}
 .mkmod{font-size:12px;padding:1px 6px;border-radius:5px;background:var(--panel-2);border:1px solid var(--line)}
-.mkmod b{color:var(--good);font-weight:700}.mkmod.g{border-color:var(--warn)}
+.mkmod b{color:var(--good);font-weight:700}.mkmod.g{border-color:var(--warn)}.mkmod.t{color:#b07cff}
+.mkuniq{font-size:12px;color:#b07cff;margin-top:3px}
 .etree,.etree ul{list-style:none;margin:0;padding:0}
 .etree ul{margin-left:14px;padding-left:14px;border-left:2px solid var(--line-2)}
 .etree li{position:relative;padding:4px 0 4px 0}
@@ -760,6 +761,11 @@ small.good{color:var(--good)}
       <label class="bxsort" id="mk_slot_w" hidden>Slot <select id="mk_slot" class="imp-sel"><option value="">Any</option></select></label>
       <label class="bxsort" id="mk_mod_w" hidden>Mod <select id="mk_mod" class="imp-sel"><option value="">Any</option></select></label>
       <label class="bxsort" id="mk_tier_w" hidden>Tier <select id="mk_tier" class="imp-sel" title="With a mod picked: that mod's tier. Without: at least one mod at this tier or better."><option value="">Any</option><option value="0.5">T1+ only (rare)</option><option value="1">T1 or T1+</option><option value="2">T2 or better</option><option value="3">T3 or better</option><option value="4">T4 or better</option></select></label>
+      <label class="bxsort" id="mk_cfam_w" hidden>Core <select id="mk_cfam" class="imp-sel"><option value="">Any</option><option value="0">Crimson (ATK)</option><option value="1">Azure (DEF)</option><option value="2">Verdant (HP)</option><option value="3">Amber (SPD)</option><option value="4">Violet (MP cost)</option><option value="5">Prism (all stats)</option></select></label>
+      <label class="bxsort" id="mk_crar_w" hidden>Rarity <select id="mk_crar" class="imp-sel"><option value="">Any</option><option value="1">Common</option><option value="2">Rare</option><option value="3">Unique</option><option value="4">Glitched</option></select></label>
+      <label class="bxsort" id="mk_cmod_w" hidden>Line <select id="mk_cmod" class="imp-sel"><option value="">Any</option></select></label>
+      <label class="bxsort" id="mk_ctier_w" hidden>Line tier <select id="mk_ctier" class="imp-sel" title="With a line picked: that line's tier. Without: at least one line at this tier or better."><option value="">Any</option><option value="0.5">T1+ only</option><option value="1">T1 or better</option><option value="2">T2 or better</option><option value="3">T3 or better</option><option value="4">T4 or better</option><option value="5">T5 or better</option></select></label>
+      <label class="bxsort" id="mk_creq_w" hidden>Requires Lv <select id="mk_creq" class="imp-sel"><option value="">Any</option><option value="41">41 or less</option><option value="56">56 or less</option><option value="71">71 or less</option><option value="80">80 or less</option><option value="90">90 or less</option></select></label>
       <label class="bxsort" id="mk_sp_w" hidden>Special <select id="mk_sp" class="imp-sel"><option value="">Any</option><option value="g">Glitched parts (drop only)</option><option value="gm">With a glitched-only mod (G tier)</option><option value="no">Not glitched</option></select></label>
       <label class="bxsort" id="mk_nmod_w" hidden>Mods <select id="mk_nmod" class="imp-sel"><option value="">Any count</option><option value="2">2 or more</option><option value="3">3 or more</option><option value="4">4</option></select></label>
       <label class="bxsort">Sort <select id="mk_sort" class="imp-sel"><option value="new">Newest</option><option value="cheap">Cheapest</option><option value="lv">Level</option><option value="q">Quality</option></select></label>
@@ -2923,31 +2929,67 @@ function mkMods(M,af,tiers,uniq){ const out=[]; for(let i=0;i+1<af.length;i+=2){
   out.push({name:a[0],val:mkFmt(a[1],af[i+1]),tier:mkTier(a,af[i+1],tiers&&tiers[i/2],uniq),glitch:!!(a[2]&1)&&!uniq}); } return out; }
 // T1+ beats T1; G (glitched) tiers count like T; U (unique) counts as best
 function mkTierNum(t){ if(!t) return 9; if(t==='U') return 0.75; const n=parseInt(t.slice(1),10); return isNaN(n)?9:(t.endsWith('+')?n-0.5:n); }
+const CORE_T={"base":["Crimson","Azure","Verdant","Amber","Violet","Prism"],"rar":["Basic","Common","Rare","Unique","Glitched"],"impl":[1,2,4,3,14,28],"pre":[["Grim","Savage","Fierce","Razor","Feral","Brutal","Iron","Blazing","Furious","Vicious"],["Stalwart","Bastion","Steady","Warded","Granite","Shielded","Firm","Hardened","Sturdy","Guarded"],["Quiet","Living","Deep","Vital","Calm","Gentle","Lush","Still","Kind","Mending"],["Swift","Rapid","Fleet","Quick","Darting","Nimble","Hasty","Racing","Brisk","Agile"],["Null","Hollow","Hexed","Static","Phantom","Silent","Arcane","Murky","Strange","Faint"]],"suf":[["Signal","Pulse","Spike","Surge","Burst","Flare","Strike","Edge","Blade","Fang"],["Kernel","Shell","Wall","Bulwark","Guard","Vault","Barrier","Plate","Lock","Gate"],["Root","Seed","Loop","Cradle","Spring","Grove","Stem","Cell","Heart","Bloom"],["Relay","Stream","Rush","Wire","Dash","Bolt","Spark","Link","Path","Trace"],["Echo","Cipher","Glyph","Shade","Ghost","Script","Rune","Mirror","Veil","Hush"],["Prism","Matrix","Array","Lattice","Nexus","Spectrum","Sphere","Crystal","Facet","Halo"]],"of":["","Edge","Bulwark","Haste","Vigor","Flow","Valor","Bastion","Rush","Fury","Shelter","Speed","Life","Mind","Thrift","Clarity","Tides","Embers","Thorns","Gears","Night","Hunger","Shadows","Dawn","Venom","Riddles","Static","Wells","","","","","Torrents","Infernos","Wilds","Circuits","Eclipse","Halos","Radiance"],"fam":[4,0,1,3,2,2,0,1,0,0,1,3,2,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,4,0],"req":[90,80,71,63,56,50,45,41]};
+const CORE_U=[null,{name:`Terra Kernel`,effect:`Terra Force hits all foes. Deals 30 % reduced damage to each.`},{name:`Multicast`,effect:`Apply Armor Coating to all allies. x3 MP cost. Lasts 1 round less.`},{name:`Lone Wolf`,effect:`Garuru Cannon deals x2 damage when both allies are down.`},{name:`Shear Kernel`,effect:`Scissor Claw removes 1 stat buff from the foe, x2 MP cost.`},{name:`Feedback Loop`,effect:`Giga Cannon restores 10 % of max MP when it defeats its target.`},{name:`Glass Jaw`,effect:`Take x2 damage this round when using Beast King Fist. The counter returns the doubled hit.`},{name:`Chain Reaction`,effect:`Transcendent Sword deals 20 % reduced damage. If it defeats its target, it hits a random foe once more for free.`},{name:`Pinpoint`,effect:`Duo ScissorClaw hits 1 random foe for x3 damage. Costs 65 MP.`},{name:`Graham's Final Act`,effect:`Puppetmon only. After the first Puppet Pummel, Puppetmon uses only Puppet Pummel for the rest of the battle. Each cast deals 10 % more damage, up to x2. With too little MP, Puppetmon falls.`},{name:`Salt Wave`,effect:`Tidal Wave confuses 1 random foe. It deals no damage and no longer lowers ATK.`}];
+// Digi-Core listings carry the core as a hex record: family, rarity, item level, up to 5 lines (kind, tier, value/100)
+const CORE_EL=['Water','Fire','Nature','Machine','Darkness'];
+function coreNum(r){ const t=Math.floor(r/100); return r%100===0?String(t):r%10===0?`${t}.${Math.floor(r%100/10)}`:`${t}.${String(r%100).padStart(2,'0')}`; }
+function coreText(k,r){ const v=coreNum(r);
+  const L={1:`+${v} ATK`,2:`+${v} DEF`,3:`+${v} SPD`,4:`+${v} HP`,5:`+${v} MP`,6:`+${v} ATK and DEF`,7:`+${v} HP and DEF`,8:`+${v} ATK, +${Math.floor(r/200)} SPD`,
+    9:`+${v} % ATK`,10:`+${v} % DEF`,11:`+${v} % SPD`,12:`+${v} % HP`,13:`+${v} % MP`,14:`-${v} % MP cost`,15:`+${v} % status resist`,
+    21:`Drain ${v} %`,22:`${v}% chance to evade`,23:'First Strike',24:`${v}% chance to poison on hit`,25:`${v}% chance to confuse on hit`,26:`${v}% chance to paralyze on hit`,
+    27:`Mana Flow ${Math.floor(r/100)} MP`,28:`+${v} % all stats`,29:`+${v} % all stats`,30:`Regen ${v} % HP`,31:`-${v} % damage taken`,37:`+${v} % Light resist`,38:`+${v} % Light damage`};
+  if(L[k]) return L[k]; if(k>=16&&k<=20) return `+${v} % ${CORE_EL[k-16]} resist`; if(k>=32&&k<=36) return `+${v} % ${CORE_EL[k-32]} damage`; return ''; }
+// short name of a line, for the Mod filter
+function coreLabel(k){ return coreText(k,100).replace(/\d+(\.\d+)?/g,'#')||('Line '+k); }
+function coreDecode(h){
+  if(typeof h!=='string'||h.length<80||!/^[0-9a-f]+$/i.test(h)) return null;
+  const b=i=>parseInt(h.slice(i*2,i*2+2),16), w=i=>b(i)|b(i+1)<<8, base=b(8), rar=b(9), n=b(13);
+  if(base>=CORE_T.base.length||rar>=CORE_T.rar.length||n>5) return null;
+  const raw=Array.from({length:n},(_,i)=>({kind:b(16+4*i),tier:b(17+4*i),val:w(18+4*i)}));
+  const lines=raw.map(x=>({kind:x.kind,text:coreText(x.kind,x.val),tier:x.tier===9?'T1+':x.tier===10?'G':x.tier>=1&&x.tier<=8?'T'+x.tier:'',
+    trait:x.kind>=21&&x.kind<=27,glitch:(x.kind>=29&&x.kind<=31)||x.tier===9||x.tier===10})).filter(x=>x.text);
+  const ik=CORE_T.impl[base]||0, u=w(36);
+  let best=9; raw.forEach(x=>{ const t=x.tier===9?1:x.tier; if(t>=1&&t<=8&&t<best) best=t; });
+  const req=Math.min(99,best<=8?CORE_T.req[best-1]:41);
+  const bn=CORE_T.base[base]; let name=bn+' Core';
+  if(rar===3&&CORE_U[u]) name=CORE_U[u].name;
+  else if(rar===1&&raw.length&&raw[0].kind<39&&CORE_T.of[raw[0].kind]) name=`${bn} Core of ${CORE_T.of[raw[0].kind]}`;
+  else if((rar===2||rar===4)){ const nm=w(38), s1=nm&255, s2=nm>>8; if(s1>=1&&s1<=10&&s2>=1&&s2<=10){ let bi=-1,bt=99; raw.forEach((x,i)=>{ const t=x.tier===0?9:x.tier; if(t<bt){ bt=t; bi=i; } });
+      const fi=bi<0?4:(CORE_T.fam[raw[bi].kind]??4), a=(CORE_T.pre[fi]||[])[s1-1], o=(CORE_T.suf[base]||[])[s2-1]; if(a&&o) name=`${a} ${o}`; } }
+  return {base,baseName:bn,rar,rarName:CORE_T.rar[rar],ilvl:b(10),impl:coreText(ik,w(14)),lines,req,name,unique:rar===3&&CORE_U[u]?CORE_U[u].effect:''};
+}
 function mkItemName(M,id){ const it=M.items[String(id)]; return it?it[0]:'Item '+id; }
 function mkSpecies(M,id){ let n=M.species[String(id)]; if(!n) (M.species_later||[]).forEach(x=>{ if(x.species&&x.species[String(id)]) n=x.species[String(id)]; }); return n||('Digimon '+id); }
 function mkPartSlot(M,id){ const it=M.items[String(id)], l=it?it[1]:-1; const u=l===19?0:(l>=0&&l<=17?l+1:-1); return u; }
 function mkDecode(){
   const M=MK.meta, D=MK.data, F=D.fields, ix={}; F.forEach((f,i)=>ix[f]=i);
   MK.rows=D.listings.map(r=>{ const g=k=>r[ix[k]], kind=g('kind'), item=g('item'), rar=g('rarity');
-    let name='', sub=MK_KIND[kind]||'', extra='', slot=-1, mods=[];
+    let name='', sub=MK_KIND[kind]||'', extra='', slot=-1, mods=[], core=null;
     if(kind===4){ name=mkSpecies(M,g('species')??item); sub=M.stages[g('stage')??0]||'Digimon';
       extra=`Lv ${g('level')}${g('qtier')!=null?` · ${M.qtiers[g('qtier')]||''}`:''}${g('qpts')!=null?` · ${g('qpts')} quality pts`:''}${g('dna')?' · DNA child':''}`; }
     else if(kind===2){ slot=mkPartSlot(M,item); const base=mkItemName(M,item);
       const rn=rar===3?((M.unique_parts||[])[g('name1')]||[])[0]:rar===2&&(g('name1')||g('name2'))?`${M.rare1[g('name1')-1]||''} ${M.rare2[g('name2')-1]||''}`.trim():'';
       name=rn||base; sub=(rn?base+' · ':'')+(M.slots[slot]||'Part'); mods=mkMods(M,g('affixes')||[],g('tiers'),rar===3); extra=`Lv ${g('level')}`; }
     else if(kind===1){ const t=M.themes[String(item-M.item_base+1)]; name=t?t[0]:'Domain'; sub='Domain'; mods=mkMods(M,g('affixes')||[],g('tiers'),false); extra=`Lv ${g('level')}`; }
-    else if(kind===5){ name='Digi-Core'; sub=['Normal','Magic','Rare','Unique','Glitched'][rar]||'Digi-Core'; extra=`iLv ${g('level')}`; }
+    else if(kind===5){ const c=coreDecode(g('core'));
+      if(c){ name=c.name; sub=`${c.rarName} · ${c.baseName}`; extra=`iLv ${c.ilvl} · Requires Lv ${c.req} · ${c.impl}`; core=c;
+        mods=c.lines.map(l=>({name:coreLabel(l.kind),val:l.text,tier:l.tier,glitch:l.glitch,trait:l.trait,full:true})); }
+      else { name='Digi-Core'; sub=['Basic','Common','Rare','Unique','Glitched'][rar]||'Digi-Core'; extra=`iLv ${g('level')}`; } }
     else { name=mkItemName(M,item); sub='Item'; }
     const rw=kind===2||kind===1?(['Basic','Common','Rare','Unique','Glitched'][rar]||''):'';
     const price=mkItemName(M,g('price_item'));
-    const hay=[name,sub,extra,g('seller'),price,rw,g('glitched')?'glitched':'',...mods.map(m=>m.name)].join(' ').toLowerCase();
+    const hay=[name,sub,extra,g('seller'),price,rw,g('glitched')?'glitched':'',...mods.map(m=>m.name+' '+(m.full?m.val:'')),core?core.unique:''].join(' ').toLowerCase();
     return {id:g('id'),kind,item,name,sub,extra,slot,mods,rw,glitched:g('glitched'),count:g('count'),level:g('level')||0,qtier:g('qtier'),qpts:g('qpts'),stage:g('stage'),
-      pi:g('price_item'),pc:g('price_count'),price,seller:g('seller'),at:g('listed_at'),hay}; });
+      pi:g('price_item'),pc:g('price_count'),price,seller:g('seller'),at:g('listed_at'),core,hay}; });
   // filters that depend on the data
   const cur=new Map(); MK.rows.forEach(r=>cur.set(r.pi,(cur.get(r.pi)||0)+1));
   $('mk_cur').innerHTML='<option value="">Any</option>'+[...cur].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<option value="${k}">${esc(mkItemName(M,k))} (${n})</option>`).join('');
   const sl=new Map(); MK.rows.filter(r=>r.kind===2&&r.slot>=0).forEach(r=>sl.set(r.slot,(sl.get(r.slot)||0)+1));
   $('mk_slot').innerHTML='<option value="">Any</option>'+[...sl].sort((a,b)=>a[0]-b[0]).map(([k,n])=>`<option value="${k}">${esc(M.slots[k])} (${n})</option>`).join('');
+  const cm=new Map(); MK.rows.filter(r=>r.kind===5).forEach(r=>r.mods.forEach(m=>cm.set(m.name,(cm.get(m.name)||0)+1)));
+  const ck=x=>x.replace(/[^A-Za-z ]/g,'').trim().replace(/^chance to /,'');
+  $('mk_cmod').innerHTML='<option value="">Any</option>'+[...cm].sort((a,b)=>ck(a[0]).localeCompare(ck(b[0]))||a[0].localeCompare(b[0])).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
   const md=new Map(); MK.rows.filter(r=>r.kind===2).forEach(r=>r.mods.forEach(m=>md.set(m.name,(md.get(m.name)||0)+1)));
   $('mk_mod').innerHTML='<option value="">Any</option>'+[...md].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
 }
@@ -2968,6 +3010,11 @@ function mkFilter(){
     st=$('mk_stage').value, qt=$('mk_qt').value, sl=$('mk_slot').value, md=$('mk_mod').value, tr=+$('mk_tier').value||0, nm=+$('mk_nmod').value||0;
   return MK.rows.filter(r=>{ if(k&&String(r.kind)!==k) return false; if(cur&&String(r.pi)!==cur) return false;
     if(k==='4'){ if(st!==''&&String(r.stage)!==st) return false; if(qt!==''&&!(r.qtier>=+qt)) return false; }
+    if(k==='5'){ const c=r.core, cf=$('mk_cfam').value, cr=$('mk_crar').value, cmd=$('mk_cmod').value, ct=+$('mk_ctier').value||0, cq=+$('mk_creq').value||0;
+      if(!c&&(cf||cr||cmd||ct||cq)) return false;
+      if(cf!==''&&String(c.base)!==cf) return false; if(cr!==''&&String(c.rar)!==cr) return false; if(cq&&c.req>cq) return false;
+      const okT=m=>!ct||mkTierNum(m.tier)<=ct;
+      if(cmd&&!r.mods.some(m=>m.name===cmd&&okT(m))) return false; if(!cmd&&ct&&!r.mods.some(okT)) return false; }
     if(k==='2'){ if(sl!==''&&String(r.slot)!==sl) return false; if(md&&!r.mods.some(m=>m.name===md&&(!tr||mkTierNum(m.tier)<=tr))) return false;
       if(!md&&tr&&!r.mods.some(m=>mkTierNum(m.tier)<=tr)) return false; if(nm&&r.mods.length<nm) return false;
       const sp=$('mk_sp').value; if(sp==='g'&&!r.glitched) return false; if(sp==='no'&&r.glitched) return false; if(sp==='gm'&&!r.mods.some(m=>m.glitch)) return false; }
@@ -2976,11 +3023,12 @@ function mkFilter(){
 function renderMarket(){
   if(!MK.data){ mkLoad(); return; }
   const k=segValue($('mk_kind')); $('mk_stage_w').hidden=$('mk_qt_w').hidden=k!=='4'; $('mk_slot_w').hidden=$('mk_mod_w').hidden=$('mk_tier_w').hidden=$('mk_nmod_w').hidden=$('mk_sp_w').hidden=k!=='2';
+  ['mk_cfam_w','mk_crar_w','mk_cmod_w','mk_ctier_w','mk_creq_w'].forEach(id=>$(id).hidden=k!=='5');
   const so=$('mk_sort').value, L=mkFilter();
   const cmp={new:(a,b)=>b.at-a.at, cheap:(a,b)=>a.price.localeCompare(b.price)||a.pc/a.count-b.pc/b.count, lv:(a,b)=>b.level-a.level||b.at-a.at, q:(a,b)=>(b.qpts??-1)-(a.qpts??-1)||b.at-a.at};
   L.sort(cmp[so]||cmp.new);
   $('mk_sum').innerHTML=`<span><b>${L.length.toLocaleString()}</b> of ${MK.rows.length.toLocaleString()} listings</span><span class="muted">market data from ${new Date(MK.data.generated_at*1000).toLocaleTimeString()} · loaded ${mkAgo(MK.at/1000)}</span>${so==='cheap'&&!$('mk_cur').value?'<span class="muted">Cheapest is sorted per payment item; pick one under "Paid in" to compare.</span>':''}`;
-  const M=MK.meta, modTxt=r=>r.mods.length?`<div class="mkmods">${r.mods.map(m=>`<span class="mkmod${m.glitch?' g':''}"><b>${esc(m.tier)}</b> ${esc(m.name)} ${esc(m.val)}</span>`).join('')}</div>`:'';
+  const M=MK.meta, modTxt=r=>(r.mods.length?`<div class="mkmods">${r.mods.map(m=>`<span class="mkmod${m.glitch?' g':''}${m.trait?' t':''}"><b>${esc(m.tier)}</b> ${m.full?esc(m.val):esc(m.name)+' '+esc(m.val)}</span>`).join('')}</div>`:'')+(r.core&&r.core.unique?`<div class="mkuniq">${esc(r.core.unique)}</div>`:'');
   const nm=r=>r.kind===4&&spFind(r.name)?`<a href="#" data-dx="${esc(spFind(r.name).n)}">${esc(r.name)}</a>`:esc(r.name);
   $('mk_rows').innerHTML=L.slice(0,MK.shown).map(r=>`<tr><td><b>${nm(r)}</b>${r.count>1?` <span class="muted">×${r.count}</span>`:''}<small class="muted" style="display:block">${esc(r.sub)}${r.rw?` · ${esc(r.rw)}`:''}${r.glitched?' · <span class="warnrow">Glitched</span>':''}</small></td>
     <td>${esc(r.extra)}${modTxt(r)}</td><td class="num"><b>${r.pc.toLocaleString()}</b> ${esc(r.price)}${r.count>1?`<small class="muted" style="display:block">${(r.pc/r.count).toLocaleString(undefined,{maximumFractionDigits:1})} each</small>`:''}</td>
@@ -2989,14 +3037,14 @@ function renderMarket(){
   if($('mk_more_b')) $('mk_more_b').onclick=()=>{ MK.shown+=150; renderMarket(); };
   // sales in 14 days for what matches the search (by item and payment item)
   const D=MK.data, q=($('mk_q').value||'').trim().toLowerCase().split(/\s+/).filter(Boolean), cur=$('mk_cur').value;
-  const sName=(kind,item)=>kind===5?'Digi-Core':kind===1?((M.themes[String(item-M.item_base+1)]||[])[0]||'Domain'):kind===4?mkSpecies(M,item):mkItemName(M,item);
+  const sName=(kind,item)=>kind===5?`${CORE_T.base[item]||'Digi'} Core`:kind===1?((M.themes[String(item-M.item_base+1)]||[])[0]||'Domain'):kind===4?mkSpecies(M,item):mkItemName(M,item);
   const S=D.sales_14d.map(([kind,item,pi,n,lo,med,hi,last])=>({kind,item,pi,n,lo,med,hi,last,name:sName(kind,item),pname:mkItemName(M,pi)}))
-    .filter(x=>(!k||String(x.kind)===k)&&(!cur||String(x.pi)===cur)&&q.every(w=>(x.name+' '+x.pname+' '+(MK_KIND[x.kind]||'')).toLowerCase().includes(w)))
+    .filter(x=>(!k||String(x.kind)===k)&&(!cur||String(x.pi)===cur)&&(k!=='5'||$('mk_cfam').value===''||String(x.item)===$('mk_cfam').value)&&q.every(w=>(x.name+' '+x.pname+' '+(MK_KIND[x.kind]||'')).toLowerCase().includes(w)))
     .sort((a,b)=>b.n-a.n).slice(0,15);
   $('mk_sales').innerHTML=S.length?`<table class="needtbl"><thead><tr><th>What</th><th>Paid in</th><th class="num">Sales</th><th class="num">Lowest</th><th class="num">Median</th><th class="num">Highest</th><th class="num">Last sale</th></tr></thead><tbody>${S.map(x=>`<tr><td><b>${esc(x.name)}</b> <small class="muted">${esc(MK_KIND[x.kind]||'')}</small></td><td>${esc(x.pname)}</td><td class="num">${x.n.toLocaleString()}</td><td class="num">${x.lo.toLocaleString()}</td><td class="num"><b>${x.med.toLocaleString()}</b></td><td class="num">${x.hi.toLocaleString()}</td><td class="num muted">${mkAgo(x.last)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted" style="margin:8px 0">No sales in the last 14 days match.</p>';
 }
 wireSeg($('mk_kind'),()=>{ MK.shown=150; renderMarket(); });
-['mk_cur','mk_stage','mk_qt','mk_slot','mk_mod','mk_tier','mk_nmod','mk_sp','mk_sort'].forEach(id=>$(id).addEventListener('change',()=>{ MK.shown=150; renderMarket(); }));
+['mk_cur','mk_stage','mk_qt','mk_slot','mk_mod','mk_tier','mk_nmod','mk_sp','mk_cfam','mk_crar','mk_cmod','mk_ctier','mk_creq','mk_sort'].forEach(id=>$(id).addEventListener('change',()=>{ MK.shown=150; renderMarket(); }));
 $('mk_q').addEventListener('input',()=>{ MK.shown=150; if(MK.data) renderMarket(); });
 $('mk_refresh').addEventListener('click',()=>mkLoad(true));
 $('mk_rows').addEventListener('click',e=>{ const a=e.target.closest('[data-dx]'); if(!a) return; e.preventDefault(); goDex(a.dataset.dx); });
