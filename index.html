@@ -750,7 +750,7 @@ small.good{color:var(--good)}
       <label class="bxsort" id="mk_qt_w" hidden>Quality <select id="mk_qt" class="imp-sel"><option value="">Any</option><option value="1">Fine or better</option><option value="2">Rare or better</option><option value="3">Perfect</option></select></label>
       <label class="bxsort" id="mk_slot_w" hidden>Slot <select id="mk_slot" class="imp-sel"><option value="">Any</option></select></label>
       <label class="bxsort" id="mk_mod_w" hidden>Mod <select id="mk_mod" class="imp-sel"><option value="">Any</option></select></label>
-      <label class="bxsort" id="mk_tier_w" hidden>Tier <select id="mk_tier" class="imp-sel" title="With a mod picked: that mod's tier. Without: at least one mod at this tier or better."><option value="">Any</option><option value="1">T1 (best)</option><option value="2">T2 or better</option><option value="3">T3 or better</option><option value="4">T4 or better</option></select></label>
+      <label class="bxsort" id="mk_tier_w" hidden>Tier <select id="mk_tier" class="imp-sel" title="With a mod picked: that mod's tier. Without: at least one mod at this tier or better."><option value="">Any</option><option value="0.5">T1+ only (rare)</option><option value="1">T1 or T1+</option><option value="2">T2 or better</option><option value="3">T3 or better</option><option value="4">T4 or better</option></select></label>
       <label class="bxsort" id="mk_nmod_w" hidden>Mods <select id="mk_nmod" class="imp-sel"><option value="">Any count</option><option value="2">2 or more</option><option value="3">3 or more</option><option value="4">4</option></select></label>
       <label class="bxsort">Sort <select id="mk_sort" class="imp-sel"><option value="new">Newest</option><option value="cheap">Cheapest</option><option value="lv">Level</option><option value="q">Quality</option></select></label>
     </div>
@@ -2912,7 +2912,7 @@ function mkTier(a,v,t,uniq){ if(a&&a[2]&16) return 'U'; const pre=a&&a[2]&1&&!un
 function mkMods(M,af,tiers,uniq){ const out=[]; for(let i=0;i+1<af.length;i+=2){ const a=M.affixes[String(af[i])]; if(!a||a[2]&2) continue;
   out.push({name:a[0],val:mkFmt(a[1],af[i+1]),tier:mkTier(a,af[i+1],tiers&&tiers[i/2],uniq),glitch:!!(a[2]&1)&&!uniq}); } return out; }
 // T1+ beats T1; G (glitched) tiers count like T; U (unique) counts as best
-function mkTierNum(t){ if(!t) return 9; if(t==='U') return 0; const n=parseInt(t.slice(1),10); return isNaN(n)?9:(t.endsWith('+')?n-0.5:n); }
+function mkTierNum(t){ if(!t) return 9; if(t==='U') return 0.75; const n=parseInt(t.slice(1),10); return isNaN(n)?9:(t.endsWith('+')?n-0.5:n); }
 function mkItemName(M,id){ const it=M.items[String(id)]; return it?it[0]:'Item '+id; }
 function mkSpecies(M,id){ let n=M.species[String(id)]; if(!n) (M.species_later||[]).forEach(x=>{ if(x.species&&x.species[String(id)]) n=x.species[String(id)]; }); return n||('Digimon '+id); }
 function mkPartSlot(M,id){ const it=M.items[String(id)], l=it?it[1]:-1; const u=l===19?0:(l>=0&&l<=17?l+1:-1); return u; }
