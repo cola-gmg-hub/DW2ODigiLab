@@ -1313,7 +1313,7 @@ const FUSIONS=[
   {to:'Armageddemon', from:'Diaboromon',   item:'Armageddon Shard',   count:1, kind:'armageddon', alias:['Armagemon'], ty:2, spec:'Darkness'},
 ];
 // Armageddemon (patch): +20 ATK / +20 DEF at once, no quality bonus (assumed, like the user said)
-const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:30,mp:30,atk:10,def:10,qb:10},armageddon:{hp:0,mp:0,atk:20,def:20,qb:0}};
+const FUSE_BONUS={chaos:{hp:30,mp:30,atk:0,def:0,qb:10},zwart:{hp:40,mp:40,atk:10,def:10,qb:0},armageddon:{hp:0,mp:0,atk:20,def:20,qb:0}};
 const FUSE_LABEL={chaos:'Chaos',zwart:'Zwart',armageddon:'Armageddon'};
 const stepUp=g=>g.split('').map(c=>c==='C'?'B':'A').join('');
 FUSIONS.forEach(f=>{ const b=spFind(f.from); if(!b||!b.g) return;
@@ -1931,7 +1931,7 @@ function spBreed(A,B){
   born.dp=Math.max(A.dp||0,B.dp||0)+1;
   born.sp=(A.sp&&B.sp)?spDnaResult(A.sp,B.sp,born.dp):null;
   born.evos=[]; born.bs=t; born.K=0; born.H=((A.K||0)|(B.K||0))&~REQ_NOINH;
-  born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos / Zwart line keeps +10 in DNA children
+  born.qb=Math.max(A.qb||0,B.qb||0);           // Chaos line keeps +10 in DNA children
   born.lost=((A.H||0)|(B.H||0))&~born.H;      // still on a parent's to-learn list: gone
   return born;
 }
