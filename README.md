@@ -6,7 +6,7 @@ DNA route planner for **Digimon World 2 Online**.
 - **Auto Plan** can also start from one of your Digimon and pick DNA partners until it becomes the target Digimon.
 - **DNA Breed**: work out the child of two parents (species, max level, quality, DP, stats).
 - **DNA Explorer**: look up any Digimon, owned or not. A DNA calculator, "how do I make it?", what one Digimon makes with every partner, and the fewest DNAs from one Digimon to another.
-- **Digi-Beetle**: build planner (parts, rarity, rolled mods, totals, saved builds) and a parts list with a mod finder.
+- **Digi-Beetle** (hidden for now): build planner and parts list. Its tab is hidden until the game offers a way to copy all parts at once; the Market still uses its part data.
 - **Digidex**: digivolutions, growth grades, element, type, weaknesses, moves and DNA for every Digimon.
 
 Open `index.html` in a browser, or use the GitHub Pages site. Everything runs in your browser. Your pasted list and saved routes are stored only in your own browser (localStorage).
